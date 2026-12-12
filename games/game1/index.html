@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<!-- 게임 수치 수정: config.js 파일을 여세요 (★ 설정) -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2418">
+<title>초원의 사냥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="row">
+    <div class="lv">Lv <span id="lvNum">1</span></div>
+    <div class="bar"><i id="expFill"></i><span id="expTxt">0 / 40</span></div>
+    <div class="gold"><b id="goldNum">0</b></div>
+  </div>
+  <div class="actions">
+    <button id="autoBtn">자동사냥 OFF</button>
+    <button id="statBtn">스탯</button>
+    <button id="sndBtn">소리</button>
+    <button id="fxBtn">이펙트 ON</button>
+  </div>
+</div>
+
+<div id="sheet">
+  <div class="inner">
+    <div class="shead">
+      <h2>드워프 상점</h2>
+      <div class="sgold">보유 <b id="sGold">0</b> G</div>
+      <button id="closeBtn">닫기</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="buy">구매</button>
+      <button data-tab="sell">판매</button>
+      <button data-tab="craft">조합</button>
+      <button data-tab="enhance">강화</button>
+    </div>
+    <div id="shopList"></div>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="inv"></div>
+<div id="itemMenu"><div class="t" id="imTitle"></div><div class="d" id="imDesc"></div><div id="imBtns"></div></div>
+<button id="shopOpenBtn">상점 열기 (Z)</button>
+<div id="soundPanel">
+  <div class="vrow"><span>효과음</span><input type="range" id="sfxRange" min="0" max="100" step="1"><b id="sfxVal">100%</b></div>
+  <div class="vrow"><span>배경음</span><input type="range" id="bgmRange" min="0" max="100" step="1"><b id="bgmVal">100%</b></div>
+  <div class="psec">스킬 타격음 (고르면 바로 들려줘요)</div>
+  <div class="prow"><span>Rising Slash</span><select id="rsSel"></select><button id="rsTry" title="다시 듣기">▶</button></div>
+  <div class="prow"><span>Storm Blade</span><select id="sbSel"></select><button id="sbTry" title="다시 듣기">▶</button></div>
+</div>
+
+<div class="modal" id="statPanel">
+  <div class="card">
+    <div class="hd"><h2>캐릭터 스탯</h2><button id="statClose">닫기</button></div>
+    <div class="bd" id="statBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">LEVEL UP</div>
+
+<script src="config.js"></script>
+
+<script src="save.js"></script>
+<script src="world.js"></script>
+<script src="stats.js"></script>
+<script src="canvas.js"></script>
+<script src="runtime.js"></script>
+<script src="input.js"></script>
+<script src="hud.js"></script>
+<script src="inventory.js"></script>
+<script src="shop.js"></script>
+<script src="combat.js"></script>
+<script src="skills.js"></script>
+<script src="statpanel.js"></script>
+<script src="main.js"></script>
+
+<script src="audio.js"></script>
+<script src="skillsound.js"></script>
+
+
+<script src="render-util.js"></script>
+<script src="render-ground.js"></script>
+<script src="render-shop.js"></script>
+<script src="render-monsters.js"></script>
+<script src="render-player.js"></script>
+<script src="render-skills.js"></script>
+<script src="render-storm.js"></script>
+<script src="render-fx.js"></script>
+<script src="render-ui.js"></script>
+</body>
+</html>

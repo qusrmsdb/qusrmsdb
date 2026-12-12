@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스킬 타격음 미리듣기</title>
+<!-- 게임을 켜지 않고 소리 1~10 을 들어 보는 페이지. 더블클릭으로 열면 됩니다. (게임 안 '소리' 패널에서도 같은 소리를 고를 수 있어요) -->
+<style>
+  :root{--ink:#0f140e;--parch:#e8ddc4;--gold:#d9b45a;--line:rgba(217,180,90,.42);--red:#d6342a}
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px 16px 40px;background:var(--ink);color:var(--parch);font-family:Pretendard,system-ui,-apple-system,sans-serif}
+  main{max-width:720px;margin:0 auto}
+  h1{font-size:20px;color:var(--gold);margin:0 0 4px;letter-spacing:.06em}
+  p.sub{margin:0 0 18px;font-size:13px;color:rgba(217,207,196,.65);line-height:1.6}
+  h2{font-size:16px;color:var(--gold);margin:26px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  li{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(217,180,90,.22);border-radius:6px;background:rgba(18,24,16,.8)}
+  li b{font-weight:700}
+  li span{font-size:13px;color:rgba(217,207,196,.75)}
+  button{font:inherit;font-size:13px;color:var(--parch);padding:6px 16px;border-radius:4px;border:1px solid var(--line);background:linear-gradient(180deg,#2a1a20,#120a0e);cursor:pointer}
+  button:hover{border-color:var(--gold)}
+  button:active{transform:translateY(1px)}
+  li.on{border-color:var(--red);box-shadow:0 0 10px rgba(214,52,42,.35)}
+</style>
+</head>
+<body>
+<main>
+  <h1>스킬 타격음 미리듣기</h1>
+  <p class="sub">▶ 를 눌러 들어 보세요. 마음에 드는 번호를 게임의 <b>소리</b> 패널(스킬 타격음)에서 고르면 됩니다.
+  마음에 드는 번호를 알려주시면 기본값(<code>config.js</code> 의 <code>SKILL_SFX</code>)으로 고정해 드릴 수도 있어요.</p>
+  <h2>Rising Slash — 땅에서 솟는 붉은 검이 적을 베는 소리</h2>
+  <ul id="rs"></ul>
+  <h2>Storm Blade — 회전하는 칼날 연꽃이 적을 쓸고 지나가는 소리 (초당 여러 번 반복되므로 짧게 만듦)</h2>
+  <ul id="sb"></ul>
+</main>
+<script>
+"use strict";
+const SETS = [
+  ['rs', 'rising_slash', ['묵직한 철검 타격 — 저음 쿵 + 쇳소리', '날카로운 강철 베기 — 휘익 + 밝은 팅', '땅이 갈라지며 솟구침 — 럼블 + 균열 + 검 울림',
+    '살을 가르는 베기 — 젖은 슬라이스 + 둔탁한 충격', '불꽃 검 — 화르륵 + 타격', '수정 같은 마법 검 — 종소리 + 반짝임',
+    '일본도 울림 — 높고 긴 금속 울림', '아케이드풍 — 8비트 레트로 타격', '두 번 연속 타격 — 슬래시-쿵, 쿵', '어둠의 검 — 낮게 깔리는 왜곡 타격']],
+  ['sb', 'storm_blade', ['짧은 쇳소리 — 샥', '회전 윙 — 돌아가는 칼날 + 팅', '연속 3타 — 틱틱틱', '유리 칼날 차임 — 맑은 금속 방울',
+    '바람 가르는 슬라이스 — 아주 가볍고 빠름', '칼날 긁는 소리 — 금속 스크레이프', '소프트 쿵 + 팅 — 부드러운 타격', '전기 지지직 — 짧은 FM 버스트',
+    '꽃잎 흩날림 — 가벼운 음정 블립', '짧은 공명 징 — 낮고 울리는 타격']],
+];
+let current = null;
+for (const [id, dir, names] of SETS) {
+  const ul = document.getElementById(id);
+  names.forEach((desc, i) => {
+    const n = i + 1, li = document.createElement('li');
+    const src = dir + '/' + encodeURIComponent('소리' + n + '.wav');
+    li.innerHTML = '<b>소리' + n + '</b><span>' + desc + '</span><button>▶ 듣기</button>';
+    const a = new Audio(src); a.preload = 'auto';
+    li.querySelector('button').addEventListener('click', () => {
+      if (current && current !== a) { current.pause(); }
+      document.querySelectorAll('li.on').forEach(e => e.classList.remove('on'));
+      li.classList.add('on'); current = a;
+      a.currentTime = 0; a.play().catch(() => {});
+    });
+    a.addEventListener('ended', () => li.classList.remove('on'));
+    ul.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>

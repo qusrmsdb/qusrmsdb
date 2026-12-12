@@ -1,0 +1,204 @@
+/* ==============================================================
+   inventory.js — 인벤토리 · 장착 · 바닥 아이템
+   아이템 정의 헬퍼, 인벤토리 칸, 자동 장착, 떨어뜨리기/줍기.
+   ============================================================== */
+"use strict";
+
+/* ---------- 인벤토리 · 바닥 아이템 (장비는 인벤토리에 넣으면 자동 장착) ---------- */
+const isWeapon = (id) => Object.prototype.hasOwnProperty.call(WEAPONS, id);
+const isItem = (id) => isWeapon(id) || Object.prototype.hasOwnProperty.call(MISC_ITEMS, id);
+const itemDef = (id) => isWeapon(id) ? WEAPONS[id] : MISC_ITEMS[id];
+const itemName = (id, plus) => itemDef(id).name + (plus ? ' +' + plus : '');
+const sellPrice = (id, plus) => Math.floor(itemDef(id).sell * (1 + ENHANCE.sellBonus * (plus || 0)));
+const weaponDesc = (id, plus) => {
+  const w = WEAPONS[id];
+  return '공격력 +' + fmt(weaponAtk(id, plus)) + (w.atkSpeed ? ' · 공속 +' + w.atkSpeed : '') +
+    (w.moveSpeed ? ' · 이속 +' + w.moveSpeed : '');
+};
+const lvLocked = (id) => LEVEL_LIMIT_ON_EQUIP && state.lvl < WEAPONS[id].reqLevel;
+
+// 칸 하나 = {id, n(개수), plus(강화)} — 같은 아이템·같은 강화 수치끼리 STACK_MAX 개까지 겹침
+function addTo(list, id, plus, n){
+  for (const s of list) {
+    if (n <= 0) break;
+    if (s && s.id === id && s.plus === plus && s.n < STACK_MAX) {
+      const k = Math.min(n, STACK_MAX - s.n); s.n += k; n -= k;
+    }
+  }
+  for (let i = 0; i < list.length && n > 0; i++) {
+    if (!list[i]) { const k = Math.min(n, STACK_MAX); list[i] = { id, plus, n: k }; n -= k; }
+  }
+  return n;   // 못 넣고 남은 개수
+}
+function takeAt(list, i, n){
+  list[i].n -= n;
+  if (list[i].n <= 0) list[i] = null;
+}
+const copyInv = () => inv.map(s => s && { id: s.id, plus: s.plus, n: s.n });
+const commitInv = (list) => list.forEach((s, i) => { inv[i] = s; });
+const countOf = (id) => inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0);
+
+const inv = new Array(INV_SIZE).fill(null);
+const plusOf = (v) => Math.max(0, Math.floor(Number(v) || 0));
+try {
+  const saved = JSON.parse(localStorage.getItem(K.inv) || '[]');
+  if (Array.isArray(saved)) saved.slice(0, INV_SIZE).forEach((s, i) => {
+    if (typeof s === 'string') { if (isItem(s)) addTo(inv, s, 0, 1); }   // 예전 저장 방식
+    else if (s && isItem(s.id) && s.n > 0) inv[i] = { id: s.id, plus: plusOf(s.plus), n: Math.min(STACK_MAX, Math.floor(s.n)) };
+  });
+} catch(e){}
+// 예전 버전의 '장착칸' 무기는 인벤토리로 옮겨 줍니다 (한 번만)
+try {
+  const q = JSON.parse(localStorage.getItem(K.equip) || 'null');
+  if (q && isWeapon(q.id)) addTo(inv, q.id, plusOf(q.plus), 1);
+  localStorage.removeItem(K.equip);
+} catch(e){}
+const saveInv = () => put(K.inv, JSON.stringify(inv));
+
+// 자동 장착: 인벤토리에서 (필요 레벨을 만족하는) 공격력이 가장 높은 무기 1개
+let equip = null;   // { id, plus, idx }
+function pickEquip(announce){
+  let bi = -1, bv = -1;
+  inv.forEach((s, i) => {
+    if (!s || !isWeapon(s.id) || lvLocked(s.id)) return;
+    const v = weaponAtk(s.id, s.plus);
+    if (v > bv) { bv = v; bi = i; }
+  });
+  const prev = equip, s = bi < 0 ? null : inv[bi];
+  equip = s ? { id: s.id, plus: s.plus, idx: bi } : null;
+  if (announce && equip && (!prev || prev.id !== equip.id || prev.plus !== equip.plus)) {
+    say(itemName(equip.id, equip.plus) + ' 자동 장착', true);
+  }
+}
+
+const ground = [];
+const invEl = document.getElementById('inv'), menuEl = document.getElementById('itemMenu'),
+      imTitle = document.getElementById('imTitle'), imDesc = document.getElementById('imDesc'),
+      imBtns = document.getElementById('imBtns');
+let menuIdx = null;
+const slotEls = [];
+const say = (txt, gold) => floaters.push({ x: player.x, y: player.y - PLAYER_R - 8, txt, life: 1, gold: !!gold });
+
+const swordSVG = (color) =>
+  '<svg viewBox="0 0 32 32" width="30" height="30"><g transform="rotate(45 16 16)">' +
+  '<path d="M16 1 L19 6 V21 H13 V6 Z" fill="' + color + '" stroke="#1a1014" stroke-width="1"/>' +
+  '<path d="M16 4 V19" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>' +
+  '<rect x="9" y="21" width="14" height="3" rx="1" fill="#d9b45a"/>' +
+  '<rect x="14.5" y="24" width="3" height="6" fill="#6b4a2a"/><circle cx="16" cy="30.5" r="1.8" fill="#d9b45a"/></g></svg>';
+const iconHTML = (id) => isWeapon(id) ? swordSVG(WEAPONS[id].color) : '<div class="coin" style="width:30px">' + MISC_ITEMS[id].label + '</div>';
+
+function renderInv(){
+  slotEls.forEach((d, i) => {
+    const s = inv[i], on = !!(equip && equip.idx === i);
+    d.className = 'slot' + (s ? ' has' : '') + (on ? ' equipped' : '') + (i === menuIdx ? ' sel' : '');
+    d.innerHTML = !s ? '' :
+      (isWeapon(s.id) ? swordSVG(WEAPONS[s.id].color) : '<div class="coin">' + MISC_ITEMS[s.id].label + '</div>') +
+      (s.plus ? '<span class="p">+' + s.plus + '</span>' : '') +
+      (s.n > 1 ? '<span class="n">' + s.n + '</span>' : '') +
+      (on ? '<span class="eq">장착</span>' : '');
+    d.title = s ? itemName(s.id, s.plus) + (on ? ' (자동 장착 중)' : '') : '';
+  });
+}
+function closeMenu(){ if (menuIdx === null) return; menuIdx = null; menuEl.classList.remove('show'); renderInv(); }
+function openMenu(i){
+  const s = inv[i];
+  menuIdx = i;
+  imTitle.textContent = itemName(s.id, s.plus) + (s.n > 1 ? ' × ' + s.n : '');
+  if (isWeapon(s.id)) {
+    const on = equip && equip.idx === i;
+    imDesc.textContent = weaponDesc(s.id, s.plus) + '\n' +
+      (on ? '자동 장착 중' : lvLocked(s.id) ? 'Lv ' + WEAPONS[s.id].reqLevel + ' 이상부터 장착됨' : '더 강한 무기가 장착 중');
+  } else imDesc.textContent = '';
+  const btns = [];
+  if (s.n > 1) btns.push(['1개 떨어뜨리기', () => dropItem(i, 1)]);
+  btns.push([s.n > 1 ? '전부 떨어뜨리기' : '바닥에 떨어뜨리기', () => dropItem(i, s.n)]);
+  if (s.n > 1) btns.push(['1개 제거하기', () => removeItem(i, 1)]);
+  btns.push([s.n > 1 ? '전부 제거하기' : '제거하기', () => removeItem(i, s.n)]);
+  imBtns.textContent = '';
+  btns.forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.addEventListener('click', e => { e.stopPropagation(); closeMenu(); fn(); });
+    imBtns.appendChild(b);
+  });
+  menuEl.classList.add('show');
+  const r = slotEls[i].getBoundingClientRect(), w = menuEl.offsetWidth;
+  menuEl.style.left = Math.max(w/2 + 6, Math.min(vw - w/2 - 6, r.left + r.width/2)) + 'px';
+  menuEl.style.bottom = (vh - r.top + 8) + 'px';
+  renderInv();
+}
+for (let i = 0; i < INV_SIZE; i++) {
+  const d = document.createElement('div');
+  invEl.appendChild(d); slotEls.push(d);
+  d.addEventListener('click', e => {
+    e.stopPropagation(); unlock();
+    if (!inv[i] || menuIdx === i) { closeMenu(); return; }
+    openMenu(i);
+  });
+}
+document.addEventListener('click', e => { if (!menuEl.contains(e.target)) closeMenu(); });
+
+// 아이템이 바뀔 때마다 자동 장착을 다시 고르고, 저장하고, 화면 갱신
+function refresh(){
+  pickEquip(true); saveInv(); saveCore(); renderInv(); hud();
+  if (sheet.classList.contains('open')) renderShop();
+}
+function removeItem(i, n){
+  const s = inv[i];
+  if (!s) return;
+  say(itemName(s.id, s.plus) + (n > 1 ? ' × ' + n : '') + ' 제거');
+  takeAt(inv, i, n); refresh();
+}
+// 지금 서 있는 그 자리에 떨어뜨림
+function dropItem(i, n){
+  const s = inv[i];
+  if (!s) return;
+  const x = player.x, y = player.y;
+  const pile = ground.find(g => g.mine && g.id === s.id && g.plus === s.plus &&
+    Math.hypot(g.x - x, g.y - y) < 4 && g.n + n <= STACK_MAX);
+  if (pile) pile.n += n;
+  else pushGround({ id: s.id, plus: s.plus, n, x, y, mine: true });
+  say(itemName(s.id, s.plus) + (n > 1 ? ' × ' + n : '') + ' 떨어뜨림');
+  takeAt(inv, i, n); refresh();
+}
+function pushGround(it){
+  ground.push(it);
+  if (ground.length > 500) {      // 너무 많으면 몬스터가 떨군 것부터 정리
+    const k = ground.findIndex(g => !g.mine);
+    ground.splice(k < 0 ? 0 : k, 1);
+  }
+}
+function spawnDrop(id, x, y){
+  pushGround({ id, plus: 0, n: 1, x: x + (Math.random() - .5) * 24, y: y + (Math.random() - .5) * 16 });
+}
+function pickGroundAt(wx, wy){
+  let bi = -1, bd = 26 * 26;
+  for (let i = 0; i < ground.length; i++) {
+    const dx = ground[i].x - wx, dy = ground[i].y - wy, d2 = dx*dx + dy*dy;
+    if (d2 <= bd) { bd = d2; bi = i; }
+  }
+  if (bi < 0) return;
+  const g = ground[bi], left = addTo(inv, g.id, g.plus, g.n), got = g.n - left;
+  if (!got) { say('인벤토리가 가득 찼어요'); return; }
+  if (left) g.n = left; else ground.splice(bi, 1);
+  say(itemName(g.id, g.plus) + (got > 1 ? ' × ' + got : '') + ' 획득', true);
+  refresh();
+}
+// Z 키 줍기: 플레이어 주변(range px) 가장 가까운 바닥 아이템 1개 → 'picked' | 'full' | 'none'
+const PICK_RANGE = 70;
+function pickGroundNear(x, y, range, quiet){
+  let bi = -1, bd = range * range;
+  for (let i = 0; i < ground.length; i++) {
+    const dx = ground[i].x - x, dy = ground[i].y - y, d2 = dx*dx + dy*dy;
+    if (d2 <= bd) { bd = d2; bi = i; }
+  }
+  if (bi < 0) return 'none';
+  const g = ground[bi], left = addTo(inv, g.id, g.plus, g.n), got = g.n - left;
+  if (!got) { if (!quiet) say('인벤토리가 가득 찼어요'); return 'full'; }
+  if (left) g.n = left; else ground.splice(bi, 1);
+  say(itemName(g.id, g.plus) + (got > 1 ? ' × ' + got : '') + ' 획득', true);
+  refresh();
+  return 'picked';
+}
+pickEquip(false);
+renderInv();

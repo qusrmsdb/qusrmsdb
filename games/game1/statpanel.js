@@ -1,0 +1,74 @@
+/* ==============================================================
+   statpanel.js — 스탯 창
+   "스탯" 버튼을 눌렀을 때 뜨는 상세 정보 창.
+   ============================================================== */
+"use strict";
+
+/* ---------- 스탯 탭 (스탯 버튼을 눌러 상세 확인) ---------- */
+const statBtn = document.getElementById('statBtn'), statPanel = document.getElementById('statPanel'),
+      statBody = document.getElementById('statBody');
+let statTimer = 0;
+const fd = (n) => n >= 1e4 ? fmt(n) : (Math.round(n * 100) / 100).toLocaleString();
+const pct = (p) => (Math.round(p * 1000) / 10) + '%';
+const srow = (k, v, small) => '<div class="srow"><span>' + k + '</span><b>' + v + (small ? '<small>' + small + '</small>' : '') + '</b></div>';
+
+function renderStats(){
+  pickEquip(false);
+  const max = isMax(), lv = state.lvl - 1;
+  const wa = equip ? weaponAtk(equip.id, equip.plus) : 0, kb = killBonus();
+  const spdLv = PLAYER_STATS.atkSpeedPerLevel * lv, spdW = equip ? WEAPONS[equip.id].atkSpeed : 0;
+  const movLv = PLAYER_STATS.moveSpeedPerLevel * lv, movW = equip ? WEAPONS[equip.id].moveSpeed : 0;
+  let h = '<h3>기본 정보</h3>';
+  h += srow('레벨', 'Lv ' + state.lvl + ' / ' + MAX_LEVEL);
+  h += srow('경험치', max ? 'MAX' : fmt(state.exp) + ' / ' + fmt(expNeed(state.lvl)),
+            max ? '' : '다음 레벨까지 ' + pct(state.exp / expNeed(state.lvl)));
+  h += srow('골드', fmt(state.gold) + ' G');
+  h += srow('현재 위치', zoneTxt || '-');
+
+  h += '<h3>전투 능력치</h3>';
+  h += srow('공격력', fmt(atkPower()),
+    '기본 ' + fd(PLAYER_STATS.atkBase) + ' + 장비 ' + fd(wa) + ' + 처치 보너스 ' + fd(kb));
+  h += srow('공격속도', atkSpeed().toFixed(2) + ' / 초',
+    '기본 ' + PLAYER_STATS.atkSpeedBase.toFixed(2) + ' + 레벨 ' + spdLv.toFixed(2) + ' + 무기 ' + spdW.toFixed(2) +
+    ' (상한 ' + PLAYER_STATS.atkSpeedMax + ')');
+  h += srow('이동속도', Math.round(moveSpeed()),
+    '기본 ' + PLAYER_STATS.moveSpeedBase + ' + 레벨 ' + movLv.toFixed(1) + ' + 무기 ' + movW + ' (상한 ' + PLAYER_STATS.moveSpeedMax + ')');
+  h += srow('장착 무기', equip ? itemName(equip.id, equip.plus) : '없음',
+    equip ? weaponDesc(equip.id, equip.plus) : '인벤토리에 무기를 넣으면 가장 강한 무기가 자동 장착돼요');
+
+  h += '<h3>스킬 (공격 중 확률 발동)</h3>';
+  const tr = skillTier(), nu = nextUpgrade();
+  h += srow(hasSkill(SKILL) ? skillTitle(tr.lv) : SKILL.name, hasSkill(SKILL) ? '발동 ' + pct(SKILL.procChance) : 'Lv ' + SKILL.learnLevel + ' 습득',
+    hasSkill(SKILL) ? '범위 ' + tr.width + '×' + tr.length + '칸 · 바라보는 방향 · 피해 공격력 × ' + tr.coefficient + ' · 재발동 ' + SKILL.cooldown + '초' +
+      (nu ? ' · 다음 강화 Lv ' + nu.level + ' (' + nu.width + '×' + nu.length + '칸)' : ' · 최대 단계') :
+      '피해 공격력 × ' + SKILL.coefficient + ' · 범위 ' + SKILL.width + '×' + SKILL.length + '칸 · 재발동 ' + SKILL.cooldown + '초');
+  h += srow(STORM_BLADE.name, hasSkill(STORM_BLADE) ? '발동 ' + pct(STORM_BLADE.procChance) : 'Lv ' + STORM_BLADE.learnLevel + ' 습득',
+    '초당 공격력 × ' + STORM_BLADE.coefficient + ' · ' + STORM_BLADE.duration + '초 지속 · 반경 ' + STORM_BLADE.radius + 'px');
+
+  h += '<h3>구역 처치 보너스</h3>';
+  if (!KILL_ATK.enabled) h += '<div class="note">꺼져 있어요 (KILL_ATK.enabled)</div>';
+  else {
+    h += '<div class="zt"><div class="h">구역</div><div class="h r">처치</div><div class="h r">처치당</div><div class="h r">누적</div>';
+    ZONE_HP.forEach((_, i) => {
+      const k = state.kills[i], kk = state.kingKills[i], per = KILL_ATK.perKill[i] || 0;
+      h += '<div>' + (i + 1) + '구역 ' + THEME[i].n + '</div><div class="r">' + fmt(k + kk) + '</div>' +
+           '<div class="r">+' + fd(per) + '</div><div class="r">+' + fd(per * (k + kk * KILL_ATK.kingMultiplier)) + '</div>';
+    });
+    h += '</div>';
+    h += srow('총 처치 보너스', '+' + fd(kb), KILL_ATK.maxBonus > 0 ? '상한 ' + fd(KILL_ATK.maxBonus) : '');
+    if (KILL_ATK.onlyAtMaxLevel && !max) h += '<div class="note">최고 레벨(' + MAX_LEVEL + ') 달성 후의 처치부터 보너스로 인정돼요.</div>';
+  }
+  const top = statBody.scrollTop;
+  statBody.innerHTML = h;
+  statBody.scrollTop = top;
+}
+function openStats(){
+  closeSound(); closeMenu();
+  statPanel.classList.add('show'); renderStats();
+  clearInterval(statTimer); statTimer = setInterval(renderStats, 300);
+}
+function closeStats(){ statPanel.classList.remove('show'); clearInterval(statTimer); }
+function closePanels(){ closeStats(); closeSound(); }
+statBtn.addEventListener('click', e => { e.stopPropagation(); unlock(); openStats(); });
+document.getElementById('statClose').addEventListener('click', closeStats);
+statPanel.addEventListener('click', e => { if (e.target === statPanel) closeStats(); });
