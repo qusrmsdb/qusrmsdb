@@ -118,15 +118,15 @@ const SKILL = {
   coefficient: 3.0,    // ★ 스킬 계수 (1회 피해 = 공격력 × 계수, ±10% 오차)
   cooldown:    1,      // 재발동 대기시간(초) — 0 이면 대기시간 없음 (자동 발동·수동(Q) 사용 모두 적용)
   width:       1,      // Lv.1 가로 칸 수 (한 칸 = 몬스터 한 마리 자리)
-  length:      3,      // Lv.1 전방 길이 칸 수
+  length:      1,      // Lv.1 전방 길이 칸 수
   // ★ 발동 방향: 0 = 플레이어가 바라보는 방향 그대로(자유 각도), 4 = 상하좌우로 맞춤, 8 = 8방향으로 맞춤
   facingSnap:  0,
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Rising Slash Lv.2, Lv.3 … 으로 자동 강화됩니다.
   //   level 필수 / width·length 필수 / coefficient 는 쓰면 그 단계부터 스킬 계수를 바꿈 (생략하면 위 값 유지)
   upgrades: [
-    { level: 30,  width: 3, length: 3 },   // Rising Slash Lv.2
-    { level: 60,  width: 3, length: 5 },   // Rising Slash Lv.3
-    { level: 100, width: 10, length: 7 },   // Rising Slash Lv.4
+    { level: 30,  width: 1, length: 3 },   // Rising Slash Lv.2
+    { level: 100,  width: 3, length: 5 },   // Rising Slash Lv.3
+    { level: 300, width: 5, length: 7 },   // Rising Slash Lv.4
   ],
 };
 
