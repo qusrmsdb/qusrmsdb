@@ -76,11 +76,12 @@ function frame(now){
 
   atkTimer -= dt * 1000;
   if (atkTimer <= 0) {
-    // 초과분을 이월해서 설정한 초당 공격 횟수가 정확히 나오게 함
-    if (attackNearest(autoTarget)) atkTimer = Math.max(atkTimer, -50) + 1000 / atkSpeed();
+    // 자동공격 OFF 면 일반 공격을 하지 않음 (스킬은 스킬 바로 직접 사용). AUTO_ATTACK.offKeepsBasicAttack 이 true 면 일반 공격만 계속
+    if ((autoAtk || AUTO_ATTACK.offKeepsBasicAttack) && attackNearest(autoTarget)) atkTimer = Math.max(atkTimer, -50) + 1000 / atkSpeed();   // 초과분을 이월해서 설정한 초당 공격 횟수가 정확히 나오게 함
     else atkTimer = 0;
   }
   updateSkill(dt);
+  updateSkillBar();      // 스킬 바 쿨다운 표시 갱신 (skillbar.js — 자동공격 ON 이면 바로 반환)
   updateShopProximity();
 
   ctx.clearRect(0, 0, vw, vh);

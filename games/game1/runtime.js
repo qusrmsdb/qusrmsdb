@@ -14,4 +14,6 @@ let flag = null;
 let autoTarget = null, zoneTxt = '';
 // 스킬 이펙트(화면 연출) 켜짐 여부 — 저장값이 없으면 config 의 SKILL_FX.defaultOn
 let skillFx = num(K.skillFx, SKILL_FX.defaultOn ? 1 : 0) !== 0;
+// 자동공격 켜짐 여부 — ON: 일반 공격 + 확률 스킬 자동 / OFF: 스킬 바(Q W E R T Y)로 직접 사용. 저장값이 없으면 AUTO_ATTACK.defaultOn
+let autoAtk = num(K.autoAtk, AUTO_ATTACK.defaultOn ? 1 : 0) !== 0;
 let last = performance.now();

@@ -19,6 +19,7 @@
   </div>
   <div class="actions">
     <button id="autoBtn">자동사냥 OFF</button>
+    <button id="atkBtn">자동공격 ON</button>
     <button id="statBtn">스탯</button>
     <button id="sndBtn">소리</button>
     <button id="fxBtn">이펙트 ON</button>
@@ -46,6 +47,14 @@
 <div id="inv"></div>
 <div id="itemMenu"><div class="t" id="imTitle"></div><div class="d" id="imDesc"></div><div id="imBtns"></div></div>
 <button id="shopOpenBtn">상점 열기 (Z)</button>
+
+<!-- 스킬 바: 자동공격 OFF 일 때만 보임 (body.sk-on). 슬롯은 skillbar.js 가 만든다 -->
+<div id="skillBar">
+  <div id="skSlots"></div>
+  <button id="skInfoBtn" type="button" title="스킬 상세 정보">상세</button>
+</div>
+<div id="skTip"></div>
+<div id="skDetail"></div>
 <div id="soundPanel">
   <div class="vrow"><span>효과음</span><input type="range" id="sfxRange" min="0" max="100" step="1"><b id="sfxVal">100%</b></div>
   <div class="vrow"><span>배경음</span><input type="range" id="bgmRange" min="0" max="100" step="1"><b id="bgmVal">100%</b></div>
@@ -77,6 +86,7 @@
 <script src="combat.js"></script>
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
+<script src="skillbar.js"></script>   <!-- skills.js(manualCast) · statpanel.js(statPanel) · shop.js(sheet) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 
 <script src="audio.js"></script>

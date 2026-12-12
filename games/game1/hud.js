@@ -28,8 +28,32 @@ autoBtn.addEventListener('click', () => {
   auto = !auto;
   flag = auto ? { x: player.x, y: player.y } : null;
   paintAuto();
+  // 자동사냥은 공격이 자동으로 나가야 의미가 있으므로, 켜면 자동공격도 같이 켠다
+  if (auto && !autoAtk) { setAutoAtk(true); toast('자동공격 ON'); }
 });
 paintAuto();
+
+/* ---------- 자동공격 ON/OFF 버튼 ----------
+   ON : 일반 공격 자동 + 확률 스킬 자동 발동 (스킬 바 숨김)
+   OFF: 일반 공격·확률 발동 정지, 스킬 바(Q W E R T Y)로 직접 사용 (skillbar.js)
+   OFF 로 바꾸면 자동사냥도 함께 꺼진다 (자동사냥은 공격이 자동일 때만 의미가 있음) */
+const atkBtn = document.getElementById('atkBtn');
+function paintAtk(){
+  atkBtn.textContent = autoAtk ? '자동공격 ON' : '자동공격 OFF';
+  atkBtn.classList.toggle('on', autoAtk);
+  if (typeof syncSkillBar === 'function') syncSkillBar();     // 스킬 바 보임/숨김 (skillbar.js)
+}
+function setAutoAtk(on){
+  autoAtk = !!on; put(K.autoAtk, autoAtk ? 1 : 0);
+  if (!autoAtk && auto) { auto = false; flag = null; paintAuto(); }
+  paintAtk();
+}
+atkBtn.addEventListener('click', () => {
+  unlock(); atkBtn.blur();
+  setAutoAtk(!autoAtk);
+  toast(autoAtk ? '자동공격 ON' : '자동공격 OFF · Q W E R T Y 로 스킬 사용');
+});
+paintAtk();
 
 /* ---------- 스킬 이펙트 ON/OFF 버튼 (끄면 Rising Slash · Storm Blade 의 화면 연출만 생략. 피해·소리는 그대로) ---------- */
 const fxBtn = document.getElementById('fxBtn');

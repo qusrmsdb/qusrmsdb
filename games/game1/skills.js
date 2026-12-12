@@ -1,6 +1,6 @@
 /* ==============================================================
    skills.js — 스킬
-   Rising Slash(SKILL · 레벨별 범위 단계 · 바라보는 방향 발동)와 Storm Blade 스킬의 발동 · 피해 · 갱신.
+   Rising Slash(SKILL · 레벨별 범위 단계 · 바라보는 방향 발동)와 Storm Blade(STORM_BLADE · 레벨별 범위 단계 · 소환 자리 고정) 스킬의 발동 · 피해 · 갱신.
    ============================================================== */
 "use strict";
 
@@ -10,7 +10,7 @@ const swords = [], pendingRows = [];
 let skillCd = 0;
 const hasSkill = (sk) => state.lvl >= sk.learnLevel;
 const DIRS = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
-const callout = (txt, col) => (skillFx || SKILL_FX.keepCalloutOnOff) && floaters.push({ x: player.x, y: player.y - PLAYER_R - 28, txt, life: 1.1, size: 16, col });
+const callout = (txt, col, dy) => (skillFx || SKILL_FX.keepCalloutOnOff) && floaters.push({ x: player.x, y: player.y - PLAYER_R - 28 - (dy || 0), txt, life: 1.1, size: 16, col });   // dy: 말풍선끼리 안 겹치게 위로 띄울 px
 
 /* ---- Rising Slash 단계(Lv.1 → Lv.2 …): 레벨에 따라 범위가 커짐 ---- */
 // 주어진 플레이어 레벨에서의 단계 {lv, width, length, coefficient}
@@ -24,6 +24,20 @@ function skillTierAt(plv){
 const skillTier = () => skillTierAt(state.lvl);
 const skillTitle = (lv) => SKILL.name + ' Lv.' + lv;                 // 예) Rising Slash Lv.2
 const nextUpgrade = () => (SKILL.upgrades || []).find(u => state.lvl < u.level) || null;
+
+/* ---- Storm Blade 단계(Lv.1 → Lv.2 …): 레벨에 따라 범위(반경)·꽃잎 수가 커짐 ---- */
+// 주어진 플레이어 레벨에서의 단계 {lv, radius, blades, coefficient, duration}. upgrades 에서 생략한 값은 앞 단계 값을 이어받음
+function stormTierAt(plv){
+  let t = { lv: 1, radius: STORM_BLADE.radius, blades: STORM_BLADE.blades, coefficient: STORM_BLADE.coefficient, duration: STORM_BLADE.duration };
+  for (const u of STORM_BLADE.upgrades || []) {
+    if (plv >= u.level) t = { lv: t.lv + 1, radius: u.radius != null ? u.radius : t.radius, blades: u.blades != null ? u.blades : t.blades,
+      coefficient: u.coefficient != null ? u.coefficient : t.coefficient, duration: u.duration != null ? u.duration : t.duration };
+  }
+  return t;
+}
+const stormTier = () => stormTierAt(state.lvl);
+const stormTitle = (lv) => STORM_BLADE.name + ' Lv.' + lv;           // 예) Storm Blade Lv.2
+const nextStormUpgrade = () => (STORM_BLADE.upgrades || []).find(u => state.lvl < u.level) || null;
 
 // 바라보는 방향(라디안) → 발동 방향 벡터. facingSnap 이 4/8 이면 그 방향 수로 맞춤
 function facingVec(a){
@@ -54,23 +68,55 @@ function castSkill(f){
   }
 }
 // 가까운 적이 아니라 '플레이어가 바라보는 방향(player.dir)'으로 발동
+// 확률 자동 발동은 자동공격 ON 일 때만. OFF 면 manualCast(Q W 키)로만 나감
 function tryProcSkills(){
+  if (!autoAtk) return;
   if (hasSkill(SKILL) && skillCd <= 0 && Math.random() < SKILL.procChance) {
     castSkill(facingVec(player.dir)); callout(skillTitle(skillTier().lv), '#ff8a6a');
   }
   if (hasSkill(STORM_BLADE) && Math.random() < STORM_BLADE.procChance) startStorm();
 }
 
-/* Storm Blade — 발동된 자리에 고정되어 회전하는 칼날 꽃 (플레이어를 따라다니지 않음) */
-const storm = { left: 0, age: 0, spin: 0, tick: 0, x: 0, y: 0 };
+/* ---- 수동 사용 (자동공격 OFF · 스킬 바 Q W E R T Y) ----
+   반환: 'ok' 시전됨 / 'cooldown' 재사용 대기 중 / 'locked' 아직 미습득 / 'auto' 자동공격 ON 이라 수동 사용 불가
+   Rising Slash 쿨다운 = skillCd(SKILL.cooldown, 자동 발동과 공유), Storm Blade 쿨다운 = stormCd(STORM_BLADE.cooldown, 수동 전용) */
+let stormCd = 0;
+function manualCast(id){
+  if (autoAtk) return 'auto';
+  if (id === 'risingSlash') {
+    if (!hasSkill(SKILL)) return 'locked';
+    if (skillCd > 0) return 'cooldown';
+    castSkill(facingVec(player.dir)); callout(skillTitle(skillTier().lv), '#ff8a6a');
+    return 'ok';
+  }
+  if (id === 'stormBlade') {
+    if (!hasSkill(STORM_BLADE)) return 'locked';
+    if (stormCd > 0) return 'cooldown';
+    startStorm(); stormCd = STORM_BLADE.cooldown;
+    return 'ok';
+  }
+  return 'locked';
+}
+
+/* Storm Blade — 발동된 자리에 고정되어 회전하는 칼날 꽃 (플레이어를 따라다니지 않음)
+   storm.tier = 발동 시점의 단계 스냅샷 (반경·꽃잎 수·계수·지속시간). 그리기(render-storm.js)도 이 값을 읽음 */
+const storm = { left: 0, age: 0, spin: 0, tick: 0, x: 0, y: 0, tier: stormTierAt(1) };
 function startStorm(){
-  if (storm.left <= 0) { storm.x = player.x; storm.y = player.y; storm.age = 0; storm.spin = Math.random() * 6.28; storm.tick = 1 / STORM_BLADE.tickRate; callout(STORM_BLADE.name, '#7fe9ff'); }
-  storm.left = STORM_BLADE.duration;      // 이미 켜져 있으면 지속시간만 새로 채움 (위치는 처음 소환된 자리 유지)
+  const tier = stormTier();
+  if (storm.left <= 0) {
+    storm.x = player.x; storm.y = player.y; storm.age = 0; storm.spin = Math.random() * 6.28; storm.tick = 1 / STORM_BLADE.tickRate;
+    storm.tier = tier;
+    callout(stormTitle(tier.lv), '#7fe9ff');
+  } else if (tier.lv > storm.tier.lv) {
+    storm.tier = tier;      // 켜져 있는 동안 강화 레벨에 도달했다면 다음 갱신부터 새 단계 적용 (위치·나이는 그대로)
+  }
+  storm.left = storm.tier.duration;      // 이미 켜져 있으면 지속시간만 새로 채움 (위치는 처음 소환된 자리 유지)
   play('levelup', .22);
 }
 function stormHit(){
-  const R = STORM_BLADE.radius * Math.min(1, storm.age / .35);   // 펼쳐지는 동안은 범위도 함께 커짐
-  const per = atkPower() * STORM_BLADE.coefficient / STORM_BLADE.tickRate;
+  const T = storm.tier;
+  const R = T.radius * Math.min(1, storm.age / .35);   // 펼쳐지는 동안은 범위도 함께 커짐
+  const per = atkPower() * T.coefficient / STORM_BLADE.tickRate;
   let hit = false;
   for (const m of targets) {
     if (m.dead) continue;
@@ -94,6 +140,7 @@ function updateStorm(dt){
 
 function updateSkill(dt){
   if (skillCd > 0) skillCd = Math.max(0, skillCd - dt);
+  if (stormCd > 0) stormCd = Math.max(0, stormCd - dt);
   for (let i = 0; i < pendingRows.length; i++) {
     const p = pendingRows[i];
     p.t += dt;

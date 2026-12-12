@@ -4,7 +4,7 @@
    · 칼날 꽃잎 = 마름모 단면 + 휘어짐 + 비틀림이 있는 3D 메시 (면마다 조명 계산)
    · 4겹(바깥 → 안쪽)이 서로 반대 방향으로 회전하며 "개화 → 회전 → 오므림"
    · 깊이 정렬(화가 알고리즘) · 뒷면 제거 · 원근 · 바닥 그림자 · 회전 궤적 · 자이로 고리 · 빛기둥 · 입자
-   게임 규칙은 없고 "모양"만 담당. 피해 범위(원)는 skills.js 의 STORM_BLADE.radius 그대로입니다.
+   게임 규칙은 없고 "모양"만 담당. 피해 범위(원)는 skills.js 의 storm.tier.radius(= 단계별 STORM_BLADE.radius/upgrades) 그대로입니다.
    ============================================================== */
 "use strict";
 
@@ -29,7 +29,7 @@ const hReach = (p, b) => Math.abs(b) < 1e-3 ? Math.cos(p) : (Math.sin(p + b) - M
 // 겹(layer): n 장, len 칼날 길이, p0 펼친 각도(라디안·수평 기준), bend 위로 말림, w 폭 비율, t 두께 비율,
 //            r0/z0 뿌리 반경/높이, rs 회전 배속(부호=방향), ph 시작 각, tw 비틀림, c0/c1/hot 뿌리·끝·열기 색
 function stormLayers(R){
-  const nb = STORM_BLADE.blades;
+  const nb = storm.tier.blades;                       // 단계(Lv)에 따라 꽃잎 수가 늘어남 (skills.js 의 stormTierAt)
   const outer = { n: nb, p0: .14, bend: .8, w: .125, t: .03, r0: 16, z0: 22, rs: 1, ph: 0, tw: .45,
     c0: [88, 4, 14], c1: [255, 92, 112], hot: [255, 236, 228] };
   outer.len = Math.max(8, (R - outer.r0) / hReach(outer.p0, outer.bend));       // 바깥 겹 끝 = 피해 범위 반경
@@ -163,7 +163,7 @@ function guardCss(f){
 function drawStormFloor(cx, cy){
   if (storm.left <= 0) return;
   const k = Math.min(1, storm.age / .45), ease = 1 - Math.pow(1 - k, 3), fade = Math.min(1, storm.left / .5);
-  const R = STORM_BLADE.radius * ease;
+  const R = storm.tier.radius * ease;
   if (R < 4) return;
   const sp = storm.spin, TAU = S3_TAU;
   ctx.save();
@@ -323,7 +323,8 @@ function stormDecor(pass, R, o, fade, zc, keyC, layers){
   });
 
   // 소용돌이 불씨: 아래에서 위로, 안으로 모였다 퍼지며 상승
-  for (let j = 0; j < 34; j++) {
+  const emberN = 34 + (storm.tier.lv - 1) * 10, petalN = 14 + (storm.tier.lv - 1) * 4;   // 단계가 오를수록 불씨·꽃잎 조각이 늘어남
+  for (let j = 0; j < emberN; j++) {
     const f = (j * .381 + age * .42) % 1, a = j * 2.399 + sp * (.4 + .6 * f);
     const r = 20 + (R * .85 - 20) * Math.sin(f * Math.PI), z = 8 + f * 160;
     const X = r * Math.cos(a), Y = r * Math.sin(a);
@@ -332,7 +333,7 @@ function stormDecor(pass, R, o, fade, zc, keyC, layers){
   }
 
   // 흩날리는 꽃잎 조각: 위에서 빙글빙글 떨어짐
-  for (let j = 0; j < 14; j++) {
+  for (let j = 0; j < petalN; j++) {
     const f = (j * .277 + age * .3) % 1, a = j * 1.7 + sp * .5 + f * 2.2, r = R * (.4 + .6 * f), z = 150 * (1 - f) + 4;
     const X = r * Math.cos(a), Y = r * Math.sin(a);
     if (!isFront(Y * S3_K + z)) continue;
@@ -370,7 +371,7 @@ function stormDecor(pass, R, o, fade, zc, keyC, layers){
 function drawStorm(cx, cy){
   if (storm.left <= 0) return;
   const k = Math.min(1, storm.age / .45), ease = 1 - Math.pow(1 - k, 3), fade = Math.min(1, storm.left / .5);
-  const R = STORM_BLADE.radius * ease;
+  const R = storm.tier.radius * ease;
   if (R < 12) return;
   const o = stormOpen(), layers = stormLayers(R), zc = 52 + 6 * Math.sin(storm.age * 2.6), keyC = zc;
 

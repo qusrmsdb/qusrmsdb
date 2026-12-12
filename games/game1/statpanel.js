@@ -36,14 +36,18 @@ function renderStats(){
   h += srow('장착 무기', equip ? itemName(equip.id, equip.plus) : '없음',
     equip ? weaponDesc(equip.id, equip.plus) : '인벤토리에 무기를 넣으면 가장 강한 무기가 자동 장착돼요');
 
-  h += '<h3>스킬 (공격 중 확률 발동)</h3>';
+  h += '<h3>스킬 (자동공격 ON: 확률 발동 / OFF: ' + SKILL_BAR.keys.map(k => k.replace('Key', '')).join(' ') + ' 직접 사용)</h3>';
   const tr = skillTier(), nu = nextUpgrade();
   h += srow(hasSkill(SKILL) ? skillTitle(tr.lv) : SKILL.name, hasSkill(SKILL) ? '발동 ' + pct(SKILL.procChance) : 'Lv ' + SKILL.learnLevel + ' 습득',
-    hasSkill(SKILL) ? '범위 ' + tr.width + '×' + tr.length + '칸 · 바라보는 방향 · 피해 공격력 × ' + tr.coefficient + ' · 재발동 ' + SKILL.cooldown + '초' +
+    hasSkill(SKILL) ? '범위 ' + tr.width + '×' + tr.length + '칸 · 바라보는 방향 · 피해 공격력 × ' + tr.coefficient + ' · 재발동 ' + SKILL.cooldown + '초 · 수동 Q' +
       (nu ? ' · 다음 강화 Lv ' + nu.level + ' (' + nu.width + '×' + nu.length + '칸)' : ' · 최대 단계') :
       '피해 공격력 × ' + SKILL.coefficient + ' · 범위 ' + SKILL.width + '×' + SKILL.length + '칸 · 재발동 ' + SKILL.cooldown + '초');
-  h += srow(STORM_BLADE.name, hasSkill(STORM_BLADE) ? '발동 ' + pct(STORM_BLADE.procChance) : 'Lv ' + STORM_BLADE.learnLevel + ' 습득',
-    '초당 공격력 × ' + STORM_BLADE.coefficient + ' · ' + STORM_BLADE.duration + '초 지속 · 반경 ' + STORM_BLADE.radius + 'px');
+  const st = stormTier(), sn = nextStormUpgrade();
+  const stormInfo = (t) => '초당 공격력 × ' + t.coefficient + ' · ' + t.duration + '초 지속 · 반경 ' + t.radius + 'px (' + (Math.round(t.radius / CELL * 10) / 10) + '칸) · 꽃잎 ' + t.blades + '장';
+  h += srow(hasSkill(STORM_BLADE) ? stormTitle(st.lv) : STORM_BLADE.name, hasSkill(STORM_BLADE) ? '발동 ' + pct(STORM_BLADE.procChance) : 'Lv ' + STORM_BLADE.learnLevel + ' 습득',
+    hasSkill(STORM_BLADE) ?
+      stormInfo(st) + ' · 수동(W) 재사용 ' + STORM_BLADE.cooldown + '초' + (sn ? ' · 다음 강화 Lv ' + sn.level + ' (반경 ' + sn.radius + 'px)' : ' · 최대 단계') :
+      stormInfo(st));
 
   h += '<h3>구역 처치 보너스</h3>';
   if (!KILL_ATK.enabled) h += '<div class="note">꺼져 있어요 (KILL_ATK.enabled)</div>';

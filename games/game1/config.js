@@ -93,7 +93,20 @@ const KILL_ATK = {
   maxBonus:       0,       // ★ 처치 보너스 총합 상한 (0 = 제한 없음)
 };
 
-/* ───── ⑦ 스킬 (수동 사용 없음 — 일반 공격이 맞을 때마다 확률로 자동 발동) ─────
+/* ───── ⑥-2 자동공격 ON/OFF · 스킬 단축키 바 ─────
+   자동공격 ON  : 일반 공격이 자동으로 나가고, 맞을 때마다 확률로 스킬이 자동 발동 (스킬 바는 화면에 안 보임)
+   자동공격 OFF : 일반 공격·확률 발동이 멈추고, 스킬 바가 나타나 Q W E R T Y 키(또는 슬롯 클릭/터치)로 스킬을 직접 사용
+   AUTO_ATTACK.defaultOn            — 처음 시작할 때 자동공격이 켜져 있을지 (게임 안 '자동공격' 버튼으로 바꾸면 저장됨)
+   AUTO_ATTACK.offKeepsBasicAttack  — true 면 자동공격 OFF 여도 일반 공격은 계속 자동으로 나감 (확률 발동만 멈춤)
+   SKILL_BAR.keys   — 슬롯 6개의 키 (KeyboardEvent.code. 한글 입력 상태에서도 같은 자리 키로 동작)
+   SKILL_BAR.slots  — 슬롯별 스킬 id ('risingSlash' | 'stormBlade' | null = 빈 슬롯). 새 스킬은 skillbar.js 의 SKILL_DEFS 에 등록 후 여기에 넣기 */
+const AUTO_ATTACK = { defaultOn: true, offKeepsBasicAttack: false };
+const SKILL_BAR = {
+  keys:  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'],
+  slots: ['risingSlash', 'stormBlade', null, null, null, null],
+};
+
+/* ───── ⑦ 스킬 (자동공격 ON: 일반 공격이 맞을 때마다 확률로 자동 발동 / OFF: Q W 키로 직접 사용) ─────
    Rising Slash 는 레벨에 따라 범위가 커지는 단계(Lv.1~)가 있고, 플레이어가 바라보는 방향으로 나갑니다.
    procChance : ★ 발동 확률 (0.15 = 15%, 1 = 항상, 0 = 발동 안 함)
    learnLevel : 이 레벨에 도달하면 자동으로 습득
@@ -103,7 +116,7 @@ const SKILL = {
   learnLevel:  10,     // 자동 습득 레벨 (= Rising Slash Lv.1)
   procChance:  0.15,   // ★ 발동 확률
   coefficient: 3.0,    // ★ 스킬 계수 (1회 피해 = 공격력 × 계수, ±10% 오차)
-  cooldown:    1,      // 재발동 대기시간(초) — 0 이면 대기시간 없음
+  cooldown:    1,      // 재발동 대기시간(초) — 0 이면 대기시간 없음 (자동 발동·수동(Q) 사용 모두 적용)
   width:       1,      // Lv.1 가로 칸 수 (한 칸 = 몬스터 한 마리 자리)
   length:      3,      // Lv.1 전방 길이 칸 수
   // ★ 발동 방향: 0 = 플레이어가 바라보는 방향 그대로(자유 각도), 4 = 상하좌우로 맞춤, 8 = 8방향으로 맞춤
@@ -113,22 +126,32 @@ const SKILL = {
   upgrades: [
     { level: 30,  width: 3, length: 3 },   // Rising Slash Lv.2
     { level: 60,  width: 3, length: 5 },   // Rising Slash Lv.3
-    { level: 100, width: 5, length: 5 },   // Rising Slash Lv.4
+    { level: 100, width: 10, length: 7 },   // Rising Slash Lv.4
   ],
 };
 
 /* Storm Blade: 칼날이 발동된 자리를 중심으로 꽃처럼 펼쳐져 회전하며(플레이어를 따라가지 않음),
-   지속시간 동안 범위 안의 적에게 '초당 공격력 × coefficient' 만큼 피해를 줍니다. */
+   지속시간 동안 범위 안의 적에게 '초당 공격력 × coefficient' 만큼 피해를 줍니다.
+   Rising Slash 처럼 레벨에 따라 범위가 커지는 단계(Lv.1~)가 있습니다. */
 const STORM_BLADE = {
   name:        'Storm Blade',
-  learnLevel:  20,     // 자동 습득 레벨
+  learnLevel:  20,     // 자동 습득 레벨 (= Storm Blade Lv.1)
   procChance:  0.08,   // ★ 발동 확률
   coefficient: 1.5,    // ★ 스킬 계수 — 초당 피해 = 공격력 × 계수 (1.5 = 초당 공격력의 150%)
   duration:    3,      // 지속시간(초)
-  radius:      150,    // 피해 범위 반지름(px)  (한 칸 = 90px)
-  blades:      8,      // 꽃잎(칼날) 개수 — 바깥쪽 한 겹 기준
+  cooldown:    6,      // ★ 수동 사용(자동공격 OFF, W 키) 재사용 대기시간(초). 자동공격 ON 의 확률 발동에는 적용되지 않음
+  radius:      150,   // Lv.1 피해 범위 반지름(px)  (한 칸 = 90px)
+  blades:      8,      // Lv.1 꽃잎(칼날) 개수 — 바깥쪽 한 겹 기준
   spinSpeed:   2.6,    // 회전 속도 (초당 라디안)
   tickRate:    20,      // 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로)
+  // ★ 범위 업그레이드: 해당 레벨에 도달하면 Storm Blade Lv.2, Lv.3 … 으로 자동 강화됩니다.
+  //   level, radius 필수 / blades(꽃잎 수)·coefficient(계수)·duration(지속시간)은 쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
+  //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
+  upgrades: [
+    { level: 50,  radius: 200, blades: 10 },   // Storm Blade Lv.2
+    { level: 90,  radius: 260, blades: 12 },   // Storm Blade Lv.3
+    { level: 140, radius: 330, blades: 14 },   // Storm Blade Lv.4
+  ],
 };
 
 /* ───── ⑧ 구역별 몬스터 체력 · 골드 · 경험치 ───── (위에서부터 1구역 ~ 9구역)
@@ -171,7 +194,7 @@ const SKILL_SFX = { risingSlash: 1, stormBlade: 1 };
 const SKILL_FX  = { defaultOn: true, keepCalloutOnOff: true };
 
 /* ───── ⑪ 인벤토리 ───── */
-const INV_SIZE = 7;      // 칸 수
+const INV_SIZE = 6;      // 칸 수 (7 → 6 으로 줄임. 옛 저장의 7번째 칸 아이템은 inventory.js 가 빈칸/바닥으로 옮겨 줌)
 const STACK_MAX = 100;   // 한 칸에 겹칠 수 있는 최대 개수
 const MISC_ITEMS = {
   gold1: { name:'+1 골드', label:'+1', sell:1 },   // 썩은 숲 몬스터가 떨어뜨리는 아이템

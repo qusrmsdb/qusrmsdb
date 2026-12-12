@@ -183,7 +183,7 @@ body{
 
 
 /* ==========================================================================
-   6. 하단 퀵 인벤토리(7칸 슬롯) 및 아이템 컨텍스트 메뉴
+   6. 하단 퀵 인벤토리(6칸 슬롯) 및 아이템 컨텍스트 메뉴
    ========================================================================== */
 #inv{
   position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);
@@ -191,9 +191,9 @@ body{
   border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.45);z-index:6;
   transition:bottom .26s cubic-bezier(.2,.8,.2,1)
 }
-/* 개별 인벤토리 슬롯 (화면 너비에 맞춰 최대 7칸 균등 배치) */
+/* 개별 인벤토리 슬롯 (화면 너비에 맞춰 최대 6칸 균등 배치) */
 .slot{
-  width:min(44px,calc((100vw - 80px)/7));flex:0 0 auto;aspect-ratio:1;border-radius:4px;position:relative;
+  width:min(44px,calc((100vw - 80px)/6));flex:0 0 auto;aspect-ratio:1;border-radius:4px;position:relative;
   border:1px solid rgba(168,48,40,.45);background:linear-gradient(180deg,#1d1218,#0e080b);
   display:flex;align-items:center;justify-content:center
 }
@@ -296,3 +296,86 @@ body{
 #soundPanel .prow button{padding:5px 0;font-size:12px;letter-spacing:0}
 /* 스킬 이펙트 버튼이 꺼져 있을 때는 흐리게 */
 #fxBtn.off{opacity:.62;border-color:rgba(217,207,196,.28)}
+
+
+/* ==========================================================================
+   8. 자동공격 버튼 · 스킬 바 (자동공격 OFF 일 때만 보임 — body.sk-on)
+   ========================================================================== */
+#atkBtn.on{background:linear-gradient(180deg,#7a1a16,#3a0b0b);border-color:#d6342a;color:#ffd9c9;box-shadow:0 0 16px rgba(214,52,42,.45),inset 0 1px 0 rgba(255,150,120,.35)}
+#atkBtn:not(.on){opacity:.78}
+
+#skillBar{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:4;
+  display:none;align-items:stretch;gap:6px;padding:6px;border-radius:6px;
+  background:rgba(14,9,14,.86);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.45)
+}
+body.sk-on #skillBar{display:flex}
+body.sk-on #shopOpenBtn{bottom:calc(env(safe-area-inset-bottom) + 154px)}   /* 스킬 바와 겹치지 않게 위로 */
+#skSlots{display:flex;gap:6px}
+.sk{
+  --c:#d6a24a;--p:0deg;--sz:min(48px,calc((100vw - 84px)/7));
+  position:relative;width:var(--sz);aspect-ratio:1;border-radius:5px;cursor:pointer;overflow:hidden;
+  border:1px solid rgba(168,48,40,.5);background:linear-gradient(180deg,#24161d,#0e080b);
+  touch-action:none;display:flex;align-items:center;justify-content:center
+}
+.sk .skic{display:block;width:76%;height:76%;pointer-events:none}
+.sk .skic svg{width:100%;height:100%;display:block}
+.sk .skkey{
+  position:absolute;left:3px;top:1px;font-size:11px;font-weight:800;line-height:1.2;color:#fff;pointer-events:none;
+  text-shadow:0 0 3px #000,0 0 3px #000
+}
+.sk .skcd{position:absolute;inset:0;pointer-events:none;background:conic-gradient(rgba(5,3,7,.72) var(--p),transparent 0)}  /* 남은 쿨다운만큼 어둡게 */
+.sk .skt{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font-style:normal;font-size:14px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 4px #000,0 0 4px #000
+}
+.sk[data-s=ready]{border-color:var(--c);box-shadow:0 0 9px color-mix(in srgb,var(--c) 55%,transparent)}
+.sk[data-s=cd]{border-color:rgba(168,48,40,.5)}
+.sk[data-s=cd] .skic{filter:grayscale(.55) brightness(.75)}
+.sk[data-s=locked]{cursor:default}
+.sk[data-s=locked] .skic{filter:grayscale(1) brightness(.45)}
+.sk[data-s=locked] .skt{font-size:11px;color:#ffb35a}
+.sk.empty{cursor:default;opacity:.55}
+.sk.empty .skkey{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:15px;color:rgba(217,207,196,.55);text-shadow:none}
+.sk.act{outline:2px solid var(--c);outline-offset:-2px;animation:skact 1s ease-in-out infinite}   /* 지속 중(Storm Blade) */
+.sk.cast{animation:skcast .26s ease-out}
+.sk.deny{animation:skdeny .22s linear}
+.sk.rdy{animation:skrdy .5s ease-out}
+@keyframes skcast{0%{transform:scale(.88)}60%{transform:scale(1.07);filter:brightness(1.6)}100%{transform:scale(1)}}
+@keyframes skdeny{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes skrdy{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}
+@keyframes skact{0%,100%{box-shadow:0 0 4px var(--c)}50%{box-shadow:0 0 14px var(--c)}}
+
+#skInfoBtn{
+  width:min(40px,calc((100vw - 84px)/7));font-family:Hahmlet,serif;font-size:12px;letter-spacing:0;line-height:1.2;cursor:pointer;
+  color:var(--parch);padding:0 2px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(180deg,#2a1a20,#120a0e)
+}
+#skInfoBtn.on{background:linear-gradient(180deg,#7a1a16,#3a0b0b);border-color:#d6342a;color:#ffd9c9}
+
+/* 스킬 상세 카드 (슬롯에 마우스를 올리면 한 장, '상세' 버튼을 누르면 전체) */
+#skTip,#skDetail{
+  position:fixed;z-index:7;display:none;border:1px solid var(--line);border-top:2px solid #7a1a16;border-radius:8px;
+  background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.65);font-size:12.5px;line-height:1.5
+}
+#skTip{width:min(280px,calc(100vw - 16px));padding:10px 12px;pointer-events:none}
+#skDetail{left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 16px));max-height:min(68vh,520px);overflow-y:auto;
+  overscroll-behavior:contain;touch-action:pan-y;padding:8px 12px 12px}
+#skTip.show,body.sk-on #skDetail.show{display:block}
+.skh{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.skh>i{width:26px;height:26px;flex:0 0 26px;display:block}
+.skh>i svg{width:100%;height:100%;display:block}
+.skh>b{font-family:Hahmlet,serif;font-weight:400;font-size:14.5px;letter-spacing:.06em;color:var(--gold);flex:1;min-width:0}
+.skh kbd{font-weight:700;font-size:11px;line-height:1;font-family:inherit;padding:3px 6px;border-radius:3px;border:1px solid var(--line);background:#150d11;color:var(--parch)}
+.skh .st{flex:0 0 100%;font-size:11.5px;font-weight:700}
+.st.rdy{color:#9be37a}.st.cd{color:#ffb35a}.st.act{color:#7fe9ff}.st.lock{color:#ff8a6a}
+.skd{margin:5px 0 6px;color:rgba(217,207,196,.72);font-size:12px}
+.skcard dl,#skTip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:12px}
+.skcard dt,#skTip dt{color:rgba(217,207,196,.55);white-space:nowrap}
+.skcard dd,#skTip dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.skcard{padding:9px 0 10px;border-top:1px dashed rgba(168,48,40,.35)}
+.skph{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px}
+.skph b{font-family:Hahmlet,serif;font-weight:400;font-size:15px;letter-spacing:.1em;color:var(--gold)}
+.skph button{font-family:Hahmlet,serif;font-size:12.5px;cursor:pointer;color:var(--parch);padding:5px 11px;border-radius:4px;border:1px solid var(--line);background:linear-gradient(180deg,#2a1a20,#120a0e)}
+.skempty{border-top:1px dashed rgba(168,48,40,.35);padding-top:8px;margin:0}
+/* 상점 창이 열리면 스킬 바·상세 카드는 숨김 (상점 뒤로 비쳐 보이는 것 방지. #sheet 가 HTML 에서 앞에 있어 형제 선택자 사용) */
+#sheet.open ~ #skillBar,#sheet.open ~ #skTip,#sheet.open ~ #skDetail{display:none !important}

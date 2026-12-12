@@ -59,9 +59,11 @@ function damageMonster(m, dmg){
   if (up) {
     pickEquip(true);   // 레벨이 올라 새로 장착 가능한 무기가 있으면 바로 장착
     const learnedNow = [SKILL, STORM_BLADE].filter(sk => before < sk.learnLevel && state.lvl >= sk.learnLevel);
-    const tierUp = before >= SKILL.learnLevel && skillTierAt(state.lvl).lv > skillTierAt(before).lv;   // Rising Slash 범위 강화
-    const msgs = learnedNow.map(sk => (sk === SKILL ? skillTitle(skillTier().lv) : sk.name) + ' 습득!');
+    const tierUp = before >= SKILL.learnLevel && skillTierAt(state.lvl).lv > skillTierAt(before).lv;                    // Rising Slash 범위 강화
+    const stormUp = before >= STORM_BLADE.learnLevel && stormTierAt(state.lvl).lv > stormTierAt(before).lv;            // Storm Blade 범위 강화
+    const msgs = learnedNow.map(sk => (sk === SKILL ? skillTitle(skillTier().lv) : sk === STORM_BLADE ? stormTitle(stormTier().lv) : sk.name) + ' 습득!');
     if (tierUp) { msgs.push(skillTitle(skillTier().lv) + ' 강화!'); callout(skillTitle(skillTier().lv) + ' 강화!', '#ffd27a'); }
+    if (stormUp) { msgs.push(stormTitle(stormTier().lv) + ' 강화!'); callout(stormTitle(stormTier().lv) + ' 강화!', '#7fe9ff', tierUp ? 22 : 0); }
     toast(before < MAX_LEVEL && isMax() ? 'MAX LEVEL 달성!' : msgs.length ? msgs.join('  ') : 'LEVEL UP  Lv ' + state.lvl);
     play('levelup', .5); shake = 12;
   }

@@ -6,7 +6,8 @@
 
 /* ---------- 저장 ---------- */
 const K = {gold:'gold', lvl:'lvl', exp:'exp', px:'px', py:'py', layout:'layout', inv:'inv', equip:'equip', kills:'kills', kingKills:'kingKills',
-  skillFx:'skillFx', rsSnd:'rsSnd', sbSnd:'sbSnd'};   // 스킬 이펙트 ON/OFF · Rising Slash/Storm Blade 타격음 번호
+  skillFx:'skillFx', rsSnd:'rsSnd', sbSnd:'sbSnd',   // 스킬 이펙트 ON/OFF · Rising Slash/Storm Blade 타격음 번호
+  autoAtk:'autoAtk'};                                // 자동공격 ON(1)/OFF(0)
 const num = (k, d) => { const v = localStorage.getItem(k); const n = v === null ? NaN : Number(v); return Number.isFinite(n) ? n : d; };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch(e){} };
 const loadJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };

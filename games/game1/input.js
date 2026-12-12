@@ -2,6 +2,7 @@
    input.js — 입력 (키보드 · 조이스틱 · 터치)
    이동: 방향키 / 터치·마우스 조이스틱 (WASD 이동은 없음).
    상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기). 터치 기기만 탭 보조 허용.
+   스킬 사용: 자동공격 OFF 일 때 Q W E R T Y (SKILL_BAR.keys) → useSkillSlot() (skillbar.js). 상호작용이 아니라 '전투 키'라 Z 규칙과 별개.
    ============================================================== */
 "use strict";
 
@@ -28,6 +29,12 @@ window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code in keys) { keys[e.code] = true; e.preventDefault(); }
   else if (e.code === INTERACT_KEY) { e.preventDefault(); interact(e.repeat); }
+  else if (!autoAtk && SKILL_BAR.keys.includes(e.code)) {
+    // 자동공격 OFF 일 때만 Q W E R T Y 로 스킬 사용 (소리 패널의 선택 상자 등에 포커스가 있으면 무시)
+    const tag = e.target && e.target.tagName;
+    if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault(); useSkillSlot(SKILL_BAR.keys.indexOf(e.code));
+  }
 });
 window.addEventListener('keyup', e => {
   if (e.code in keys) keys[e.code] = false;

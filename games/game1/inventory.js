@@ -40,12 +40,23 @@ const countOf = (id) => inv.reduce((a, s) => a + (s && s.id === id ? s.n : 0), 0
 
 const inv = new Array(INV_SIZE).fill(null);
 const plusOf = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const invOverflow = [];   // 칸 수가 줄어서(7 → 6) 인벤토리에 못 들어간 옛 저장 아이템 — 아래에서 바닥에 내려놓음
+let invMigrated = false;   // 저장된 칸 수가 지금보다 많았음(옛 7칸 저장) — 합치거나 옮긴 결과를 아래에서 새로 저장
 try {
   const saved = JSON.parse(localStorage.getItem(K.inv) || '[]');
-  if (Array.isArray(saved)) saved.slice(0, INV_SIZE).forEach((s, i) => {
-    if (typeof s === 'string') { if (isItem(s)) addTo(inv, s, 0, 1); }   // 예전 저장 방식
-    else if (s && isItem(s.id) && s.n > 0) inv[i] = { id: s.id, plus: plusOf(s.plus), n: Math.min(STACK_MAX, Math.floor(s.n)) };
-  });
+  if (Array.isArray(saved)) {
+    invMigrated = saved.length > INV_SIZE;
+    const rest = [];       // 칸 번호가 INV_SIZE 를 넘었거나 예전 저장 방식이라 자리를 새로 찾아야 하는 것들
+    saved.forEach((s, i) => {
+      if (typeof s === 'string') { if (isItem(s)) rest.push({ id: s, plus: 0, n: 1 }); }   // 예전 저장 방식
+      else if (s && isItem(s.id) && s.n > 0) {
+        const e = { id: s.id, plus: plusOf(s.plus), n: Math.min(STACK_MAX, Math.floor(s.n)) };
+        if (i < INV_SIZE && !inv[i]) inv[i] = e; else rest.push(e);
+      }
+    });
+    // 남은 칸 밖 아이템: 같은 아이템 스택에 합치고 → 빈칸에 넣고 → 그래도 남으면 invOverflow (조용히 버리지 않음)
+    rest.forEach(e => { const left = addTo(inv, e.id, e.plus, e.n); if (left > 0) invOverflow.push({ id: e.id, plus: e.plus, n: left }); });
+  }
 } catch(e){}
 // 예전 버전의 '장착칸' 무기는 인벤토리로 옮겨 줍니다 (한 번만)
 try {
@@ -202,3 +213,11 @@ function pickGroundNear(x, y, range, quiet){
 }
 pickEquip(false);
 renderInv();
+
+// 칸 수 축소로 못 들어간 옛 저장 아이템은 플레이어 발밑에 내려놓음 (Z 로 다시 주울 수 있음).
+// 바닥 아이템은 저장되지 않는다 → 이 경우엔 일부러 지금 저장하지 않는다: 줍기 전에 새로고침해도 옛 저장에서 다시 나타나며,
+// 인벤토리가 처음 바뀌는 순간(줍기·버리기 등)에 6칸 구조로 저장된다. 못 들어간 게 없으면 바로 6칸으로 정리해 저장.
+if (invOverflow.length) {
+  invOverflow.forEach((e, i) => pushGround({ id: e.id, plus: e.plus, n: e.n, x: player.x + (i - (invOverflow.length - 1) / 2) * 18, y: player.y + 14, mine: true }));
+  toast('인벤토리가 ' + INV_SIZE + '칸으로 줄어 ' + invOverflow.length + '종 아이템을 발밑에 두었어요 (Z로 줍기)');
+} else if (invMigrated) saveInv();
