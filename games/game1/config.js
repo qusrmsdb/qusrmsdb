@@ -142,8 +142,8 @@ const STORM_BLADE = {
   cooldown:    6,      // ★ 수동 사용(자동공격 OFF, W 키) 재사용 대기시간(초). 자동공격 ON 의 확률 발동에는 적용되지 않음
   radius:      100,   // Lv.1 피해 범위 반지름(px)  (한 칸 = 90px)
   blades:      8,      // Lv.1 꽃잎(칼날) 개수 — 바깥쪽 한 겹 기준
-  spinSpeed:   3.0,    // 회전 속도 (초당 라디안)
-  tickRate:    3,      // 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로)
+  spinSpeed:   1.0,    // 회전 속도 (초당 라디안)
+  tickRate:    20,      // 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로)
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Storm Blade Lv.2, Lv.3 … 으로 자동 강화됩니다.
   //   level, radius 필수 / blades(꽃잎 수)·coefficient(계수)·duration(지속시간)은 쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
   //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
