@@ -54,7 +54,7 @@ const EXP_NEED = {
    ※ 장비는 인벤토리에 넣기만 하면 '가장 공격력이 높은 무기 1개'가 자동 장착됩니다. */
 const LEVEL_LIMIT_ON_EQUIP = true;   // ★ true: 필요 레벨 미만이면 자동 장착도 안 됨 / false: 구매만 제한
 const WEAPONS = {
-  sword_old:     { name:'낡은검',   reqLevel:1,  atk:5,    atkSpeed:0,    moveSpeed:0,  price:50,    sell:25,    enhCost:20,    color:'#9a8a72' },
+  sword_old:     { name:'낡은검',   reqLevel:1,  atk:5,    atkSpeed:8,    moveSpeed:0,  price:50,    sell:25,    enhCost:20,    color:'#9a8a72' },
   sword_copper:  { name:'구리검',   reqLevel:5,  atk:30,   atkSpeed:0.05, moveSpeed:0,  price:500,   sell:250,   enhCost:200,   color:'#d9824a' },
   sword_iron:    { name:'철검',     reqLevel:15, atk:200,  atkSpeed:0.10, moveSpeed:5,  price:5000,  sell:2500,  enhCost:2000,  color:'#cfd6e4' },
   sword_diamond: { name:'다이아검', reqLevel:30, atk:1500, atkSpeed:0.20, moveSpeed:10, price:50000, sell:25000, enhCost:20000, color:'#6fe6f2' },
