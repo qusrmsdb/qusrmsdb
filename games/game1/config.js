@@ -149,8 +149,8 @@ const STORM_BLADE = {
   //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
   upgrades: [
     { level: 50,  radius: 150, blades: 10 },   // Storm Blade Lv.2
-    { level: 90,  radius: 260, blades: 12 },   // Storm Blade Lv.3
-    { level: 140, radius: 330, blades: 14 },   // Storm Blade Lv.4
+    { level: 150,  radius: 200, blades: 12 },   // Storm Blade Lv.3
+    { level: 250, radius: 250, blades: 14 },   // Storm Blade Lv.4
   ],
 };
 
