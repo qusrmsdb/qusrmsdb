@@ -15,6 +15,37 @@ function addBurst(x, y, size){
   }
 }
 
+/* ---------- 기사 기본공격 이펙트 ----------
+   공격할 때마다 베는 방향이 좌↔우로 번갈아 바뀌고(player.side), 3번째 공격은 "마무리 일격"으로 더 크고 화려하다.
+   바꾸고 싶으면 아래 SLASH_FX 값만 고치면 된다. (이펙트 ON/OFF 버튼으로 끄면 예전의 간단한 타격 효과만 나온다)
+   comboReset  : 이 시간(초) 동안 공격이 없으면 콤보가 1타부터 다시 시작
+   comboLen    : 몇 타째가 마무리 일격인지
+   radius      : 베기 궤적의 반지름(px)   finisherScale : 마무리 일격의 크기 배율 */
+const SLASH_FX = { comboReset: 1.1, comboLen: 3, radius: 40, finisherScale: 1.3 };   // radius 는 플레이어 크기(PLAYER_SCALE)에 맞춰 둔 값
+let comboN = 0, comboAt = 0;
+function slashEffect(best, hx, hy){
+  const now = performance.now();
+  if (now - comboAt > SLASH_FX.comboReset * 1000) comboN = 0;
+  comboAt = now; comboN++;
+  const fin = comboN >= SLASH_FX.comboLen; if (fin) comboN = 0;
+  player.side = -(player.side || 1);
+  const col = (typeof equip !== 'undefined' && equip && WEAPONS[equip.id]) ? WEAPONS[equip.id].color : '#ff7a5a';
+  const sc = fin ? SLASH_FX.finisherScale : 1;
+  if (slashFx.length > 60) slashFx.splice(0, slashFx.length - 60);
+  // 1) 베기 궤적 (플레이어 주변 초승달) — 마무리 일격은 반대 방향으로 한 번 더 벤다
+  slashFx.push({ k: 'arc', t: 0, life: fin ? .34 : .26, dir: player.dir, side: player.side, R: SLASH_FX.radius * sc, fin, col });
+  if (fin) slashFx.push({ k: 'arc', t: -.07, life: .3, dir: player.dir, side: -player.side, R: SLASH_FX.radius * sc * .8, fin: false, col });
+  // 2) 타격 지점 섬광 (대각선 베인 자국 + 십자 번쩍 + 충격 고리)
+  slashFx.push({ k: 'hit', t: 0, life: fin ? .42 : .3, x: best.x, y: best.y, dir: player.dir, side: player.side, size: (best.king ? 1.4 : 1) * sc, fin, col });
+  // 3) 불꽃: 칼날이 지나간 방향으로 튀는 불똥 + 금빛 파편
+  const n = fin ? 26 : 14;
+  for (let i = 0; i < n; i++) {
+    const a = player.dir + (Math.random() - .5) * 1.9, sp = 110 + Math.random() * (fin ? 300 : 210);
+    sparks.push({ x: best.x, y: best.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .5, max: .5, len: 2.4 + Math.random() * 3.2,
+      c: Math.random() < .45 ? '#fff4d8' : Math.random() < .5 ? col : '#ffb347' });
+  }
+}
+
 /* ---------- 데미지 텍스트 위치 ----------
    체력바는 머리 꼭대기(ART_TOP) 위 9px(왕은 24px + 이름표 28px)에 그려지므로, 데미지 숫자는 그 위에서 시작해 체력바·이름표를 가리지 않게 한다. */
 function dmgTextY(m){
@@ -118,6 +149,7 @@ function attackNearest(){
   const dmg = Math.max(1, Math.round(atkPower() * (0.9 + Math.random()*0.2)));
   const hx = (player.x + best.x*1.6) / 2.6, hy = (player.y + best.y*1.6) / 2.6;
   addBurst(cd.reach > 0 ? best.x : hx, cd.reach > 0 ? best.y : hy, best.king ? 1.5 : 1.15); shake = Math.max(shake, best.king ? 5 : 3);
+  if (cd.reach === 0 && skillFx) { slashEffect(best, hx, hy); if (comboN === 0) shake = Math.max(shake, 7); }   // 기사: 화려한 베기 이펙트 (마무리 일격이면 화면도 더 흔들림)
   play('slash', .16);
   play('hit', .55);
   damageMonster(best, dmg);
@@ -134,6 +166,10 @@ function attackAir(){
   if (cd.reach > 0) {
     const L = PLAYER_R + cd.reach + 40;
     shots.push({ x0: player.x, y0: player.y, x1: player.x + Math.cos(player.dir) * L, y1: player.y + Math.sin(player.dir) * L, t: 0, life: .14, col: cd.color, cls: ACTIVE ? ACTIVE.cls : 'knight' });
+  }
+  if (cd.reach === 0) {                            // 기사: 허공에 휘둘러도 베기 궤적은 나온다 (타격 섬광·피해 없음)
+    player.side = -(player.side || 1);
+    if (skillFx) slashFx.push({ k: 'arc', t: 0, life: .26, dir: player.dir, side: player.side, R: SLASH_FX.radius, fin: false, col: (typeof equip !== 'undefined' && equip && WEAPONS[equip.id]) ? WEAPONS[equip.id].color : '#ff7a5a' });
   }
   play('slash', .16);
 }

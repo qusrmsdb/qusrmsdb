@@ -1,20 +1,25 @@
 /* ==============================================================
-   portrait.js — 캐릭터 초상화 (하단 UI 왼쪽 상자)
-   직업별(기사·궁수·마법사) 임시 SVG 를 portraitSVG(직업, id접두어) 로 만든다. 로비 카드와 하단 UI 가 같이 씀. 나중에 바꾸는 방법:
-     ① 그림 파일을 index.html 옆에 두고 config.js 의 PORTRAIT.src 에 파일 이름을 적는다 (가장 쉬움)
-     ② 또는 아래 KNIGHT_SVG · ARCHER_SVG · MAGE_SVG 안의 그림을 직접 고친다
-   (게임 규칙 없음 — 화면 표시만 담당)
+   portrait.js — 캐릭터 초상화 (하단 UI 왼쪽 상자 + 로비 카드)
+
+   ★ 초상화를 내 그림으로 바꾸는 법 (sounds 폴더와 같은 방식)
+       game/portraits/ 폴더에  knight.png · archer.png · mage.png  파일을 넣으면 끝.
+       (직업 id 이름 그대로 — 기사 knight / 궁수 archer / 마법사 mage. 같은 이름으로 덮어쓰면 바로 교체됨)
+       · 정사각형 그림 권장 (예: 512×512). 상자에 꽉 차게 잘려 보이니 얼굴·상체를 가운데 위쪽에 두세요.
+       · 파일이 없거나 이름이 틀리면 아래 임시 SVG 그림으로 자동 대체됩니다 (게임이 멈추지 않음).
+       · 폴더 이름을 바꾸고 싶으면 config.js 의 PORTRAIT.dir.  모든 직업이 같은 그림 한 장을 쓰고 싶으면 PORTRAIT.src.
+   portraitSVG(직업, id접두어) 는 이름은 그대로지만 지금은 <img> 를 돌려준다 (로비 카드와 하단 UI 가 같이 씀).
+   (게임 규칙 없이 화면 표시만 담당)
    ============================================================== */
 "use strict";
 
 const KNIGHT_SVG = (u) =>
   '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
   '<defs>' +
-    '<radialGradient id="pbg" cx="50%" cy="36%" r="78%"><stop offset="0" stop-color="#6a1b22"/><stop offset=".55" stop-color="#26121a"/><stop offset="1" stop-color="#080406"/></radialGradient>' +
-    '<linearGradient id="pst" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#80849a"/><stop offset=".5" stop-color="#3b3d4c"/><stop offset="1" stop-color="#15151c"/></linearGradient>' +
-    '<linearGradient id="phm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#101016"/><stop offset=".36" stop-color="#66697f"/><stop offset=".64" stop-color="#32344a"/><stop offset="1" stop-color="#0e0e14"/></linearGradient>' +
-    '<linearGradient id="pcp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a1520"/><stop offset="1" stop-color="#2a0709"/></linearGradient>' +
-    '<filter id="pgl" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
+    '<radialGradient id="'+u+'pbg" cx="50%" cy="36%" r="78%"><stop offset="0" stop-color="#6a1b22"/><stop offset=".55" stop-color="#26121a"/><stop offset="1" stop-color="#080406"/></radialGradient>' +
+    '<linearGradient id="'+u+'pst" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#80849a"/><stop offset=".5" stop-color="#3b3d4c"/><stop offset="1" stop-color="#15151c"/></linearGradient>' +
+    '<linearGradient id="'+u+'phm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#101016"/><stop offset=".36" stop-color="#66697f"/><stop offset=".64" stop-color="#32344a"/><stop offset="1" stop-color="#0e0e14"/></linearGradient>' +
+    '<linearGradient id="'+u+'pcp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a1520"/><stop offset="1" stop-color="#2a0709"/></linearGradient>' +
+    '<filter id="'+u+'pgl" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
   '</defs>' +
   '<rect width="100" height="100" fill="url(#'+u+'pbg)"/>' +
   '<g fill="#ff7a4a" opacity=".55"><circle cx="14" cy="30" r=".9"/><circle cx="86" cy="22" r="1.1"/><circle cx="78" cy="44" r=".7"/><circle cx="22" cy="48" r=".7"/></g>' +
@@ -105,21 +110,29 @@ const MAGE_SVG = (u) =>
   '<circle cx="47" cy="36.4" r="2.2" fill="#7fe9ff" stroke="#d9b45a" stroke-width=".8"/>' +
   '</svg>';
 
-// 직업 id → 초상화 SVG 문자열. u 는 gradient id 접두어(같은 화면에 여러 장이 있어도 id 가 겹치지 않게 장마다 다르게 줄 것)
-function portraitSVG(cls, u){
+// 직업 id → 초상화 SVG 문자열(임시 그림). u 는 gradient id 접두어(같은 화면에 여러 장이 있어도 id 가 겹치지 않게 장마다 다르게 줄 것)
+function portraitFallback(cls, u){
   u = u || 'p';
   return cls === 'archer' ? ARCHER_SVG(u) : cls === 'mage' ? MAGE_SVG(u) : KNIGHT_SVG(u);
 }
 
+// 직업 id → 초상화 파일 경로 (PORTRAIT.src 가 있으면 모든 직업 공통)
+function portraitSrc(cls){
+  const P = (typeof PORTRAIT !== 'undefined') ? PORTRAIT : {};
+  if (P.src) return P.src;
+  return (P.dir || 'portraits').replace(/\/+$/, '') + '/' + (CLASSES[cls] ? cls : 'knight') + '.png';
+}
+
+// 로비 카드·하단 UI 가 쓰는 초상화 HTML: portraits/<직업>.png 를 보여 주고, 파일이 없으면 임시 SVG 로 되돌린다
+function portraitSVG(cls, u){
+  cls = CLASSES[cls] ? cls : 'knight'; u = u || 'p';
+  return '<img src="' + portraitSrc(cls) + '" alt="" draggable="false" onerror="this.outerHTML=portraitFallback(\'' + cls + '\',\'' + u + '\')">';
+}
+
 (function(){
   const box = document.getElementById('portrait');
-  if (!box || IN_LOBBY) return;                      // 로비에서는 게임 하단 UI 를 안 쓰므로 그리지 않음 (SVG id 충돌 방지)
-  if (typeof PORTRAIT !== 'undefined' && PORTRAIT.src) {
-    const img = new Image();
-    img.alt = ''; img.draggable = false; img.src = PORTRAIT.src;
-    img.onerror = () => { box.innerHTML = portraitSVG(ACTIVE.cls, 'hud'); };      // 파일이 없으면 임시 그림으로 되돌림
-    box.appendChild(img);
-  } else box.innerHTML = portraitSVG(ACTIVE.cls, 'hud');
+  if (!box || IN_LOBBY) return;                      // 로비에서는 게임 하단 UI 를 안 쓰므로 그리지 않음
+  box.innerHTML = portraitSVG(ACTIVE.cls, 'hud');
   box.title = ACTIVE.name + ' · ' + classDef().name;
   const nm = document.getElementById('uName');
   if (nm) nm.textContent = ACTIVE.name;               // 하단 정보창 이름 = 로비에서 만든 캐릭터 이름

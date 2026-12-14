@@ -55,19 +55,19 @@ const EXP_NEED = {
 const LEVEL_LIMIT_ON_EQUIP = true;   // ★ true: 필요 레벨 미만이면 자동 장착도 안 됨 / false: 구매만 제한
 const WEAPONS = {
   sword_old:     { name:'낡은검',   reqLevel:1,  atk:5,    atkSpeed:0,    moveSpeed:0,  price:50,    sell:25,    enhCost:20,    color:'#9a8a72' },
-  sword_copper:  { name:'구리검',   reqLevel:5,  atk:30,   atkSpeed:8, moveSpeed:0,  price:500,   sell:250,   enhCost:200,   color:'#d9824a' },
-  sword_iron:    { name:'철검',     reqLevel:15, atk:200,  atkSpeed:0.10, moveSpeed:5,  price:5000,  sell:2500,  enhCost:2000,  color:'#cfd6e4' },
+  sword_copper:  { name:'구리검',   reqLevel:5,  atk:10,   atkSpeed:0, moveSpeed:0,  price:500,   sell:250,   enhCost:200,   color:'#d9824a' },
+  sword_iron:    { name:'철검',     reqLevel:15, atk:20,  atkSpeed:0.10, moveSpeed:5,  price:5000,  sell:2500,  enhCost:2000,  color:'#cfd6e4' },
   sword_diamond: { name:'다이아검', reqLevel:30, atk:1500, atkSpeed:0.20, moveSpeed:10, price:50000, sell:25000, enhCost:20000, color:'#6fe6f2' },
 };
 
 /* ───── ④ 강화 ───── (실패해도 장비는 그대로이고 골드만 사라집니다) */
 const ENHANCE = {
-  atkGrowth:    1.75,   // 강화 1단계마다 무기 공격력 × 1.25
-  costGrowth:   1.90,   // 강화 1단계마다 비용 × 1.45
+  atkGrowth:    1.25,   // 강화 1단계마다 무기 공격력 × 1.25
+  costGrowth:   1.1,   // 강화 1단계마다 비용 × 1.45
   baseChance:   0.90,   // +0 → +1 성공 확률 (0.90 = 90%)
   chanceDown:   0.05,   // 1단계마다 확률 감소량
-  minChance:    0.05,   // 최저 성공 확률
-  maxLevel:     20,     // 최대 강화 단계
+  minChance:    0.60,   // 최저 성공 확률
+  maxLevel:     10,     // 최대 강화 단계
   sellBonus:    0.2,    // 판매가에 강화 1단계마다 +20%
 };
 
@@ -107,11 +107,14 @@ const SKILL_BAR = {
   slots: ['risingSlash', 'stormBlade', null, null, null, null],
 };
 
-/* ───── ⑥-3 캐릭터 초상화 (하단 UI 왼쪽 상자) ─────
-   PORTRAIT.src  — 모든 캐릭터가 공통으로 쓸 초상화 그림 파일 경로 ('portrait.png' 등). 비워 두면 portrait.js 의
-                   직업별 임시 그림(SVG)을 씀. (직업마다 다르게 쓰고 싶으면 비워 두고 portrait.js 를 고칠 것)
-   PORTRAIT.name — (예전 값) 이제 하단 정보창 이름은 로비에서 만든 캐릭터 이름을 씀. 옛 저장을 처음 이전할 때 이름으로만 사용 */
-const PORTRAIT = { src: '', name: '기사' };
+/* ───── ⑥-3 캐릭터 초상화 (하단 UI 왼쪽 상자 · 로비 카드) ─────
+   ★ 초상화는 game/portraits/ 폴더로 관리한다 (sounds 폴더와 같은 방식):
+       portraits/knight.png (기사) · portraits/archer.png (궁수) · portraits/mage.png (마법사)
+     같은 이름의 PNG 로 덮어쓰기만 하면 로비와 게임 화면 초상화가 바뀐다. 파일이 없으면 portrait.js 의 임시 SVG 그림을 쓴다.
+   PORTRAIT.dir  — 초상화 폴더 이름 (기본 'portraits')
+   PORTRAIT.src  — (선택) 값을 적으면 폴더를 무시하고 모든 직업이 이 파일 한 장을 쓴다 ('portrait.png' 등). 보통은 비워 둔다
+   PORTRAIT.name — (예전 값) 옛 저장을 처음 이전할 때 캐릭터 이름으로만 사용 */
+const PORTRAIT = { dir: 'portraits', src: '', name: '기사' };
 
 /* ───── ⑥-4 캐릭터(직업) · 로비 ─────
    로비(lobby.js)에서 캐릭터를 만들 때 고르는 직업. 직업마다 아래 배율이 능력치 계산(stats.js)에 곱해진다.
@@ -146,9 +149,9 @@ const SKILL = {
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Rising Slash Lv.2, Lv.3 … 으로 자동 강화됩니다.
   //   level 필수 / width·length 필수 / coefficient 는 쓰면 그 단계부터 스킬 계수를 바꿈 (생략하면 위 값 유지)
   upgrades: [
-    { level: 30,  width: 1, length: 3 },   // Rising Slash Lv.2
-    { level: 100,  width: 3, length: 5 },   // Rising Slash Lv.3
-    { level: 300, width: 5, length: 7 },   // Rising Slash Lv.4
+    { level: 100,  width: 1, length: 3 },   // Rising Slash Lv.2
+    { level: 1000,  width: 3, length: 5 },   // Rising Slash Lv.3
+    { level: 1500, width: 5, length: 7 },   // Rising Slash Lv.4
   ],
 };
 
@@ -161,19 +164,19 @@ const STORM_BLADE = {
   procChance:  0.08,   // ★ 발동 확률
   coefficient: 1.5,    // ★ 스킬 계수 — 초당 피해 = 공격력 × 계수 (1.5 = 초당 공격력의 150%)
   duration:    3,      // 지속시간(초)
-  cooldown:    6,      // ★ 수동 사용(자동공격 OFF, W 키) 재사용 대기시간(초). 자동공격 ON 의 확률 발동에는 적용되지 않음
+  cooldown:    1,      // ★ 수동 사용(자동공격 OFF, W 키) 재사용 대기시간(초). 자동공격 ON 의 확률 발동에는 적용되지 않음
   radius:      90,   // Lv.1 피해 범위 반지름(px)  (한 칸 = 90px)
   blades:      8,      // Lv.1 검 개수 — 바깥쪽 한 겹 기준 (안쪽 3겹은 이 수의 100% / 75% / 50% → Lv.1 총 26자루)
   spinSpeed:   2.0,    // Lv.1 회전 속도 (초당 라디안) — 바깥 겹 기준. 안쪽 겹은 1.35~2.5배로 반대 방향/더 빠르게 돎 (render-storm.js 의 `rs`). 업그레이드로 단계별 변경 가능
-  tickRate:    20,      // Lv.1 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로). 업그레이드로 단계별 변경 가능
+  tickRate:    2,      // Lv.1 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로). 업그레이드로 단계별 변경 가능
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Storm Blade Lv.2, Lv.3 … 으로 자동 강화됩니다.
   //   level, radius 필수 / blades(바깥 겹 검 수)·coefficient(계수)·duration(지속시간)·spinSpeed(회전 속도)·tickRate(초당 피해 횟수)는
   //   쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
   //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
   upgrades: [
-    { level: 50,  radius: 130, blades: 10, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.2
-    { level: 150, radius: 200, blades: 12, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.3
-    { level: 250, radius: 250, blades: 14, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.4
+    { level: 200,  radius: 130, blades: 10, spinSpeed: 4.0, tickRate: 4 },   // Storm Blade Lv.2
+    { level: 2000, radius: 200, blades: 12, spinSpeed: 2.0, tickRate: 8 },   // Storm Blade Lv.3
+    { level: 2500, radius: 250, blades: 14, spinSpeed: 0.2, tickRate: 20 },   // Storm Blade Lv.4
   ],
 };
 
@@ -197,15 +200,15 @@ const ZONE_EXP  = [10, 30, 90, 270, 810, 2430, 7290, 21870, 65610];       // ★
    구역왕을 잡은 뒤 다시 나타날 때까지의 시간(초). 위에서부터 1구역 ~ 9구역.
    (일반 몬스터 부활시간은 NORMAL_RESPAWN) */
 const KING_RESPAWN = [
-  10,   // 1구역 썩은 숲        · 멧돼지 왕
-  10,   // 2구역 독 늪          · 슬라임 왕
-  10,   // 3구역 고블린 소굴    · 고블린 왕
-  10,   // 4구역 망자의 묘지    · 스켈레톤 왕
-  10,   // 5구역 핏빛 황무지    · 오크 왕
-  10,   // 6구역 무너진 폐허    · 트롤 왕
-  10,   // 7구역 골렘 광산      · 골렘 왕
-  10,   // 8구역 저주받은 첨탑  · 가고일 왕
-  10,   // 9구역 화산 용둥지    · 드래곤 왕
+  180,   // 1구역 썩은 숲        · 멧돼지 왕
+  180,   // 2구역 독 늪          · 슬라임 왕
+  180,   // 3구역 고블린 소굴    · 고블린 왕
+  180,   // 4구역 망자의 묘지    · 스켈레톤 왕
+  180,   // 5구역 핏빛 황무지    · 오크 왕
+  180,   // 6구역 무너진 폐허    · 트롤 왕
+  180,   // 7구역 골렘 광산      · 골렘 왕
+  180,   // 8구역 저주받은 첨탑  · 가고일 왕
+  180,   // 9구역 화산 용둥지    · 드래곤 왕
 ];
 const NORMAL_RESPAWN = 2;   // ★ 일반 몬스터 부활시간(초)
 
@@ -222,15 +225,15 @@ const NORMAL_RESPAWN = 2;   // ★ 일반 몬스터 부활시간(초)
 const KING_DROP = {
   enabled: true,
   items: [
-    { name:'멧돼지왕의 엄니검',   dropRate:0.10,  reqLevel:1,   atk:40,       atkSpeed:0.05, moveSpeed:2,  sell:300,       enhCost:250,       color:'#c98f5a' },
-    { name:'슬라임왕의 점액검',   dropRate:0.08,  reqLevel:5,   atk:200,      atkSpeed:0.10, moveSpeed:4,  sell:3000,      enhCost:2500,      color:'#5fe0b0' },
-    { name:'고블린왕의 녹슨검',   dropRate:0.06,  reqLevel:15,  atk:1000,     atkSpeed:0.15, moveSpeed:6,  sell:30000,     enhCost:25000,     color:'#b4cf4a' },
-    { name:'스켈레톤왕의 뼈검',   dropRate:0.05,  reqLevel:30,  atk:5000,     atkSpeed:0.20, moveSpeed:8,  sell:300000,    enhCost:250000,    color:'#e8e2cc' },
-    { name:'오크왕의 대검',       dropRate:0.04,  reqLevel:60,  atk:25000,    atkSpeed:0.25, moveSpeed:10, sell:3000000,   enhCost:2500000,   color:'#e0823a' },
-    { name:'트롤왕의 마석검',     dropRate:0.03,  reqLevel:100, atk:125000,   atkSpeed:0.30, moveSpeed:12, sell:30000000,  enhCost:25000000,  color:'#b890ff' },
-    { name:'골렘왕의 암석검',     dropRate:0.02,  reqLevel:150, atk:625000,   atkSpeed:0.35, moveSpeed:14, sell:300000000, enhCost:250000000, color:'#9ea39a' },
-    { name:'가고일왕의 흑석검',   dropRate:0.015, reqLevel:200, atk:3125000,  atkSpeed:0.40, moveSpeed:16, sell:3e9,       enhCost:2.5e9,     color:'#7d86a0' },
-    { name:'드래곤왕의 용염검',   dropRate:0.01,  reqLevel:300, atk:15625000, atkSpeed:0.50, moveSpeed:20, sell:3e10,      enhCost:2.5e10,    color:'#ff5a2a' },
+    { name:'멧돼지왕의 엄니검',   dropRate:0,  reqLevel:1,   atk:40,       atkSpeed:0.05, moveSpeed:2,  sell:300,       enhCost:250,       color:'#c98f5a' },
+    { name:'슬라임왕의 점액검',   dropRate:0,  reqLevel:5,   atk:200,      atkSpeed:0.10, moveSpeed:4,  sell:3000,      enhCost:2500,      color:'#5fe0b0' },
+    { name:'고블린왕의 녹슨검',   dropRate:0,  reqLevel:15,  atk:1000,     atkSpeed:0.15, moveSpeed:6,  sell:30000,     enhCost:25000,     color:'#b4cf4a' },
+    { name:'스켈레톤왕의 뼈검',   dropRate:0,  reqLevel:30,  atk:5000,     atkSpeed:0.20, moveSpeed:8,  sell:300000,    enhCost:250000,    color:'#e8e2cc' },
+    { name:'오크왕의 대검',       dropRate:0,  reqLevel:60,  atk:25000,    atkSpeed:0.25, moveSpeed:10, sell:3000000,   enhCost:2500000,   color:'#e0823a' },
+    { name:'트롤왕의 마석검',     dropRate:0,  reqLevel:100, atk:125000,   atkSpeed:0.30, moveSpeed:12, sell:30000000,  enhCost:25000000,  color:'#b890ff' },
+    { name:'골렘왕의 암석검',     dropRate:0,  reqLevel:150, atk:625000,   atkSpeed:0.35, moveSpeed:14, sell:300000000, enhCost:250000000, color:'#9ea39a' },
+    { name:'가고일왕의 흑석검',   dropRate:0, reqLevel:200, atk:3125000,  atkSpeed:0.40, moveSpeed:16, sell:3e9,       enhCost:2.5e9,     color:'#7d86a0' },
+    { name:'드래곤왕의 용염검',   dropRate:0,  reqLevel:300, atk:15625000, atkSpeed:0.50, moveSpeed:20, sell:3e10,      enhCost:2.5e10,    color:'#ff5a2a' },
   ],
 };
 // 레어 무기를 무기 목록(WEAPONS)에 등록 — 아이템 id 는 kingdrop1 ~ kingdrop9 (구역 번호)
@@ -244,7 +247,7 @@ KING_DROP.items.forEach((d, i) => {
    enabled 를 false 로 바꾸면 샌드백이 사라집니다. 피해량·DPS 를 확인하는 용도이며 보상은 없습니다. */
 const SANDBAG = {
   enabled:   true,     // ★ 샌드백 켜기 / 끄기
-  offsetX:   1210,      // 상점에서 오른쪽으로 떨어진 거리 (음수면 왼쪽)
+  offsetX:   210,      // 상점에서 오른쪽으로 떨어진 거리 (음수면 왼쪽)
   offsetY:   28,       // 상점에서 아래로 떨어진 거리
   dpsWindow: 5,        // DPS 를 계산하는 시간(초)
 };

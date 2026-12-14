@@ -4,8 +4,112 @@
    ============================================================== */
 "use strict";
 
+/* ---------- 기사 기본공격 이펙트 (combat.js slashEffect 가 slashFx 에 넣음) ----------
+   'arc'  : 플레이어 주변을 훑는 초승달 모양 베기 궤적 (겹겹의 빛 + 머리 끝 섬광, 마무리 일격은 충격 고리 추가)
+   'hit'  : 맞은 자리의 대각선 베인 자국 + 십자 번쩍임 + 충격 고리 (마무리 일격은 방사형 빛줄기 추가)
+   밝은 빛이 겹치도록 'lighter' 합성으로 그린다. 모양을 바꾸려면 이 아래 두 함수만 보면 된다. */
+const fxMix = (hex, hot) => {                                   // 무기 색을 따뜻한 주황과 섞어 항상 '불꽃 같은 베기'로 보이게 함
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''), n = m ? parseInt(m[1], 16) : 0xff7a5a, w = .6;
+  const r = Math.round((n >> 16 & 255) * w + 255 * (1 - w)), g = Math.round((n >> 8 & 255) * w + 122 * (1 - w)), b = Math.round((n & 255) * w + 74 * (1 - w));
+  return r + ',' + g + ',' + b;
+};
+const fxOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+
+function drawSlashArc(f, p, cx, cy){
+  const rgb = fxMix(f.col), x0 = player.x - cx, y0 = player.y - cy;
+  const e = fxOut(p / .5), te = Math.pow(Math.max(0, (p - .1) / .9), 1.7);                       // 머리(e)가 먼저 훑고 꼬리(te)가 뒤따른다
+  const SW = 1.35, aH = f.dir + f.side * (-SW + 2 * SW * e), aT = f.dir + f.side * (-SW + 2 * SW * Math.min(e, te));
+  if (Math.abs(aH - aT) < .02) return;
+  const fade = Math.pow(1 - p, .6), N = 28, th = f.fin ? 24 : 17;
+  ctx.save(); ctx.translate(x0, y0);
+  for (const [k, al, R] of [[1.9, .22, f.R], [1, 1, f.R], [.5, .55, f.R * .88]]) {                   // 바깥 번짐 · 본 궤적 · 안쪽 얇은 잔상
+    const T = th * k, o = [], inn = [];
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, a = aT + (aH - aT) * s, w = T * Math.pow(s, .7) * (1 - Math.pow(s, 8));
+      o.push([Math.cos(a) * (R + w * .45), Math.sin(a) * (R + w * .45)]); inn.push([Math.cos(a) * (R - w * .55), Math.sin(a) * (R - w * .55)]);
+    }
+    ctx.beginPath(); ctx.moveTo(o[0][0], o[0][1]); for (const q of o) ctx.lineTo(q[0], q[1]); for (let i = inn.length - 1; i >= 0; i--) ctx.lineTo(inn[i][0], inn[i][1]); ctx.closePath();
+    const g = ctx.createRadialGradient(0, 0, R - T, 0, 0, R + T * .5);
+    g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(.3, 'rgba(' + rgb + ',' + (.75 * al * fade) + ')');
+    g.addColorStop(.7, 'rgba(255,238,205,' + (.95 * al * fade) + ')'); g.addColorStop(1, 'rgba(255,255,255,' + (.2 * al * fade) + ')');
+    ctx.fillStyle = g; ctx.fill();
+  }
+  // 바깥 모서리의 흰 칼날빛
+  ctx.beginPath(); ctx.arc(0, 0, f.R + th * .42, Math.min(aT, aH), Math.max(aT, aH));
+  ctx.strokeStyle = 'rgba(255,255,255,' + (.7 * fade) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+  // 머리 끝 섬광 + 꼬리 쪽으로 흩날리는 빛 알갱이
+  const hx = Math.cos(aH) * f.R, hy = Math.sin(aH) * f.R, hr = (f.fin ? 20 : 14) * (1 - p * .5);
+  const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
+  hg.addColorStop(0, 'rgba(255,255,255,' + fade + ')'); hg.addColorStop(.4, 'rgba(255,215,160,' + (.6 * fade) + ')'); hg.addColorStop(1, 'rgba(' + rgb + ',0)');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.3); ctx.fill();
+  for (let i = 1; i <= 5; i++) {
+    const a = aH - (aH - aT) * (i / 6) * (.85 + .15 * Math.sin(i * 7.3)), rr = f.R + Math.sin(i * 5.1) * th * .5;
+    ctx.fillStyle = 'rgba(255,230,190,' + (.7 * fade * (1 - i / 6)) + ')'; ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 1.5 + (6 - i) * .22, 0, 6.3); ctx.fill();
+  }
+  if (f.fin) {                                                                                   // 마무리 일격: 퍼져 나가는 충격 고리 + 바닥 번쩍
+    const q = fxOut(p * 1.2);
+    ctx.strokeStyle = 'rgba(255,220,170,' + (.8 * (1 - p)) + ')'; ctx.lineWidth = 3 * (1 - p) + .8;
+    ctx.beginPath(); ctx.ellipse(0, 4, 24 + q * 62, 10 + q * 26, 0, 0, 6.3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (.55 * (1 - p)) + ')'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(0, 4, 16 + q * 44, 7 + q * 18, 0, 0, 6.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSlashHit(f, p, cx, cy){
+  const rgb = fxMix(f.col), x = f.x - cx, y = f.y - cy, S = f.size, fade = Math.pow(1 - p, 1.15);
+  ctx.save(); ctx.translate(x, y);
+  // 뾰족한 방추형 빛줄기 한 가닥 (가운데가 두껍고 양끝이 뾰족)
+  const streak = (ang, L, W, a) => {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    ctx.beginPath(); ctx.moveTo(-ca * L, -sa * L); ctx.quadraticCurveTo(-sa * W, ca * W, ca * L, sa * L); ctx.quadraticCurveTo(sa * W, -ca * W, -ca * L, -sa * L); ctx.closePath();
+    ctx.fillStyle = 'rgba(' + rgb + ',' + (.5 * a) + ')'; ctx.fill();
+    const L2 = L * .86, W2 = W * .45;
+    ctx.beginPath(); ctx.moveTo(-ca * L2, -sa * L2); ctx.quadraticCurveTo(-sa * W2, ca * W2, ca * L2, sa * L2); ctx.quadraticCurveTo(sa * W2, -ca * W2, -ca * L2, -sa * L2); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,250,235,' + (.95 * a) + ')'; ctx.fill();
+  };
+  const grow = fxOut(p * 3.2), sd = f.dir + f.side * 1.0;
+  streak(sd, 50 * S * (.35 + .65 * grow), 6.5 * S * (1 - p * .7), fade);                    // 대각선 베인 자국
+  streak(sd + Math.PI / 2, 26 * S * (.35 + .65 * grow), 3.2 * S * (1 - p * .7), fade * .8);   // 가로지르는 짧은 빛 (십자)
+  streak(f.dir, 34 * S * (.3 + .7 * grow), 2.4 * S * (1 - p), fade * .55);                     // 진행 방향으로 뻗는 빛
+  // 중심 섬광 (맞은 순간만 확 밝게)
+  if (p < .4) {
+    const r = (16 + 14 * p / .4) * S, g = ctx.createRadialGradient(0, 0, 0, 0, 0, r), a = 1 - p / .4;
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(.45, 'rgba(255,225,170,' + (.65 * a) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.3); ctx.fill();
+  }
+  // 충격 고리
+  const q = fxOut(p * 1.3);
+  ctx.strokeStyle = 'rgba(255,235,205,' + (.85 * (1 - p)) + ')'; ctx.lineWidth = 3 * (1 - p) + .8;
+  ctx.beginPath(); ctx.arc(0, 0, (8 + 36 * q) * S, 0, 6.3); ctx.stroke();
+  if (f.fin) {                                                                                 // 마무리 일격: 사방으로 뻗는 빛줄기 + 둘째 고리
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      const a = i * 0.6283 + f.dir, l0 = (10 + 22 * q) * S, l1 = l0 + (14 + 30 * (1 - p)) * S * (i % 2 ? .6 : 1);
+      ctx.strokeStyle = 'rgba(' + (i % 2 ? rgb : '255,240,210') + ',' + (.8 * (1 - p)) + ')'; ctx.lineWidth = i % 2 ? 1.2 : 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * l0, Math.sin(a) * l0); ctx.lineTo(Math.cos(a) * l1, Math.sin(a) * l1); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (.6 * (1 - p)) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, (4 + 54 * q) * S, 0, 6.3); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSlashFx(cx, cy, dt){
+  if (!slashFx.length) return;
+  ctx.save(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.setLineDash([]); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';   // 앞에 그린 것의 투명도·그림자가 남아 있어도 영향 없게 초기화
+  for (let i = slashFx.length - 1; i >= 0; i--) {
+    const f = slashFx[i]; f.t += dt;
+    if (f.t >= f.life) { slashFx.splice(i, 1); continue; }
+    if (f.t < 0) continue;                                       // 지연 시작(마무리 일격의 두 번째 베기)
+    if (f.k === 'arc') drawSlashArc(f, f.t / f.life, cx, cy); else drawSlashHit(f, f.t / f.life, cx, cy);
+  }
+  ctx.restore();
+}
+
 /* ---------- 그리기: 이펙트 ---------- */
 function drawEffects(cx, cy, dt){
+  drawSlashFx(cx, cy, dt);
   for (let i = bursts.length - 1; i >= 0; i--) {
     const b = bursts[i];
     b.life -= dt;
