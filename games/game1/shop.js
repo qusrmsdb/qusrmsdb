@@ -20,7 +20,7 @@ const btn = (act, arg, label, off, cls) =>
 const empty = (text) => '<div class="empty">' + text + '</div>';
 
 const VIEWS = {
-  buy: () => Object.keys(WEAPONS).map(id => {
+  buy: () => Object.keys(WEAPONS).filter(id => !WEAPONS[id].rare).map(id => {
     const w = WEAPONS[id], owned = countOf(id), lock = state.lvl < w.reqLevel;
     return row(iconHTML(id), w.name + (owned ? ' <small>(보유 ' + owned + ')</small>' : ''),
       weaponDesc(id, 0) + (w.reqLevel > 1 ? ' · 필요 Lv ' + w.reqLevel : '') +
@@ -142,12 +142,11 @@ function openShop(){
   unlock(); closeMenu();
   sheet.classList.add('open'); shopOpenBtn.classList.remove('show');
   note(''); renderShop();
-  invEl.style.bottom = (sheet.offsetHeight + 10) + 'px';
 }
 function closeShop(){
   if (!sheet.classList.contains('open')) return;
   closeMenu();
-  sheet.classList.remove('open'); invEl.style.bottom = '';
+  sheet.classList.remove('open');
 }
 // 상점 근처면 "상점 열기" 버튼 표시, 멀어지면 창 닫기
 function updateShopProximity(){
@@ -157,7 +156,6 @@ function updateShopProximity(){
 }
 shopOpenBtn.addEventListener('click', e => { e.stopPropagation(); openShop(); });
 document.getElementById('closeBtn').addEventListener('click', closeShop);
-window.addEventListener('resize', () => { if (sheet.classList.contains('open')) invEl.style.bottom = (sheet.offsetHeight + 10) + 'px'; });
 
 /* ---------- 강화 결과 연출 ---------- */
 new MutationObserver(() => {

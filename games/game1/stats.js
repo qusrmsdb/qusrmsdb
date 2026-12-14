@@ -20,12 +20,13 @@ const killBonus = () => {
   }
   return KILL_ATK.maxBonus > 0 ? Math.min(t, KILL_ATK.maxBonus) : t;
 };
+// 직업 배율(config.js CLASSES — 공격력 atk · 공격속도 spd · 이동속도 move)은 최종값에 곱한다
 const atkPower = () => Math.max(1, Math.floor(
-  PLAYER_STATS.atkBase + killBonus() + (equip ? weaponAtk(equip.id, equip.plus) : 0)));
+  (PLAYER_STATS.atkBase + killBonus() + (equip ? weaponAtk(equip.id, equip.plus) : 0)) * classDef().atk));
 const atkSpeed = () => Math.max(0.1, Math.min(PLAYER_STATS.atkSpeedMax,
-  byLevel(PLAYER_STATS.atkSpeedBase, PLAYER_STATS.atkSpeedPerLevel) + weaponStat('atkSpeed')));
+  (byLevel(PLAYER_STATS.atkSpeedBase, PLAYER_STATS.atkSpeedPerLevel) + weaponStat('atkSpeed')) * classDef().spd));
 const moveSpeed = () => Math.max(0, Math.min(PLAYER_STATS.moveSpeedMax,
-  byLevel(PLAYER_STATS.moveSpeedBase, PLAYER_STATS.moveSpeedPerLevel) + weaponStat('moveSpeed')));
+  (byLevel(PLAYER_STATS.moveSpeedBase, PLAYER_STATS.moveSpeedPerLevel) + weaponStat('moveSpeed')) * classDef().move));
 const enhCost = (id, plus) => Math.floor(WEAPONS[id].enhCost * Math.pow(ENHANCE.costGrowth, plus));
 const enhChance = (plus) => Math.max(ENHANCE.minChance, ENHANCE.baseChance - ENHANCE.chanceDown * plus);
 const fmt = (n) => {

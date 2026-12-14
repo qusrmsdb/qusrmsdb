@@ -18,6 +18,19 @@ function resize(){
 window.addEventListener('resize', resize);
 resize();
 
+/* ---------- 하단 UI 높이 (uiH) ----------
+   화면 아래 #bottomUI 가 가리는 높이. 카메라 중심·조이스틱 안내 위치·상점 창 위치(CSS --ui-h)가 이 값을 쓴다.
+   패널 크기가 바뀔 때마다(창 크기 변경, 스킬 바 토글 등) 자동으로 다시 잰다. */
+const bottomUIEl = document.getElementById('bottomUI');
+let uiH = 0;
+function measureUI(){
+  uiH = bottomUIEl ? Math.round(bottomUIEl.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty('--ui-h', uiH + 'px');
+}
+if (bottomUIEl && window.ResizeObserver) new ResizeObserver(measureUI).observe(bottomUIEl);
+window.addEventListener('resize', measureUI);
+measureUI();
+
 const tile = document.createElement('canvas');
 tile.width = 180; tile.height = 180;
 (() => {

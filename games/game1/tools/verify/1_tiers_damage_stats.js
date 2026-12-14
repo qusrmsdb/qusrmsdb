@@ -74,7 +74,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   {
     const { ctx, page } = await open();
     const txt = await page.evaluate(() => { state.lvl = 55; renderStats(); return document.getElementById('statBody').innerText; });
-    ok('D1 스탯 창에 Storm Blade Lv.2 / 반경 200px / 꽃잎 10장 / 다음 강화 Lv 90', /Storm Blade Lv\.2/.test(txt) && /반경 200px/.test(txt) && /꽃잎 10장/.test(txt) && /다음 강화 Lv 90/.test(txt), txt.split('\n').filter(l => /Storm/.test(l)).join(' / '));
+    ok('D1 스탯 창에 Storm Blade Lv.2 / 반경 200px / 바깥 겹 검 10자루 / 다음 강화 Lv 90', /Storm Blade Lv\.2/.test(txt) && /반경 200px/.test(txt) && /바깥 겹 검 10자루/.test(txt) && /다음 강화 Lv 90/.test(txt), txt.split('\n').filter(l => /Storm/.test(l)).join(' / '));
     const txt2 = await page.evaluate(() => { state.lvl = 140; renderStats(); return document.getElementById('statBody').innerText; });
     ok('D2 최대 단계 표시', /Storm Blade Lv\.4/.test(txt2) && /최대 단계/.test(txt2));
     const txt3 = await page.evaluate(() => { state.lvl = 5; renderStats(); return document.getElementById('statBody').innerText; });

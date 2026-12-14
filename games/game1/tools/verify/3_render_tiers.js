@@ -11,7 +11,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   // 몬스터 밀집 지역으로 이동
   await page.evaluate(() => { const m = monsters[60]; player.x = m.x; player.y = m.y + 45; camX = player.x - vw / 2; camY = player.y - vh / 2; });
   const out = [];
-  for (const [lvl, name] of [[20, 'tier1'], [50, 'tier2'], [90, 'tier3'], [140, 'tier4']]) {
+  for (const [lvl, name] of [[20, 'tier1'], [50, 'tier2'], [150, 'tier3'], [250, 'tier4']]) {
     await page.evaluate(l => { state.lvl = l; storm.left = 0; startStorm(); }, lvl);
     // 활짝 핀 상태로 고정: 매 프레임 age/left 유지
     await page.evaluate(() => { window.__hold = setInterval(() => { storm.age = 1.3; storm.left = 2; }, 10); });
@@ -19,8 +19,8 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
     await page.screenshot({ path: (process.env.OUT_DIR || '.') + `/storm_${name}.png` });
     // 렌더 비용: drawStorm + drawStormFloor 200회
     const ms = await page.evaluate(() => { clearInterval(window.__hold); storm.age = 1.3; storm.left = 2; const t = performance.now(); for (let i = 0; i < 200; i++) { storm.spin += .03; drawStormFloor(camX, camY); drawStorm(camX, camY); } return (performance.now() - t) / 200; });
-    const facets = await page.evaluate(() => S3_N);
-    out.push(`${name}: facets=${facets} draw=${ms.toFixed(2)}ms/frame (headless 소프트웨어 렌더)`);
+    const swordsN = await page.evaluate(() => SB_N);
+    out.push(`${name}: swords=${swordsN} draw=${ms.toFixed(2)}ms/frame (headless 소프트웨어 렌더)`);
     await page.evaluate(() => { storm.left = 0; });
   }
   console.log(out.join('\n'));

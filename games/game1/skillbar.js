@@ -1,6 +1,6 @@
 /* ==============================================================
-   skillbar.js — 스킬 바 UI (자동공격 OFF 일 때만 보임)
-   화면 아래 6칸 슬롯(Q W E R T Y): 키/클릭/터치로 스킬 사용, 쿨다운 표시, 상세 정보(마우스를 올리거나 '상세' 버튼).
+   skillbar.js — 스킬 바 UI (Auto Attack OFF 일 때만 보임)
+   화면 아래 6칸 슬롯(Q W E A S D): 키/클릭/터치로 스킬 사용, 쿨다운 표시, 상세 정보(슬롯에 마우스를 올리면 카드가 뜸).
    규칙(시전·쿨다운)은 skills.js 의 manualCast() 가 담당하고, 여기는 화면 표시와 입력 연결만 한다.
    새 스킬 추가: ① config.js 의 SKILL_BAR.slots 에 id 넣기 ② 아래 SKILL_DEFS 에 같은 id 로 항목 추가 ③ skills.js 의 manualCast 에 분기 추가
    ============================================================== */
@@ -37,7 +37,7 @@ const SKILL_DEFS = {
     icon: iconSVG('<g transform="translate(24 24)" fill="#c9f6ff" stroke="#3fb7e6" stroke-width="1.2" stroke-linejoin="round">' +
       [0, 1, 2, 3, 4, 5, 6, 7].map(i => '<path transform="rotate(' + i * 45 + ')" d="M0 -3 L4 -12 L0 -21 L-4 -12 Z"/>').join('') +
       '</g><circle cx="24" cy="24" r="3.2" fill="#fff"/>'),
-    desc: '쓴 자리에 칼날 꽃이 피어 회전하며, 지속시간 동안 범위 안의 적에게 계속 피해를 준다. 플레이어를 따라다니지 않는다.',
+    desc: '쓴 자리에 붉은 검들이 사방으로 펼쳐져 빙글빙글 돌며, 지속시간 동안 범위 안의 적에게 계속 피해를 준다. 플레이어를 따라다니지 않는다.',
     title: () => stormTitle(stormTier().lv),
     cdLeft: () => stormCd, cdTotal: () => STORM_BLADE.cooldown, active: () => storm.left,
     rows: () => {
@@ -47,7 +47,9 @@ const SKILL_DEFS = {
         ['지속시간', secTxt(t.duration)],
         ['피해', '초당 공격력 × ' + t.coefficient + '  (≈ ' + fmt(atkPower() * t.coefficient) + ' / 초)'],
         ['범위', '반경 ' + t.radius + 'px (' + (Math.round(t.radius / CELL * 10) / 10) + '칸) · 소환한 자리 고정'],
-        ['꽃잎', t.blades + '장'],
+        ['바깥 겹 검', t.blades + '자루'],
+        ['회전 속도', t.spinSpeed + ' rad/초'],
+        ['피해 횟수', '초당 ' + t.tickRate + '번'],
         ['다음 강화', nu ? 'Lv ' + nu.level + ' → 반경 ' + nu.radius + 'px' : '최대 단계'],
       ];
     },
@@ -56,11 +58,10 @@ const SKILL_DEFS = {
 
 /* ---------- 화면 요소 ---------- */
 const skillBarEl = document.getElementById('skillBar'), skSlotsEl = document.getElementById('skSlots'),
-      skTipEl = document.getElementById('skTip'), skDetailEl = document.getElementById('skDetail'),
-      skInfoBtn = document.getElementById('skInfoBtn');
+      skTipEl = document.getElementById('skTip');
 const skKeyLabel = (i) => SKILL_BAR.keys[i].replace('Key', '');
 const skSlotEls = [], skCache = [];
-let skHover = -1, skInfoOpen = false, skTipT = 0;
+let skHover = -1, skTipT = 0;
 
 SKILL_BAR.keys.forEach((_, i) => {
   const id = SKILL_BAR.slots[i], d = id && SKILL_DEFS[id];
@@ -98,27 +99,6 @@ function showTip(){
   skTipEl.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
   skTipEl.style.bottom = (vh - b.top + 8) + 'px';
 }
-function renderSkillInfo(){
-  let h = '<div class="skph"><b>스킬 상세</b><button id="skInfoClose" type="button">닫기</button></div>';
-  const empty = [];
-  SKILL_BAR.slots.forEach((id, i) => { if (id && SKILL_DEFS[id]) h += '<div class="skcard">' + skillCardHTML(i) + '</div>'; else empty.push(skKeyLabel(i)); });
-  if (empty.length) h += '<p class="skd skempty">빈 슬롯: ' + empty.join(' · ') + '</p>';
-  const top = skDetailEl.scrollTop;
-  skDetailEl.innerHTML = h; skDetailEl.scrollTop = top;
-}
-function openSkillInfo(){
-  if (autoAtk) return;
-  skInfoOpen = true; renderSkillInfo(); skDetailEl.classList.add('show'); skInfoBtn.classList.add('on');
-  skDetailEl.style.bottom = (vh - skillBarEl.getBoundingClientRect().top + 8) + 'px';
-}
-function closeSkillInfo(){ skInfoOpen = false; skDetailEl.classList.remove('show'); skInfoBtn.classList.remove('on'); }
-skInfoBtn.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); skInfoOpen ? closeSkillInfo() : openSkillInfo(); });
-// 0.1초마다 다시 그려지므로 click 이 아니라 pointerdown 으로 닫기 (누르는 사이 버튼이 교체돼도 동작)
-skDetailEl.addEventListener('pointerdown', e => { if (e.target.id === 'skInfoClose') { e.preventDefault(); closeSkillInfo(); } });
-window.addEventListener('pointerdown', e => {          // 상세 창 바깥을 누르면 닫기
-  if (skInfoOpen && !skDetailEl.contains(e.target) && e.target !== skInfoBtn) closeSkillInfo();
-}, true);
-window.addEventListener('keydown', e => { if (e.code === 'Escape') closeSkillInfo(); });
 
 /* ---------- 사용 ---------- */
 const flashSlot = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -136,8 +116,8 @@ function useSkillSlot(i){
 
 /* ---------- 보임/숨김 · 매 프레임 갱신 ---------- */
 function syncSkillBar(){
-  document.body.classList.toggle('sk-on', !autoAtk);       // 자동공격 ON 이면 스킬 바·상세 창 모두 숨김
-  if (autoAtk) { closeSkillInfo(); skHover = -1; skTipEl.classList.remove('show'); }
+  document.body.classList.toggle('sk-on', !autoAtk);       // Auto Attack ON 이면 스킬 바·상세 카드 모두 숨김
+  if (autoAtk) { skHover = -1; skTipEl.classList.remove('show'); }
   else updateSkillBar(true);
 }
 // 쿨다운 표시. 값이 바뀐 슬롯만 DOM 을 건드림 (force: 즉시 갱신)
@@ -164,11 +144,10 @@ function updateSkillBar(force){
     el.querySelector('.skt').textContent = txt;
     if (state === 'ready' && was === 'cd') flashSlot(el, 'rdy');       // 쿨다운이 끝나는 순간 반짝임
   });
-  const now = performance.now();                                         // 열려 있는 상세 카드는 0.1초마다 갱신 (남은 쿨다운 표시)
+  const now = performance.now();                                         // 떠 있는 상세 카드는 0.1초마다 갱신 (남은 쿨다운 표시)
   if (force || now - skTipT > 100) {
     skTipT = now;
     if (skHover >= 0) { const h = skillCardHTML(skHover); if (h !== skTipEl.__h) { skTipEl.__h = h; skTipEl.innerHTML = h; } }
-    if (skInfoOpen) renderSkillInfo();
   }
 }
 syncSkillBar();

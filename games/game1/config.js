@@ -94,17 +94,39 @@ const KILL_ATK = {
 };
 
 /* ───── ⑥-2 자동공격 ON/OFF · 스킬 단축키 바 ─────
-   자동공격 ON  : 일반 공격이 자동으로 나가고, 맞을 때마다 확률로 스킬이 자동 발동 (스킬 바는 화면에 안 보임)
-   자동공격 OFF : 일반 공격·확률 발동이 멈추고, 스킬 바가 나타나 Q W E R T Y 키(또는 슬롯 클릭/터치)로 스킬을 직접 사용
-   AUTO_ATTACK.defaultOn            — 처음 시작할 때 자동공격이 켜져 있을지 (게임 안 '자동공격' 버튼으로 바꾸면 저장됨)
+   Auto Attack ON  : 일반 공격이 자동으로 나가고, 맞을 때마다 확률로 스킬이 자동 발동 (스킬 바는 화면에 안 보임)
+   Auto Attack OFF : 일반 공격·확률 발동이 멈추고, Z 키(누르고 있으면 계속)로 기본 공격 + 스킬 바가 나타나 Q W E / A S D 키(또는 슬롯 클릭/터치)로 스킬을 직접 사용
+   Space 키 또는 HUD 의 'Auto Attack' 버튼으로 ON/OFF
+   AUTO_ATTACK.defaultOn            — 처음 시작할 때 자동공격이 켜져 있을지 (게임 안 'Auto Attack' 버튼/Space 로 바꾸면 저장됨)
    AUTO_ATTACK.offKeepsBasicAttack  — true 면 자동공격 OFF 여도 일반 공격은 계속 자동으로 나감 (확률 발동만 멈춤)
-   SKILL_BAR.keys   — 슬롯 6개의 키 (KeyboardEvent.code. 한글 입력 상태에서도 같은 자리 키로 동작)
+   SKILL_BAR.keys   — 슬롯 6개의 키 (KeyboardEvent.code. 한글 입력 상태에서도 같은 자리 키로 동작). 화면 슬롯 배치(3×2)와 같이 윗줄 Q W E / 아랫줄 A S D
    SKILL_BAR.slots  — 슬롯별 스킬 id ('risingSlash' | 'stormBlade' | null = 빈 슬롯). 새 스킬은 skillbar.js 의 SKILL_DEFS 에 등록 후 여기에 넣기 */
 const AUTO_ATTACK = { defaultOn: true, offKeepsBasicAttack: false };
 const SKILL_BAR = {
-  keys:  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'],
+  keys:  ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD'],   // 윗줄 Q W E · 아랫줄 A S D
   slots: ['risingSlash', 'stormBlade', null, null, null, null],
 };
+
+/* ───── ⑥-3 캐릭터 초상화 (하단 UI 왼쪽 상자) ─────
+   PORTRAIT.src  — 모든 캐릭터가 공통으로 쓸 초상화 그림 파일 경로 ('portrait.png' 등). 비워 두면 portrait.js 의
+                   직업별 임시 그림(SVG)을 씀. (직업마다 다르게 쓰고 싶으면 비워 두고 portrait.js 를 고칠 것)
+   PORTRAIT.name — (예전 값) 이제 하단 정보창 이름은 로비에서 만든 캐릭터 이름을 씀. 옛 저장을 처음 이전할 때 이름으로만 사용 */
+const PORTRAIT = { src: '', name: '기사' };
+
+/* ───── ⑥-4 캐릭터(직업) · 로비 ─────
+   로비(lobby.js)에서 캐릭터를 만들 때 고르는 직업. 직업마다 아래 배율이 능력치 계산(stats.js)에 곱해진다.
+   name  : 화면에 보이는 직업 이름        tag/desc : 로비 설명 문구
+   atk   : 공격력 배율 (1 = 그대로)       spd : 공격속도 배율         move : 이동속도 배율
+   reach : 기본 공격 사거리 추가분(px, 0 = 근접). 한 칸 = 90px. 사거리가 있는 직업은 화살/마력탄을 쏜다.
+   color : 로비 카드·화살/마력탄 색
+   ※ 스킬(Rising Slash · Storm Blade)은 아직 모든 직업이 똑같이 씀 — 직업 전용 스킬은 skills.js · skillbar.js 에 추가할 것
+   CHAR_LIMIT.max : 만들 수 있는 캐릭터 수 / nameMax : 이름 최대 글자 수 */
+const CLASSES = {
+  knight: { name: '기사',   tag: '근접 · 균형형',      desc: '두꺼운 갑옷으로 몬스터 사이를 파고드는 근접 전사.',   atk: 1.00, spd: 1.00, move: 1.00, reach: 0,   color: '#c0463c' },
+  archer: { name: '궁수',   tag: '원거리 · 빠른 공격', desc: '멀리서 화살을 쏘는 날랜 사수. 한 방은 약하지만 빠르다.', atk: 0.85, spd: 1.25, move: 1.08, reach: 140, color: '#6fae52' },
+  mage:   { name: '마법사', tag: '원거리 · 강한 한 방', desc: '마력탄을 날리는 마법사. 느리지만 한 방이 묵직하다.',   atk: 1.30, spd: 0.80, move: 0.95, reach: 100, color: '#8a6cf0' },
+};
+const CHAR_LIMIT = { max: 5, nameMax: 8 };
 
 /* ───── ⑦ 스킬 (자동공격 ON: 일반 공격이 맞을 때마다 확률로 자동 발동 / OFF: Q W 키로 직접 사용) ─────
    Rising Slash 는 레벨에 따라 범위가 커지는 단계(Lv.1~)가 있고, 플레이어가 바라보는 방향으로 나갑니다.
@@ -130,7 +152,7 @@ const SKILL = {
   ],
 };
 
-/* Storm Blade: 칼날이 발동된 자리를 중심으로 꽃처럼 펼쳐져 회전하며(플레이어를 따라가지 않음),
+/* Storm Blade: 붉은 검들이 발동된 자리를 중심으로 사방으로 펼쳐져 빙글빙글 회전하며(플레이어를 따라가지 않음),
    지속시간 동안 범위 안의 적에게 '초당 공격력 × coefficient' 만큼 피해를 줍니다.
    Rising Slash 처럼 레벨에 따라 범위가 커지는 단계(Lv.1~)가 있습니다. */
 const STORM_BLADE = {
@@ -140,17 +162,18 @@ const STORM_BLADE = {
   coefficient: 1.5,    // ★ 스킬 계수 — 초당 피해 = 공격력 × 계수 (1.5 = 초당 공격력의 150%)
   duration:    3,      // 지속시간(초)
   cooldown:    6,      // ★ 수동 사용(자동공격 OFF, W 키) 재사용 대기시간(초). 자동공격 ON 의 확률 발동에는 적용되지 않음
-  radius:      100,   // Lv.1 피해 범위 반지름(px)  (한 칸 = 90px)
-  blades:      8,      // Lv.1 꽃잎(칼날) 개수 — 바깥쪽 한 겹 기준
-  spinSpeed:   1.0,    // 회전 속도 (초당 라디안)
-  tickRate:    20,      // 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로)
+  radius:      90,   // Lv.1 피해 범위 반지름(px)  (한 칸 = 90px)
+  blades:      8,      // Lv.1 검 개수 — 바깥쪽 한 겹 기준 (안쪽 3겹은 이 수의 100% / 75% / 50% → Lv.1 총 26자루)
+  spinSpeed:   2.0,    // Lv.1 회전 속도 (초당 라디안) — 바깥 겹 기준. 안쪽 겹은 1.35~2.5배로 반대 방향/더 빠르게 돎 (render-storm.js 의 `rs`). 업그레이드로 단계별 변경 가능
+  tickRate:    20,      // Lv.1 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로). 업그레이드로 단계별 변경 가능
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Storm Blade Lv.2, Lv.3 … 으로 자동 강화됩니다.
-  //   level, radius 필수 / blades(꽃잎 수)·coefficient(계수)·duration(지속시간)은 쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
+  //   level, radius 필수 / blades(바깥 겹 검 수)·coefficient(계수)·duration(지속시간)·spinSpeed(회전 속도)·tickRate(초당 피해 횟수)는
+  //   쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
   //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
   upgrades: [
-    { level: 50,  radius: 150, blades: 10 },   // Storm Blade Lv.2
-    { level: 150,  radius: 200, blades: 12 },   // Storm Blade Lv.3
-    { level: 250, radius: 250, blades: 14 },   // Storm Blade Lv.4
+    { level: 50,  radius: 130, blades: 10, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.2
+    { level: 150, radius: 200, blades: 12, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.3
+    { level: 250, radius: 250, blades: 14, spinSpeed: 2.0, tickRate: 20 },   // Storm Blade Lv.4
   ],
 };
 
@@ -170,6 +193,53 @@ const ZONE_HP = [
 const ZONE_GOLD = [5, 15, 45, 135, 405, 1215, 3645, 10935, 32805];        // ★ 구역별 골드 획득량
 const ZONE_EXP  = [10, 30, 90, 270, 810, 2430, 7290, 21870, 65610];       // ★ 구역별 경험치 획득량
 
+/* ───── ⑧-2 구역왕 부활시간 ─────
+   구역왕을 잡은 뒤 다시 나타날 때까지의 시간(초). 위에서부터 1구역 ~ 9구역.
+   (일반 몬스터 부활시간은 NORMAL_RESPAWN) */
+const KING_RESPAWN = [
+  10,   // 1구역 썩은 숲        · 멧돼지 왕
+  10,   // 2구역 독 늪          · 슬라임 왕
+  10,   // 3구역 고블린 소굴    · 고블린 왕
+  10,   // 4구역 망자의 묘지    · 스켈레톤 왕
+  10,   // 5구역 핏빛 황무지    · 오크 왕
+  10,   // 6구역 무너진 폐허    · 트롤 왕
+  10,   // 7구역 골렘 광산      · 골렘 왕
+  10,   // 8구역 저주받은 첨탑  · 가고일 왕
+  10,   // 9구역 화산 용둥지    · 드래곤 왕
+];
+const NORMAL_RESPAWN = 2;   // ★ 일반 몬스터 부활시간(초)
+
+/* ───── ⑧-3 구역왕 레어템 드랍 ─────
+   구역왕을 처치하면 dropRate 확률로 그 구역의 레어 무기가 바닥에 떨어집니다 (Z 로 줍기).
+   레어 무기는 일반 검처럼 인벤토리에 있으면 '가장 공격력이 높은 무기'가 자동 장착되고, 강화 · 판매도 됩니다. (상점 구매 목록에는 없음)
+   enabled   : false 로 끄면 레어템이 떨어지지 않습니다 (이미 가진 레어템은 그대로 유지)
+   위에서부터 1구역 ~ 9구역:
+   name      : 아이템 이름                 dropRate : ★ 드랍률 (0.05 = 5%, 1 = 항상, 0 = 안 떨어짐)
+   reqLevel  : 필요 레벨                   atk      : ★ 공격력 추가
+   atkSpeed  : ★ 공격속도 추가(초당 횟수)   moveSpeed : ★ 이동속도 추가
+   sell      : 상점 판매가                 enhCost  : +0 → +1 강화 비용
+   color     : 칼날 색 */
+const KING_DROP = {
+  enabled: true,
+  items: [
+    { name:'멧돼지왕의 엄니검',   dropRate:0.10,  reqLevel:1,   atk:40,       atkSpeed:0.05, moveSpeed:2,  sell:300,       enhCost:250,       color:'#c98f5a' },
+    { name:'슬라임왕의 점액검',   dropRate:0.08,  reqLevel:5,   atk:200,      atkSpeed:0.10, moveSpeed:4,  sell:3000,      enhCost:2500,      color:'#5fe0b0' },
+    { name:'고블린왕의 녹슨검',   dropRate:0.06,  reqLevel:15,  atk:1000,     atkSpeed:0.15, moveSpeed:6,  sell:30000,     enhCost:25000,     color:'#b4cf4a' },
+    { name:'스켈레톤왕의 뼈검',   dropRate:0.05,  reqLevel:30,  atk:5000,     atkSpeed:0.20, moveSpeed:8,  sell:300000,    enhCost:250000,    color:'#e8e2cc' },
+    { name:'오크왕의 대검',       dropRate:0.04,  reqLevel:60,  atk:25000,    atkSpeed:0.25, moveSpeed:10, sell:3000000,   enhCost:2500000,   color:'#e0823a' },
+    { name:'트롤왕의 마석검',     dropRate:0.03,  reqLevel:100, atk:125000,   atkSpeed:0.30, moveSpeed:12, sell:30000000,  enhCost:25000000,  color:'#b890ff' },
+    { name:'골렘왕의 암석검',     dropRate:0.02,  reqLevel:150, atk:625000,   atkSpeed:0.35, moveSpeed:14, sell:300000000, enhCost:250000000, color:'#9ea39a' },
+    { name:'가고일왕의 흑석검',   dropRate:0.015, reqLevel:200, atk:3125000,  atkSpeed:0.40, moveSpeed:16, sell:3e9,       enhCost:2.5e9,     color:'#7d86a0' },
+    { name:'드래곤왕의 용염검',   dropRate:0.01,  reqLevel:300, atk:15625000, atkSpeed:0.50, moveSpeed:20, sell:3e10,      enhCost:2.5e10,    color:'#ff5a2a' },
+  ],
+};
+// 레어 무기를 무기 목록(WEAPONS)에 등록 — 아이템 id 는 kingdrop1 ~ kingdrop9 (구역 번호)
+const KING_DROP_ID = (zone) => 'kingdrop' + (zone + 1);
+KING_DROP.items.forEach((d, i) => {
+  WEAPONS[KING_DROP_ID(i)] = { name:d.name, reqLevel:d.reqLevel, atk:d.atk, atkSpeed:d.atkSpeed, moveSpeed:d.moveSpeed,
+    price:0, sell:d.sell, enhCost:d.enhCost, color:d.color, rare:true };
+});
+
 /* ───── ⑨ 샌드백 (상점 옆, 체력 무제한) ─────
    enabled 를 false 로 바꾸면 샌드백이 사라집니다. 피해량·DPS 를 확인하는 용도이며 보상은 없습니다. */
 const SANDBAG = {
@@ -182,16 +252,23 @@ const SANDBAG = {
 /* ───── ⑩ 소리 기본 음량 ───── (0 ~ 1 / 게임 안 '소리' 버튼에서 바꾸면 그 값이 저장됩니다) */
 const SOUND = { sfxDefault: 1, bgmDefault: 1 };
 
-/* ───── ⑩-2 스킬 타격음 · 스킬 이펙트 ─────
-   SKILL_SFX : 스킬이 적을 맞힐 때 나는 소리. 0 = 원래 효과음(hit), 1~10 = sounds/ 폴더의 소리1~소리10.wav
-               (게임 안 '소리' 패널에서 골라 바꾸면 그 값이 저장되고, 아래 값은 처음 시작할 때의 기본값입니다)
-               sounds/rising_slash/ = Rising Slash 용, sounds/storm_blade/ = Storm Blade 용
+/* ───── ⑩-2 스킬 이펙트 ─────
+   스킬 타격음은 고정입니다: Rising Slash = sounds/rising_slash/소리1.wav, Storm Blade = sounds/storm_blade/소리1.wav
+   (소리를 바꾸고 싶으면 그 wav 파일을 같은 이름으로 교체하세요 — 선택 메뉴는 없습니다)
    SKILL_FX  : 스킬 이펙트(화면 연출) 켜기/끄기. 게임 안 '이펙트' 버튼으로 바꾸면 그 값이 저장됩니다.
                defaultOn         — 처음 시작할 때 켜져 있을지
                keepCalloutOnOff  — 이펙트를 꺼도 스킬 이름 글자(예: Rising Slash Lv.1)는 띄울지
                ※ 이펙트를 꺼도 피해·소리·쿨타임은 그대로입니다. 그리는 것만 생략됩니다. */
-const SKILL_SFX = { risingSlash: 1, stormBlade: 1 };
 const SKILL_FX  = { defaultOn: true, keepCalloutOnOff: true };
+
+/* ───── ⑩-3 화면 확대 / 축소 ─────
+   조작: 마우스 휠 · 키보드 + / − (0 = 100%) · 화면 오른쪽 위 슬라이더와 버튼 · 터치 두 손가락 벌리기/모으기
+   min / max  — 배율 한계 (0.5 = 50%, 3 = 300%)
+   def        — 처음 시작할 때 배율 (이후에는 마지막에 쓴 배율이 저장됨)
+   step       — +/− 버튼·키를 한 번 누를 때 변하는 양 (0.25 = 25%p)
+   wheel      — 휠 민감도 (클수록 한 번 굴릴 때 많이 변함)
+   smooth     — 배율이 목표값을 따라가는 속도 (클수록 빠름, 0 이면 즉시 변경) */
+const ZOOM_VIEW = { min: 0.5, max: 3, def: 1, step: 0.25, wheel: 0.0015, smooth: 14 };
 
 /* ───── ⑪ 인벤토리 ───── */
 const INV_SIZE = 6;      // 칸 수 (7 → 6 으로 줄임. 옛 저장의 7번째 칸 아이템은 inventory.js 가 빈칸/바닥으로 옮겨 줌)

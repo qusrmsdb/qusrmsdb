@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<!-- 개발용 몬스터 미리보기 (게임 실행에는 필요 없음). 게임 폴더에서 `python3 -m http.server 8765` 후
+     http://localhost:8765/tools/monster_preview.html  — 옵션: ?scale=4 (확대) &king=1 (왕 몬스터) &k=dragon 또는 &k=boar,orc (골라서 보기) &z=0.5 (게임 화면 배율 흉내: 0.7 미만이면 세부 묘사 생략) &hp=0.6 (체력바) -->
+<head><meta charset="utf-8"><title>몬스터 미리보기</title>
+<style>html,body{margin:0;background:#12100f;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<canvas id="game"></canvas>
+<script src="../config.js"></script><script src="../save.js"></script><script src="../world.js"></script>
+<script src="../canvas.js"></script><script src="../runtime.js"></script>
+<script src="../render-util.js"></script><script src="../render-ground.js"></script><script src="../render-monsters.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const sc = +q.get('scale') || 4, king = q.get('king') === '1', only = q.get('k'), hpr = q.get('hp') ? +q.get('hp') : 1;
+if (q.get('z')) zoom = +q.get('z');
+const keys = only ? only.split(',') : null;
+const list = keys ? TYPES.filter(t => keys.includes(t.key)) : TYPES;
+const cols = keys ? Math.min(list.length, 2) : 5, rows = Math.ceil(list.length / cols);
+player.x = 0; player.y = 0;
+function loop(now){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cw = vw / cols, ch = vh / rows;
+  list.forEach((t, i) => {
+    const c = i % cols, r = Math.floor(i / cols), th = THEME[TYPES.indexOf(t)];
+    ctx.fillStyle = '#4a6a38'; ctx.fillRect(c * cw, r * ch, cw, ch);
+    ctx.fillStyle = th.a + '.34)'; ctx.fillRect(c * cw, r * ch, cw, ch);
+    ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeRect(c * cw + .5, r * ch + .5, cw - 1, ch - 1);
+    ctx.save(); ctx.translate(c * cw + cw / 2, r * ch + ch * .56); ctx.scale(sc, sc);
+    const mo = { t, x: 0, y: 0, r: t.r * (king ? 2 : 1), wob: i * 1.7, king, hp: t.hp * hpr, maxHp: t.hp, dead: false };
+    drawMonster(mo, 0, 0);
+    ctx.restore();
+    ctx.font = '600 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText((i + 1) + '. ' + t.name + ' — ' + th.n, c * cw + 10, r * ch + 20);
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body></html>

@@ -6,7 +6,7 @@
 
 function drawJoystick(){
   if (!input.active) {
-    const hx = 96, hy = vh - 156;
+    const hx = 96, hy = vh - uiH - 84;      // 하단 UI 바로 위
     ctx.save();
     ctx.globalAlpha = .32;
     ctx.strokeStyle = '#1b2a14'; ctx.lineWidth = 1.4;

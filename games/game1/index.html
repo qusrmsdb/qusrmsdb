@@ -9,20 +9,53 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- 로비 상태(캐릭터를 아직 안 골랐음)면 깜빡임 없이 바로 로비 화면으로. 자세한 판정은 lobby.js -->
+<script>try{if(!sessionStorage.getItem('activeChar'))document.documentElement.classList.add('lobby')}catch(e){document.documentElement.classList.add('lobby')}</script>
 <canvas id="game"></canvas>
 
-<div id="hud">
-  <div class="row">
-    <div class="lv">Lv <span id="lvNum">1</span></div>
-    <div class="bar"><i id="expFill"></i><span id="expTxt">0 / 40</span></div>
-    <div class="gold"><b id="goldNum">0</b></div>
-  </div>
-  <div class="actions">
-    <button id="autoBtn">자동사냥 OFF</button>
-    <button id="atkBtn">자동공격 ON</button>
-    <button id="statBtn">스탯</button>
-    <button id="sndBtn">소리</button>
-    <button id="fxBtn">이펙트 ON</button>
+<!-- 화면 확대/축소 (50% ~ 300%). 동작은 zoom.js -->
+<div id="zoomCtl" title="확대/축소: 마우스 휠 · + / − 키 · 두 손가락 벌리기">
+  <button id="zoomOut" type="button" aria-label="축소">−</button>
+  <input id="zoomRange" type="range" aria-label="화면 배율">
+  <button id="zoomIn" type="button" aria-label="확대">+</button>
+  <button id="zoomVal" type="button" title="눌러서 100%로">100%</button>
+</div>
+
+<!-- 하단 UI (Warcraft 3 스타일): 초상화 | 유닛 정보 | 인벤토리 | 명령 카드(스킬 + 버튼). 요소 id 는 JS 가 쓰므로 바꾸지 말 것 -->
+<div id="bottomUI">
+  <div class="bu-inner">
+    <section class="bu-portrait" title="캐릭터 초상화">
+      <div id="portrait"></div>
+      <div class="plv">Lv <b id="lvNum">1</b></div>
+    </section>
+
+    <section class="bu-info">
+      <div class="uname"><b id="uName">기사</b><span id="zoneName"></span></div>
+      <div class="bar"><i id="expFill"></i><span id="expTxt">0 / 40</span></div>
+      <dl class="ustat">
+        <div><dt>골드</dt><dd class="goldv"><b id="goldNum">0</b></dd></div>
+        <div><dt>공격력</dt><dd id="atkNum">-</dd></div>
+        <div><dt>공격속도</dt><dd id="spdNum">-</dd></div>
+      </dl>
+    </section>
+
+    <section class="bu-inv"><div id="inv"></div></section>
+
+    <section class="bu-cmd">
+      <!-- 스킬 바: 자동공격 OFF 일 때만 보임 (body.sk-on). 슬롯은 skillbar.js 가 만든다 -->
+      <div id="skillBar">
+        <div id="skSlots"></div>
+      </div>
+      <div id="cmdIdle"><b>Auto Attack</b><span>Space 로 끄면<br>Z 기본공격 · QWE·ASD 스킬</span></div>
+      <div class="actions">
+        <button id="autoBtn">자동사냥 OFF</button>
+        <button id="atkBtn">Auto Attack ON</button>
+        <button id="statBtn">스탯</button>
+        <button id="sndBtn">소리</button>
+        <button id="fxBtn">이펙트 ON</button>
+        <button id="lobbyBtn" title="저장하고 캐릭터 선택 화면으로">로비</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -44,23 +77,13 @@
   </div>
 </div>
 
-<div id="inv"></div>
 <div id="itemMenu"><div class="t" id="imTitle"></div><div class="d" id="imDesc"></div><div id="imBtns"></div></div>
 <button id="shopOpenBtn">상점 열기 (Z)</button>
 
-<!-- 스킬 바: 자동공격 OFF 일 때만 보임 (body.sk-on). 슬롯은 skillbar.js 가 만든다 -->
-<div id="skillBar">
-  <div id="skSlots"></div>
-  <button id="skInfoBtn" type="button" title="스킬 상세 정보">상세</button>
-</div>
 <div id="skTip"></div>
-<div id="skDetail"></div>
 <div id="soundPanel">
   <div class="vrow"><span>효과음</span><input type="range" id="sfxRange" min="0" max="100" step="1"><b id="sfxVal">100%</b></div>
   <div class="vrow"><span>배경음</span><input type="range" id="bgmRange" min="0" max="100" step="1"><b id="bgmVal">100%</b></div>
-  <div class="psec">스킬 타격음 (고르면 바로 들려줘요)</div>
-  <div class="prow"><span>Rising Slash</span><select id="rsSel"></select><button id="rsTry" title="다시 듣기">▶</button></div>
-  <div class="prow"><span>Storm Blade</span><select id="sbSel"></select><button id="sbTry" title="다시 듣기">▶</button></div>
 </div>
 
 <div class="modal" id="statPanel">
@@ -72,7 +95,55 @@
 
 <div class="toast" id="toast">LEVEL UP</div>
 
+<!-- 캐릭터 로비: 캐릭터를 고르지 않은 상태에서만 보임(html.lobby). 내용은 lobby.js 가 채운다 -->
+<main id="lobby" aria-label="캐릭터 선택">
+  <div class="lb-wrap">
+    <header class="lb-head">
+      <h1>초원의 사냥</h1>
+      <p>사냥을 이어갈 캐릭터를 고르세요</p>
+    </header>
+
+    <section class="lb-roster" aria-label="캐릭터 목록">
+      <div class="lb-count"><span>캐릭터</span><b id="lbCount">0 / 5</b></div>
+      <ul id="lbSlots" class="lb-slots"></ul>
+      <p id="lbEmpty" class="lb-emptytxt" hidden>아직 캐릭터가 없어요. 새 캐릭터를 만들어 사냥을 시작하세요.</p>
+    </section>
+
+    <div class="lb-actions">
+      <button id="lbStart" type="button" class="lb-primary">게임 시작</button>
+      <button id="lbDelete" type="button" class="lb-danger">캐릭터 삭제</button>
+    </div>
+    <p id="lbMsg" class="lb-msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- 새 캐릭터 -->
+  <div id="lbCreate" class="lb-modal" hidden>
+    <div class="lb-dlg" role="dialog" aria-modal="true" aria-labelledby="lbCreateTitle">
+      <h2 id="lbCreateTitle">새 캐릭터</h2>
+      <div id="lbClasses" class="lb-classes" role="radiogroup" aria-label="직업"></div>
+      <label class="lb-field"><span>이름</span><input id="lbName" type="text" autocomplete="off" spellcheck="false" placeholder="최대 8자"></label>
+      <p id="lbErr" class="lb-err" role="alert"></p>
+      <div class="lb-dlg-btns">
+        <button id="lbCreateNo" type="button" class="lb-ghost">취소</button>
+        <button id="lbCreateOk" type="button" class="lb-primary">캐릭터 만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 -->
+  <div id="lbConfirm" class="lb-modal" hidden>
+    <div class="lb-dlg sm" role="alertdialog" aria-modal="true" aria-labelledby="lbConfirmTxt">
+      <p id="lbConfirmTxt"></p>
+      <div class="lb-dlg-btns">
+        <button id="lbConfirmNo" type="button" class="lb-ghost">취소</button>
+        <button id="lbConfirmOk" type="button" class="lb-danger solid">삭제</button>
+      </div>
+    </div>
+  </div>
+</main>
+
 <script src="config.js"></script>
+<script src="lobby.js"></script>   <!-- 캐릭터 목록·저장 키(CK)·ACTIVE·로비 화면. config.js 다음, save.js 보다 먼저 -->
 
 <script src="save.js"></script>
 <script src="world.js"></script>
@@ -80,6 +151,8 @@
 <script src="canvas.js"></script>
 <script src="runtime.js"></script>
 <script src="input.js"></script>
+<script src="zoom.js"></script>   <!-- 확대/축소 (runtime.js · input.js 뒤) -->
+<script src="portrait.js"></script>
 <script src="hud.js"></script>
 <script src="inventory.js"></script>
 <script src="shop.js"></script>

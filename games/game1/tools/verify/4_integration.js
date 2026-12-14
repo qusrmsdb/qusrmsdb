@@ -28,7 +28,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   // 저장 호환: 옛 저장(lvl, inv 7칸, skillFx 등)으로 시작해도 오류 없이 동작
   {
     const ctx = await browser.newContext(); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.addInitScript(() => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('lvl', '75'); localStorage.setItem('gold', '12345'); localStorage.setItem('skillFx', '0'); localStorage.setItem('rsSnd', '3'); localStorage.setItem('inv', JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ id: ['sword_old', 'sword_copper', 'sword_iron', 'sword_diamond', 'gold1', 'sword_old', 'sword_copper'][i], plus: i === 5 ? 2 : 0, n: 1 })))); } });
+    await page.addInitScript(() => { if (!sessionStorage.s) { sessionStorage.s = 1; localStorage.setItem('lvl', '75'); localStorage.setItem('gold', '12345'); localStorage.setItem('skillFx', '0'); localStorage.setItem('inv', JSON.stringify(Array.from({ length: 7 }, (_, i) => ({ id: ['sword_old', 'sword_copper', 'sword_iron', 'sword_diamond', 'gold1', 'sword_old', 'sword_copper'][i], plus: i === 5 ? 2 : 0, n: 1 })))); } });
     await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html')); await page.waitForTimeout(400);
     const r = await page.evaluate(() => ({ lvl: state.lvl, gold: state.gold, fx: skillFx, st: stormTier().lv, inv: inv.filter(Boolean).length, ground: ground.length, copper: countOf('sword_copper') }));
     ok('G 옛 저장(Lv75·7칸) 로드: 레벨/골드/이펙트 유지, Storm Lv.2, 7번째 구리검은 같은 스택에 합쳐짐(인벤 6, 바닥 0)', r.lvl === 75 && r.gold === 12345 && r.fx === false && r.st === 2 && r.inv === 6 && r.ground === 0 && r.copper === 2 && errs.length === 0, JSON.stringify(r) + errs.join('|'));

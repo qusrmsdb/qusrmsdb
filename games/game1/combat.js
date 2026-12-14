@@ -15,6 +15,13 @@ function addBurst(x, y, size){
   }
 }
 
+/* ---------- 데미지 텍스트 위치 ----------
+   체력바는 머리 꼭대기(ART_TOP) 위 9px(왕은 24px + 이름표 28px)에 그려지므로, 데미지 숫자는 그 위에서 시작해 체력바·이름표를 가리지 않게 한다. */
+function dmgTextY(m){
+  const top = m.r * ((typeof ART_TOP !== 'undefined' && ART_TOP[m.t && m.t.key]) || 1.2);
+  return m.y - top - (m.king ? 44 : 24);
+}
+
 /* ---------- 전투 ---------- */
 // 샌드백 DPS 기록
 const sb = { log: [], total: 0, last: 0 };
@@ -23,7 +30,7 @@ function sandbagHit(m, dmg){
   if (now - sb.last > 8000) { sb.total = 0; sb.log.length = 0; }   // 한동안 안 때렸으면 새로 시작
   sb.last = now; sb.total += dmg; sb.log.push({ t: now, d: dmg });
   m.hitAt = now;
-  floaters.push({ x: m.x + (Math.random() - .5) * 18, y: m.y - m.r - 24, txt: '-' + fmt(dmg), life: .8, gold: false });
+  floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: '-' + fmt(dmg), life: .8, gold: false });
 }
 function sandbagDps(now){
   const w = SANDBAG.dpsWindow * 1000;
@@ -36,16 +43,25 @@ function sandbagDps(now){
 function damageMonster(m, dmg){
   if (m.sandbag) { sandbagHit(m, dmg); return; }
   m.hp -= dmg;
-  floaters.push({ x: m.x, y: m.y - m.r - 6, txt: '-' + fmt(dmg), life: .8, gold:false });
+  floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: '-' + fmt(dmg), life: .8, gold:false });
   if (m.hp > 0) return;
-  m.dead = true; m.respawn = performance.now() + (m.king ? 10000 : 2000);
+  m.dead = true; m.respawn = performance.now() + 1000 * (m.king ? (KING_RESPAWN[m.zone] ?? 10) : NORMAL_RESPAWN);   // 부활시간: config.js KING_RESPAWN / NORMAL_RESPAWN
+  if (m === lockTarget) lockTarget = null;          // 고정 대상을 처치했으니 다음 대상을 새로 고른다
   const mul = m.king ? 10 : 1;
   state.gold += m.t.gold * mul;
   if (!isMax()) state.exp += m.t.exp * mul;
   addBurst(m.x, m.y, m.king ? 3 : 2); shake = Math.max(shake, m.king ? 14 : 8);
-  floaters.push({ x: m.x, y: m.y - m.r - 22, txt: '+' + fmt(m.t.gold*mul) + ' G', life: 1.0, gold:true });
+  floaters.push({ x: m.x, y: dmgTextY(m) - 14, txt: '+' + fmt(m.t.gold*mul) + ' G', life: 1.0, gold:true });
   play('kill', m.king ? .42 : .26);
-  if (m.zone === 0) spawnDrop('gold1', m.x, m.y);   // 썩은 숲 몬스터: +1 골드 아이템
+  // 구역왕 레어템 드랍 (config.js KING_DROP — 드랍률 dropRate)
+  if (m.king && KING_DROP.enabled) {
+    const d = KING_DROP.items[m.zone];
+    if (d && Math.random() < d.dropRate) {
+      spawnDrop(KING_DROP_ID(m.zone), m.x, m.y);
+      toast('★ ' + d.name + ' 드랍!'); callout('★ ' + d.name, d.color);
+      play('levelup', .35);
+    }
+  }
 
   // 구역 처치 보너스 (공격력 영구 상승)
   if (KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {
@@ -70,23 +86,54 @@ function damageMonster(m, dmg){
   saveCore(); hud(); if (sheet.classList.contains('open')) renderShop();
 }
 
-function attackNearest(pref){
-  let best = null, bd = 1e9;
-  // 자동사냥: 깃발 지점에서 가장 가까운 적(pref)이 닿으면 우선 공격
-  if (pref && !pref.dead && Math.hypot(pref.x - player.x, pref.y - player.y) < PLAYER_R + pref.r + 6) best = pref;
-  else for (const m of targets) {
-    if (m.dead) continue;
-    const d = Math.hypot(m.x - player.x, m.y - player.y);
-    if (d < PLAYER_R + m.r + 6 && d < bd) { bd = d; best = m; }
+/* ---------- 공격 대상 고정 (타겟 락) ----------
+   예전에는 때릴 때마다(자동사냥은 매 프레임) "가장 가까운 적"을 새로 골라서, 가까운 몬스터가 리스폰되거나
+   내 위치가 조금 바뀌면 한 대 치고 다른 적에게 갈아타는 일이 있었다.
+   지금은 한 번 정해진 대상(lockTarget)을 처치할 때까지 그대로 쓴다.
+   · 자동사냥 중: 대상이 죽을 때까지 끝까지 쫓아가서 공격 (main.js 가 lockTarget 을 정하고 쫓아감)
+   · 직접 움직일 때: 대상이 사거리 밖으로 벗어나면 풀리고, 사거리 안 가장 가까운 적을 새로 고정 (main.js 가 매 프레임 검사)
+   · 대상이 사거리 밖이면 다른 적을 대신 때리지 않는다 (샌드백은 죽지 않으므로 사거리를 벗어나면 풀림) */
+// 이 대상을 때릴 수 있는 거리: 몸 크기 + 여유 6px + 직업 사거리(원거리 직업은 config.js CLASSES.reach)
+const reachOf = (m) => PLAYER_R + m.r + 6 + classDef().reach;
+const inReach = (m) => Math.hypot(m.x - player.x, m.y - player.y) < reachOf(m);
+
+function attackNearest(){
+  if (lockTarget && lockTarget.dead) lockTarget = null;
+  if (!lockTarget) {                       // 고정된 대상이 없을 때만 새로 고른다: 사거리 안 가장 가까운 적
+    let bd = 1e9;
+    for (const m of targets) {
+      if (m.dead) continue;
+      const d = Math.hypot(m.x - player.x, m.y - player.y);
+      if (d < reachOf(m) && d < bd) { bd = d; lockTarget = m; }
+    }
   }
-  if (!best) return false;
+  const best = lockTarget;
+  if (!best || !inReach(best)) return false;       // 아직 닿지 않음(쫓아가는 중) → 이번엔 공격 없음, 대상은 그대로 유지
+  const cd = classDef();
   player.swing = .22;
+  if (cd.reach > 0) {                              // 원거리 직업: 대상 쪽을 보고 화살/마력탄 발사 (피해는 즉시)
+    player.dir = Math.atan2(best.y - player.y, best.x - player.x);
+    shots.push({ x0: player.x, y0: player.y, x1: best.x, y1: best.y, t: 0, life: .14, col: cd.color, cls: ACTIVE ? ACTIVE.cls : 'knight' });
+  }
   const dmg = Math.max(1, Math.round(atkPower() * (0.9 + Math.random()*0.2)));
   const hx = (player.x + best.x*1.6) / 2.6, hy = (player.y + best.y*1.6) / 2.6;
-  addBurst(hx, hy, best.king ? 1.5 : 1.15); shake = Math.max(shake, best.king ? 5 : 3);
+  addBurst(cd.reach > 0 ? best.x : hx, cd.reach > 0 ? best.y : hy, best.king ? 1.5 : 1.15); shake = Math.max(shake, best.king ? 5 : 3);
   play('slash', .16);
   play('hit', .55);
   damageMonster(best, dmg);
   tryProcSkills();          // 공격할 때마다 확률로 스킬 발동 (Rising Slash 는 바라보는 방향)
   return true;
+}
+
+/* ---------- 허공 공격 ----------
+   Auto Attack OFF 상태에서 Z 를 누르면, 사거리 안에 적이 없어도 바라보는 방향으로 기본공격 모션을 낸다 (피해 없음).
+   원거리 직업은 바라보는 방향으로 화살/마력탄도 날아간다. */
+function attackAir(){
+  const cd = classDef();
+  player.swing = .22;
+  if (cd.reach > 0) {
+    const L = PLAYER_R + cd.reach + 40;
+    shots.push({ x0: player.x, y0: player.y, x1: player.x + Math.cos(player.dir) * L, y1: player.y + Math.sin(player.dir) * L, t: 0, life: .14, col: cd.color, cls: ACTIVE ? ACTIVE.cls : 'knight' });
+  }
+  play('slash', .16);
 }

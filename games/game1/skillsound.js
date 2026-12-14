@@ -1,8 +1,8 @@
 /* ==============================================================
    skillsound.js — 스킬 타격음 (audio.js 다음에 로드)
-   Rising Slash · Storm Blade 가 적을 맞힐 때 나는 소리를 sounds/ 폴더의 wav 에서 골라 재생한다.
-   · 번호 0 = 기존 효과음(hit) 그대로 / 1~10 = sounds/<스킬폴더>/소리N.wav
-   · 소리 패널의 선택 상자에서 고르면 저장되고(localStorage) 바로 미리듣기가 나온다.
+   Rising Slash · Storm Blade 가 적을 맞힐 때 나는 소리를 sounds/ 폴더의 wav 로 재생한다.
+   · 두 스킬 모두 소리1.wav 로 고정 (sounds/rising_slash/소리1.wav, sounds/storm_blade/소리1.wav). 선택 메뉴 없음.
+   · 다른 소리를 쓰려면 해당 wav 파일을 같은 이름(소리1.wav)으로 교체하면 된다.
    · 파일을 못 불러오면(없거나 막힘) 자동으로 기존 hit 소리로 대신 낸다 → 게임은 항상 소리가 난다.
    · 재생 방식은 audio.js 와 같다: AudioContext 로 디코딩이 되면(서버 주소로 열었을 때) WebAudio,
      아니면(index.html 더블클릭 = file://) <audio> 요소 풀. 음량은 효과음 슬라이더(sfxVol)를 따른다.
@@ -13,13 +13,9 @@ const SKILL_SOUND = {
   risingSlash: { dir: 'sounds/rising_slash', gap: 70,  pool: 5 },   // gap: 같은 소리 재생 최소 간격(ms)
   stormBlade:  { dir: 'sounds/storm_blade',  gap: 140, pool: 4 },   // Storm Blade 는 초당 20번 맞아서 간격을 넓게
 };
-const SKILL_SOUND_COUNT = 10;
+const SKILL_SOUND_NUM = 1;   // 고정 번호 → 소리1.wav
 
-const skillPick = {
-  risingSlash: Math.max(0, Math.min(SKILL_SOUND_COUNT, Math.floor(num(K.rsSnd, SKILL_SFX.risingSlash)))),
-  stormBlade:  Math.max(0, Math.min(SKILL_SOUND_COUNT, Math.floor(num(K.sbSnd, SKILL_SFX.stormBlade)))),
-};
-const skillPickKey = { risingSlash: K.rsSnd, stormBlade: K.sbSnd };
+const skillPick = { risingSlash: SKILL_SOUND_NUM, stormBlade: SKILL_SOUND_NUM };
 
 const skPools = {}, skBufs = {}, skFailed = {}, skLast = {}, skLoading = {}, skPrimed = new WeakSet();
 const skUrl = (kind, n) => SKILL_SOUND[kind].dir + '/' + encodeURIComponent('소리' + n + '.wav');
@@ -51,7 +47,7 @@ function skLoadBuf(kind, n){
 // a._pr : 1 = 지금 '무음 시험 재생' 중 / 2 = 그 사이에 진짜 재생이 끼어들어 시험 재생을 취소함
 function skPrime(){
   for (const kind in skillPick) {
-    const n = skillPick[kind]; if (!n) continue;
+    const n = skillPick[kind];
     const p = skPool(kind, n); skLoadBuf(kind, n);
     p.list.forEach(a => {
       if (skPrimed.has(a) || a._pr === 1) return;
@@ -74,7 +70,6 @@ function skPrime(){
    force = true 면 간격 제한 없이 바로 재생(미리듣기용) */
 function playSkillHit(kind, vol, force){
   const n = skillPick[kind], cfg = SKILL_SOUND[kind];
-  if (!n) { play('hit', vol); return; }                       // 0 = 기존 효과음
   const key = kind + ':' + n;
   if (skFailed[key]) { play('hit', vol); return; }            // 파일을 못 불러오면 기존 hit 로 대신
   const v = vol * sfxVol;
@@ -100,22 +95,3 @@ function playSkillHit(kind, vol, force){
   const r = a.play();
   if (r && r.catch) r.catch(() => {});
 }
-
-/* ---------- 소리 패널의 선택 상자 ---------- */
-(function bindSkillSoundUI(){
-  const UI = [['risingSlash', 'rsSel', 'rsTry', .6], ['stormBlade', 'sbSel', 'sbTry', .5]];
-  for (const [kind, selId, tryId, vol] of UI) {
-    const sel = document.getElementById(selId), btn = document.getElementById(tryId);
-    if (!sel || !btn) continue;
-    sel.innerHTML = '<option value="0">기본</option>' +
-      Array.from({ length: SKILL_SOUND_COUNT }, (_, i) => '<option value="' + (i + 1) + '">소리' + (i + 1) + '</option>').join('');
-    sel.value = String(skillPick[kind]);
-    const preview = () => { unlock(); playSkillHit(kind, vol, true); };
-    sel.addEventListener('change', () => {
-      skillPick[kind] = Math.max(0, Math.min(SKILL_SOUND_COUNT, Number(sel.value) || 0));
-      put(skillPickKey[kind], skillPick[kind]);
-      preview();
-    });
-    btn.addEventListener('click', preview);
-  }
-})();

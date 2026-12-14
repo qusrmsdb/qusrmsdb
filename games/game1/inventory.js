@@ -141,13 +141,57 @@ function openMenu(i){
 for (let i = 0; i < INV_SIZE; i++) {
   const d = document.createElement('div');
   invEl.appendChild(d); slotEls.push(d);
+  d.addEventListener('pointerdown', e => dragStart(e, i));
   d.addEventListener('click', e => {
     e.stopPropagation(); unlock();
+    if (dragJustEnded) return;
     if (!inv[i] || menuIdx === i) { closeMenu(); return; }
     openMenu(i);
   });
 }
 document.addEventListener('click', e => { if (!menuEl.contains(e.target)) closeMenu(); });
+
+/* ---------- 드래그 앤 드롭으로 바닥에 떨어뜨리기 ----------
+   인벤토리 칸을 끌어서 게임 화면(캔버스) 위에서 놓으면 그 자리 바닥에 떨어짐 (칸 전체).
+   UI 위(인벤토리·버튼·상점 창 등)에서 놓거나 ESC 를 누르면 취소. 마우스·터치 공통(포인터 이벤트). */
+const DRAG_START = 6;                    // 이 거리(px) 이상 움직여야 드래그로 인정 (그 전에는 그냥 클릭)
+let drag = null;                         // { i, id, pid, x0, y0, on, ghost }
+let dragJustEnded = false;               // 드래그 직후에 따라오는 click 으로 메뉴가 열리는 것 방지
+const dragOverGame = (x, y) => document.elementFromPoint(x, y) === cv;
+function dragEnd(commit, x, y){
+  const d = drag; drag = null;
+  if (!d) return;
+  document.body.classList.remove('dragging');
+  if (d.ghost) d.ghost.remove();
+  slotEls[d.i].classList.remove('drag');
+  if (!d.on) return;
+  dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 0);
+  if (commit && inv[d.i] && inv[d.i].id === d.id && dragOverGame(x, y)) {
+    dropItem(d.i, inv[d.i].n, x / zoom + camX, y / zoom + camY);   // 화면 좌표 → 월드 좌표 (확대 배율 반영)
+  }
+}
+function dragStart(e, i){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (!inv[i]) return;
+  drag = { i, id: inv[i].id, pid: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, ghost: null };
+}
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_START) return;
+    drag.on = true; unlock(); closeMenu();
+    const g = document.createElement('div');
+    g.id = 'dragGhost'; g.innerHTML = slotEls[drag.i].innerHTML;
+    document.body.appendChild(g); drag.ghost = g;
+    document.body.classList.add('dragging'); slotEls[drag.i].classList.add('drag');
+  }
+  drag.ghost.style.transform = 'translate(' + (e.clientX - 24) + 'px,' + (e.clientY - 24) + 'px)';
+  drag.ghost.classList.toggle('ok', dragOverGame(e.clientX, e.clientY));   // 놓으면 바닥에 떨어지는 위치일 때 표시
+  e.preventDefault();
+});
+window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.pid) dragEnd(true, e.clientX, e.clientY); });
+window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pid) dragEnd(false); });
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && drag) dragEnd(false); });
 
 // 아이템이 바뀔 때마다 자동 장착을 다시 고르고, 저장하고, 화면 갱신
 function refresh(){
@@ -160,11 +204,12 @@ function removeItem(i, n){
   say(itemName(s.id, s.plus) + (n > 1 ? ' × ' + n : '') + ' 제거');
   takeAt(inv, i, n); refresh();
 }
-// 지금 서 있는 그 자리에 떨어뜨림
-function dropItem(i, n){
+// 기본은 지금 서 있는 그 자리에 떨어뜨림. (px, py) 를 주면 그 월드 좌표에 떨어뜨림 (드래그 앤 드롭)
+function dropItem(i, n, px, py){
   const s = inv[i];
   if (!s) return;
-  const x = player.x, y = player.y;
+  const x = px === undefined ? player.x : Math.max(20, Math.min(WORLD.w - 20, px)),
+        y = py === undefined ? player.y : Math.max(20, Math.min(WORLD.h - 20, py));
   const pile = ground.find(g => g.mine && g.id === s.id && g.plus === s.plus &&
     Math.hypot(g.x - x, g.y - y) < 4 && g.n + n <= STACK_MAX);
   if (pile) pile.n += n;

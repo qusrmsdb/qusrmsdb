@@ -45,6 +45,7 @@ const webAudioOK = () => !IOS || HAS_SESSION;
 const primed = new WeakSet();
 
 function unlock(){
+  if (IN_LOBBY) return;      // 로비에서는 소리를 켜지 않는다 (배경음악은 게임에 들어간 뒤 시작)
   audioReady = true;
   const ACtx = window.AudioContext || window.webkitAudioContext;
   if (!AC && ACtx) {
@@ -136,8 +137,9 @@ function openSound(){
   closeStats(); closeMenu();
   soundPanel.classList.add('show'); paintVol();
   const r = sndBtn.getBoundingClientRect(), w = soundPanel.offsetWidth;
-  soundPanel.style.top = (r.bottom + 8) + 'px';
-  soundPanel.style.left = Math.max(12, Math.min(vw - w - 12, r.left)) + 'px';
+  soundPanel.style.top = 'auto';
+  soundPanel.style.bottom = (uiH + 8) + 'px';               // 하단 UI 패널 바로 위로 펼침 (버튼들을 가리지 않게)
+  soundPanel.style.left = Math.max(12, Math.min(vw - w - 12, r.right - w)) + 'px';
 }
 sndBtn.addEventListener('click', e => { e.stopPropagation(); unlock(); soundPanel.classList.contains('show') ? closeSound() : openSound(); });
 soundPanel.addEventListener('click', e => e.stopPropagation());
