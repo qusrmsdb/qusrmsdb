@@ -273,8 +273,103 @@ function drawPlayerMage(cx, cy){
   ctx.restore();
 }
 
+/* ================= 사망 · 부활 연출 (상태 pdeath · 시간표 pdeathTimes — playerhp.js, 설정 PLAYER_DEATH — config.js) =================
+   · 쓰러지는 모션: 직업 그림을 그대로 쓰되 몸 전체를 옆으로 눕히고(회전 + 납작하게) 흑백으로 바램 — 세 직업 공통
+   · 몸 아래 붉은 파문·핏빛 웅덩이, 몸 위로 떠오르는 푸른 혼불 / 부활: 금빛 빛기둥·파문·반짝임 + 일어서는 모션
+   · 화면 전체: 붉은 비네팅 → 암전 → 밝아짐 + '쓰러졌다…' 글자 (drawDeathOverlay — 맨 마지막에 그림) */
+const pdEase = (u) => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
+function pdeathPose(){          // 0 = 서 있음 → 1 = 완전히 쓰러짐 (부활하면 다시 0 으로)
+  const T = pdeathTimes(), t = pdeath.t;
+  if (t < T.fall) return pdEase(t / T.fall);
+  if (t < T.blackEnd + .15) return 1;
+  return 1 - pdEase((t - T.blackEnd - .15) / .6);
+}
+function pdGlow(x, y, r, rgb, a){
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, PTAU); ctx.fill();
+}
+function drawPlayerDeadBelow(px, py, k){        // 몸 아래: 핏빛 웅덩이 + 퍼지는 붉은 파문
+  const T = pdeathTimes(), t = pdeath.t;
+  if (t >= T.tele) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(96,8,18,' + (.42 * Math.min(1, t / .6)) + ')';
+  ctx.beginPath(); ctx.ellipse(px, py + 8, 12 + 26 * k, 5 + 10 * k, 0, 0, PTAU); ctx.fill();
+  const u = Math.min(1, t / .9);
+  if (u < 1) { ctx.strokeStyle = 'rgba(255,70,60,' + (.7 * (1 - u)) + ')'; ctx.lineWidth = 3 * (1 - u) + .6; ctx.beginPath(); ctx.ellipse(px, py + 6, 14 + 56 * pdEase(u), 6 + 22 * pdEase(u), 0, 0, PTAU); ctx.stroke(); }
+  ctx.restore();
+}
+function drawPlayerDeadAbove(px, py){           // 몸 위: 떠오르는 혼불(쓰러진 뒤) · 부활 빛기둥
+  const T = pdeathTimes(), D = PLAYER_DEATH, t = pdeath.t, q = lowSpec ? 3 : 5;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (t < T.tele) {
+    for (let i = 0; i < q; i++) {
+      const s = t - T.fall * .5 - i * .17; if (s <= 0) continue;
+      const a = Math.min(1, s * 3) * Math.max(0, 1 - s / 1.25);
+      if (a <= .02) continue;
+      pdGlow(px + Math.sin(s * 3.2 + i * 2) * 8 + (i - q / 2) * 4, py - 6 - s * 38, 7 * (1 - s / 1.8) + 2, '150,205,255', .85 * a);
+    }
+  } else if (t >= T.blackEnd) {
+    const u = (t - T.blackEnd) / D.revive;
+    if (u < 1) {
+      const h = 170 * pdEase(u * 2.2), w = 30 * (1 - u * .45), a = Math.pow(1 - u, 1.2);
+      const g = ctx.createLinearGradient(0, py + 8, 0, py + 8 - h);
+      g.addColorStop(0, 'rgba(255,226,140,' + (.75 * a) + ')'); g.addColorStop(1, 'rgba(255,226,140,0)');
+      ctx.fillStyle = g; ctx.fillRect(px - w / 2, py + 8 - h, w, h);
+      ctx.strokeStyle = 'rgba(255,236,170,' + (.8 * a) + ')'; ctx.lineWidth = 2.2 * (1 - u) + .5;
+      ctx.beginPath(); ctx.ellipse(px, py + 8, 12 + 62 * pdEase(u), 5 + 24 * pdEase(u), 0, 0, PTAU); ctx.stroke();
+      for (let i = 0; i < (lowSpec ? 4 : 9); i++) {
+        const ph = (u * 1.6 + i * .37) % 1;
+        pdGlow(px + Math.sin(i * 2.4 + ph * 4) * 20, py + 4 - ph * 90, 3.2 * (1 - ph) + 1, '255,236,170', .9 * a * (1 - ph));
+      }
+    }
+  }
+  ctx.restore();
+}
+function drawPlayerDead(cx, cy){
+  const k = pdeathPose(), px = player.x - cx, py = player.y - cy;
+  drawPlayerDeadBelow(px, py, k);
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(pdeath.side * k * 1.45);               // 옆으로 쓰러짐
+  ctx.scale(1 + .1 * k, 1 - .3 * k);                // 납작하게 널브러짐
+  ctx.translate(0, 5 * k); ctx.translate(-px, -py);
+  if (k > .02 && 'filter' in ctx) ctx.filter = 'grayscale(' + Math.round(k * 65) + '%) brightness(' + Math.round(100 - k * 30) + '%)';   // 색이 바램 (filter 가 없는 브라우저는 그대로)
+  const cls = ACTIVE ? ACTIVE.cls : 'knight';
+  if (cls === 'archer') drawPlayerArcher(cx, cy); else if (cls === 'mage') drawPlayerMage(cx, cy); else drawPlayerKnight(cx, cy);
+  ctx.restore();
+  drawPlayerDeadAbove(px, py);
+}
+/* 화면 전체 덧칠 (main.js 가 맨 마지막에 부름): 붉은 가장자리 → 암전 → 밝아짐 + 글자 */
+function drawDeathOverlay(){
+  if (!pdeath.on) return;
+  const T = pdeathTimes(), D = PLAYER_DEATH, t = pdeath.t;
+  const red = t < T.tele ? Math.min(1, t / T.fall) * .4 : Math.max(0, 1 - (t - T.blackEnd) / D.fadeIn) * .0;
+  let black = 0;
+  if (t >= T.lieEnd && t < T.tele) black = (t - T.lieEnd) / D.fadeOut;
+  else if (t >= T.tele && t < T.blackEnd) black = 1;
+  else if (t >= T.blackEnd) black = 1 - Math.min(1, (t - T.blackEnd) / D.fadeIn);
+  ctx.save();
+  if (red > .01) {
+    const g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .25, vw / 2, vh / 2, Math.max(vw, vh) * .75);
+    g.addColorStop(0, 'rgba(140,0,12,0)'); g.addColorStop(1, 'rgba(140,0,12,' + red + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  }
+  if (black > .005) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, black) + ')'; ctx.fillRect(0, 0, vw, vh); }
+  const ta = Math.min(1, Math.max(0, (t - T.fall * .6) / .5)) * (t < T.blackEnd ? 1 : Math.max(0, 1 - (t - T.blackEnd) / .35));
+  if (ta > .01) {
+    const cy = (vh - (typeof uiH === 'number' ? uiH : 0)) * .45;
+    ctx.globalAlpha = ta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 42px Pretendard, sans-serif'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.fillStyle = '#d8453a';
+    ctx.strokeText('쓰러졌다…', vw / 2, cy); ctx.fillText('쓰러졌다…', vw / 2, cy);
+    if (t >= T.tele - .1) { ctx.font = '600 17px Pretendard, sans-serif'; ctx.lineWidth = 4; ctx.fillStyle = '#e8d9c0'; ctx.strokeText('드워프 상점 앞에서 부활합니다', vw / 2, cy + 40); ctx.fillText('드워프 상점 앞에서 부활합니다', vw / 2, cy + 40); }
+  }
+  ctx.restore();
+}
+
 /* ================= 호출 ================= */
 function drawPlayer(cx, cy){
+  if (pdeath.on) return drawPlayerDead(cx, cy);   // 사망 · 부활 연출 중
   const cls = ACTIVE ? ACTIVE.cls : 'knight';
   if (cls === 'archer') return drawPlayerArcher(cx, cy);
   if (cls === 'mage') return drawPlayerMage(cx, cy);

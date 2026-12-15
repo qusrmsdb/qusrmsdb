@@ -22,9 +22,11 @@ const keys = { ArrowUp:false, ArrowLeft:false, ArrowDown:false, ArrowRight:false
    반환: 위 셋 중 하나를 했으면 true, 할 게 없었으면 false (→ 못 했으면 Z 가 기본 공격이 됨) */
 const INTERACT_KEY = 'KeyZ';
 function interact(repeat){
+  if (pdeath.on) return true;   // 쓰러져 있는 동안은 상호작용·기본 공격 모두 불가 (playerhp.js)
   if (sheet.classList.contains('open')) { if (!repeat) closeShop(); return true; }
   const r = pickGroundNear(player.x, player.y, PICK_RANGE, true);
   if (r === 'picked') return true;
+  if (!repeat && bellInteract()) return true;       // 비연의 종 울리기 (bell.js)
   if (!repeat && dungeonInteract()) return true;   // 비밀 던전 포털 들어가기 / 나오기 (dungeon.js)
   if (!repeat && mapInteract()) return true;        // 맵 포털(다음/이전 맵) 타기 (maps.js)
   if (!repeat && shopDist() < SHOP_NEAR) { openShop(); return true; }
@@ -88,6 +90,7 @@ function ptDown(e){
   if (e.touches) {
     const wx = p.clientX / zoom + camX, wy = p.clientY / zoom + camY;   // 화면 좌표 → 월드 좌표 (확대 배율 반영)
     pickGroundAt(wx, wy);
+    if (bellTapAt(wx, wy)) { e.preventDefault(); return; }      // 터치: 비연의 종을 탭해서 울리기 (bell.js)
     if (dungeonTapAt(wx, wy)) { e.preventDefault(); return; }   // 터치: 포털을 탭해서 들어가기/나오기
     if (mapTapAt(wx, wy)) { e.preventDefault(); return; }       // 터치: 맵 포털을 탭해서 맵 이동 (maps.js)
     if (Math.abs(wx - SHOP.x) < 80 && wy > SHOP.y - 80 && wy < SHOP.y + 40) {

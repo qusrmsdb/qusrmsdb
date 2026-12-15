@@ -153,11 +153,12 @@ const SKILL = {
   // ★ 발동 방향: 0 = 플레이어가 바라보는 방향 그대로(자유 각도), 4 = 상하좌우로 맞춤, 8 = 8방향으로 맞춤
   facingSnap:  0,
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Rising Slash Lv.2, Lv.3 … 으로 자동 강화됩니다.
-  //   level 필수 / width·length 필수 / coefficient 는 쓰면 그 단계부터 스킬 계수를 바꿈 (생략하면 위 값 유지)
+  //   level 필수 / width·length 필수 / ★ coefficient(스킬 계수, 3.0 = 공격력의 300%) 는 쓰면 그 단계부터 계수가 바뀜 (생략하면 앞 단계 값 유지)
+  //   아래 값은 모두 기본 계수(3.0)와 같게 둔 것 — 숫자를 바꾸면 그 단계부터 피해가 달라지고, 스킬 바 카드·스탯 창·'다음 강화' 표시에도 반영됩니다
   upgrades: [
-    { level: 100,  width: 1, length: 3 },   // Rising Slash Lv.2
-    { level: 1000,  width: 3, length: 5 },   // Rising Slash Lv.3
-    { level: 1500, width: 5, length: 7 },   // Rising Slash Lv.4
+    { level: 100,  width: 1, length: 3, coefficient: 3.0 },   // Rising Slash Lv.2
+    { level: 1000,  width: 3, length: 5, coefficient: 3.0 },   // Rising Slash Lv.3
+    { level: 1500, width: 5, length: 7, coefficient: 3.0 },   // Rising Slash Lv.4
   ],
 };
 
@@ -177,13 +178,13 @@ const STORM_BLADE = {
   spinSpeed:   2.0,    // Lv.1 회전 속도 (초당 라디안) — 바깥 겹 기준. 안쪽 겹은 1.35~2.5배로 반대 방향/더 빠르게 돎 (render-storm.js 의 `rs`). 업그레이드로 단계별 변경 가능
   tickRate:    2,      // Lv.1 1초에 몇 번 나눠서 피해를 줄지 (피해 총량은 그대로). 업그레이드로 단계별 변경 가능
   // ★ 범위 업그레이드: 해당 레벨에 도달하면 Storm Blade Lv.2, Lv.3 … 으로 자동 강화됩니다.
-  //   level, radius 필수 / blades(바깥 겹 검 수)·coefficient(계수)·duration(지속시간)·spinSpeed(회전 속도)·tickRate(초당 피해 횟수)는
-  //   쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지)
+  //   level, radius 필수 / blades(바깥 겹 검 수)·★coefficient(스킬 계수: 초당 피해 = 공격력 × 계수)·duration(지속시간)·spinSpeed(회전 속도)·tickRate(초당 피해 횟수)는
+  //   쓰면 그 단계부터 바뀜 (생략하면 앞 단계 값 유지). 아래 coefficient 는 기본 계수(1.5)와 같게 둔 값 — 바꾸면 그 단계부터 피해가 달라짐
   //   ※ radius 는 px 이며 한 칸 = 90px 입니다. (150 ≈ 1.7칸, 270 = 3칸)
   upgrades: [
-    { level: 200,  radius: 130, blades: 10, spinSpeed: 4.0, tickRate: 4 },   // Storm Blade Lv.2
-    { level: 2000, radius: 200, blades: 12, spinSpeed: 2.0, tickRate: 8 },   // Storm Blade Lv.3
-    { level: 2500, radius: 250, blades: 14, spinSpeed: 0.2, tickRate: 20 },   // Storm Blade Lv.4
+    { level: 200,  radius: 130, blades: 10, coefficient: 1.5, spinSpeed: 4.0, tickRate: 4 },   // Storm Blade Lv.2
+    { level: 2000, radius: 200, blades: 12, coefficient: 1.5, spinSpeed: 2.0, tickRate: 8 },   // Storm Blade Lv.3
+    { level: 2500, radius: 250, blades: 14, coefficient: 1.5, spinSpeed: 0.2, tickRate: 20 },   // Storm Blade Lv.4
   ],
 };
 
@@ -282,7 +283,7 @@ KING_DROP.items.forEach((d, i) => {
    timeLimit     : 던전 제한 시간(초). 시간이 다 되면 밖으로 쫓겨남. 0 이면 제한 없음 */
 const SECRET_DUNGEON = {
   enabled:       true,
-  killsNeeded:   [30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240],   // ★ 1구역 ~ 15구역
+  killsNeeded:   [0, 0, 0, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240],   // ★ 1구역 ~ 15구역 (0 = 그 구역은 비밀 던전 포털이 안 열림 — 지금 1~3구역은 비활성화. 되살리려면 예전 값: 30, 40, 5)
   countKing:     true,
   portalSeconds: 0,
   mobCount:      10,
@@ -295,13 +296,113 @@ const SECRET_DUNGEON = {
 /* ───── ⑧-4b 플레이어 HP ─────
    cells : ★ HP 칸 수 (기본 4칸). 하단 정보창 + 캐릭터 머리 위에 칸으로 나뉜 바로 표시됩니다.
    (지금은 '그리기'만 있고, 피해를 받는 규칙은 아직 없음 — playerhp.js 의 hurtPlayer(칸수) / healPlayer(칸수) 로 바꿀 수 있음) */
-const PLAYER_HP = { cells: 4 };
+const PLAYER_HP = { cells: 40 };
 
 /* ───── ⑧-4c 비밀 던전 보스 (특수 던전) ─────
    zone : 이 구역(0부터. 2 = 3구역 달빛 설원)의 비밀 던전은 일반 몬스터·구역왕 없이 보스 1마리만 나옵니다.
    name : 보스 이름       timeLimit : 던전 제한 시간(초, 0 = 없음)
    (지금은 모습만 그려져 있고 공격·피격 규칙은 아직 없음 — render-boss.js 가 그림) */
-const SECRET_BOSS = { zone: 2, name: '비연', timeLimit: 0 };
+const SECRET_BOSS = { zone: 2, name: '비연', timeLimit: 0,
+  inField: true,   // ★ true: 3구역 비밀 던전 포털에서 Z 를 누르면 던전 방으로 가지 않고, 지금 있는 맵(초원의 숲)에서 비연이 출현 (연출·규칙은 BIYEON_FIELD · field.js). false: 예전처럼 던전 방으로 이동
+};
+
+/* ───── ⑧-4c2 비연 현장 출현 연출 (SECRET_BOSS.inField = true 일 때) ─────
+   시간은 '포털에서 Z 를 누른 순간'부터 센 초. 흐름: 하늘이 어두워짐(darkIn) → 번개 ① (경고) → 번개 ② 초원의 숲 몬스터 전체 제거(wipeAt) → 번개 ③ 비연 등장(appearAt) → 전투 시작(fightAt)
+   dark          : 어둠 농도 (0~1, 클수록 캄캄함. 전투 내내 유지되고 끝나면 lightFade 초에 걸쳐 밝아짐)
+   darkIn        : 어두워지는 데 걸리는 시간
+   strike1       : 첫 번째(경고) 번개 시각     wipeAt : 몬스터 전체가 사라지는 번개 시각     appearAt : 비연이 나타나는 번개 시각     fightAt : 비연이 공격을 시작하고 때릴 수 있게 되는 시각
+   endDelay      : 비연을 쓰러뜨린 뒤 하늘이 개기 시작할 때까지의 여유(초)      lightFade : 밝아지는 데 걸리는 시간
+   respawnSpread : 비연전이 끝난 뒤 사라졌던 몬스터가 다시 나타날 때 퍼지는 시간(초, 한꺼번에 튀어나오지 않게)
+   ambient       : 전투 중 가끔 치는 약한 번개 {on, min, max(간격 초), flash(밝기 0~1)} — 켜 두면 분위기용, 피해·판정 없음
+   ── 전투 구역 · 스킬 크기 (field.js · boss.js) ──
+   fullMap       : ★ true  = 비연 전투 구역이 '초원의 숲 맵 전체'(맵 가장자리에서 mapMargin 안쪽)가 됨 — 대신 비연 스킬이 skillScale 배로 커짐
+                   false = 예전처럼 던전 방(DG_ROOM)과 같은 크기의 작은 사각형을 포털 자리에 놓고 그 안에서만 싸움 (이때는 skillScale 도 1 로 두는 걸 권장)
+   mapMargin     : fullMap 일 때 맵 가장자리에서 전투 구역까지의 여백(px)
+   skillScale    : ★ 현장 보스전 동안 비연 스킬의 '크기 배율'. 1 = 던전 방 기준 원래 크기, 2 = 두 배.
+                   곱해지는 것 = 길이·반경·폭·사거리(베기 범위/진공 칼날/급강하 폭·거리/투창 크기·사거리/상승 기류 두께/폭풍의 눈 반경·돌·나무 크기)와
+                   그것을 따라가는 속도(칼날·수리검·돌·나무·비연 이동속도). 그대로인 것 = 시간(예고·후딜·쿨타임) · 피해(HP 칸) · 폭풍의 눈 끌어당기는 힘(플레이어가 맞서 버틸 수 있게) · 비연 몸 크기·맞는 크기.
+                   → 예고 시간은 그대로인데 범위만 커지므로 난이도가 확 오름. 너무 어려우면 1.5 처럼 낮추거나 BIYEON_AI 의 windup/warn 을 늘릴 것
+   debrisDist    : fullMap 일 때 폭풍의 눈 투사체(돌·나무)가 '플레이어 주위 이 거리(px) 범위의 무작위 지점'에서 날아옴 [최소, 최대]
+                   (맵이 너무 커서 맵 테두리에서 쏘면 닿기 전에 사라지거나 한참 걸리기 때문. 화면 가장자리 바깥쯤에서 날아오게 잡음)
+   spawnDist     : fullMap 일 때 비연이 등장하는 자리 = 플레이어에서 맵 가운데 쪽으로 이만큼(px) 떨어진 곳 */
+const BIYEON_FIELD = {
+  dark: .62, darkIn: 1.4, strike1: 1.0, wipeAt: 2.0, appearAt: 3.0, fightAt: 3.8,
+  endDelay: 1.6, lightFade: 2.2, respawnSpread: 3,
+  ambient: { on: true, min: 7, max: 14, flash: .22 },
+  fullMap: true, mapMargin: 40, skillScale: 1.5, debrisDist: [640, 1000], spawnDist: 560,
+  fullscreen: true,   // ★ true: 비연 보스전이 시작될 때 브라우저를 전체화면으로 (브라우저 규칙상 Z 를 누른 직후에만 가능 — 안 되면 조용히 넘어감. ESC 로 언제든 해제). 보스전이 끝나도 전체화면은 유지
+};
+
+/* ───── ⑧-4c3 비연의 종 (초원의 숲 몬스터 처치 → 낮은 확률로 종 소환 → 종을 울리면 비연 출현) ─────
+   종은 3구역 비밀 던전 포털(SECRET_BOSS.zone)과 같은 역할입니다 — Z 로 울리면 그 포털을 탔을 때와 똑같이 비연이 나타납니다(field.js).
+   · 종이 나오는 맵 = 비연이 출현하는 맵(SECRET_BOSS.zone 이 속한 맵 = 초원의 숲). 그 맵 일반 몬스터·구역왕을 잡을 때마다 굴림.
+   · 종은 한 번에 하나만 있고, 울릴 때까지(seconds 가 0 이면) 사라지지 않음. 저장하지 않음(새로고침하면 사라짐).
+   · 종이 나올 자리 = 그 맵 구역 3개 중 하나 안 무작위(구역 가장자리 edge px 제외). */
+const BIYEON_BELL = {
+  enabled:   true,
+  dropRate:  .02,    // ★ 일반 몬스터 한 마리를 잡을 때 종이 나올 확률 (0.02 = 2%)
+  kingRate:  .10,    // ★ 구역왕을 잡을 때 확률
+  seconds:   0,      // 종이 떠 있는 시간(초). 0 = 울릴 때까지 무제한
+  edge:      90,     // 구역 가장자리에서 이만큼 안쪽에만 나옴
+  ringTime:  1.6,    // Z 로 울린 뒤 비연 출현 연출이 시작되기까지(초) — 종이 흔들리고 종소리가 울리는 시간
+  near:      80,     // 이 거리 안에서 Z 를 누르면 울림 (맵 포털과 같은 PORTAL_NEAR 보다 약간 넓게)
+  rgba:      'rgba(150,170,255,',   // 종 주변 빛 색 (비연의 푸른 기운)
+};
+
+/* ───── ⑧-4d 비연 공격 패턴 (boss.js 가 실행, render-bossfx.js 가 예고·이펙트를 그림) ─────
+   거리·크기는 px (한 칸 = 90px), 시간은 초. 패턴: 베기(근접) · 진공 칼날(원거리) · 제비 반환(급강하) · 투창(부채꼴 수리검) · 상승 기류(체력 50% 미만에서 1회, 회오리 테두리) · 폭풍의 눈(체력과 무관하게 쿨타임마다, 필살기). (선회 킥은 나중에 추가 예정)
+   footY   : 베기 부채꼴이 시작되는 기준점이 그림 중심(몸통)보다 몇 px 아래인지 (발톱 높이쯤. 피해 판정·예고 범위의 중심)
+   think   : 한 패턴이 끝난 뒤 다음 패턴까지 쉬는 시간(짧을수록 정신없이 공격)      approach : 플레이어 쪽으로 다가가는 속도(px/s, 0 이면 제자리)
+   keepAway/retreatSpeed : 플레이어가 keepAway(px) 안으로 붙고 베기 쿨타임 중이면 retreatSpeed(px/s)로 물러나 접근을 막음
+   invuln  : 피해를 받은 뒤 잠깐 무적인 시간(연속 피격 방지)
+   hp      : ★ 비연 체력 (플레이어 공격·스킬로 깎임. 0 이 되면 쓰러지고 던전 클리어)
+   hitRadius : 비연을 때릴 수 있는 몸 크기(px). 클수록 멀리서도 맞고 스킬 범위에도 잘 걸림
+   reward  : 처치 보상 {gold, exp}
+   deathDelay : 플레이어가 쓰러진 뒤 던전 밖으로 쫓겨나기까지의 시간(초)
+   slash 베기 — 비연의 발톱 수리검으로 전방 부채꼴을 두 번 연속 빠르게 할퀴는 근접 패턴
+     range  : 이 거리 안에 플레이어가 있으면 사용   radius : 부채꼴 반경   arc : 부채꼴 전체 각도(도)
+     windup : 예고(붉은 부채꼴) 시간   gap : 첫 번째와 두 번째 할퀴기 사이   recover : 후딜   lunge : 앞으로 내딛는 거리
+     damage : 한 번 맞을 때 깎이는 HP 칸 (두 번 다 맞으면 2배)   cooldown : 베기를 쓴 뒤 다시 쓸 수 있을 때까지(초, 비연 머리 위 쿨타임 바)
+   wind 진공 칼날(윈드 커터) — 공중에 떠올라 날개를 크게 휘둘러 초승달 모양의 거대한 바람 칼날을 플레이어 쪽으로 날림 (바닥에 붉은 직선 띠로 예고)
+     minRange/maxRange : 플레이어가 이 거리 안일 때만 사용(너무 붙으면 베기가 우선)   windup : 예고(날개를 들어올리는) 시간   recover : 후딜
+     speed : 칼날 날아가는 속도(px/s)   radius : 초승달 호의 반지름(클수록 거대·완만)   arc : 호의 각도(도)   thickness : 가운데 두께(판정 두께)
+     maxDist : 최대 비행 거리   damage : 맞을 때 깎이는 HP 칸(한 칼날에 한 번만)   cooldown : 재사용 대기(초)   hoverZ : 시전 중 떠오르는 높이   recoil : 발사 순간 뒤로 밀리는 거리
+   swoop 제비 반환(급강하 돌진) — 공중으로 올라 플레이어를 조준한 뒤, 번개처럼 대각선으로 급강하해 스쳐 지나가며 벰 (바닥에 붉은 대각선 띠로 예고. 조준은 lockAt 지점에서 고정)
+     startDist : 플레이어에서 이만큼 떨어진 대각선 위(공중)에서 시작   angle : 대각선 기울기(도, 수평 기준)   overshoot : 플레이어를 지나 더 달리는 거리
+     rise : 떠오르며 자리 잡는 시간   aim : 공중에서 조준하는 시간(예고 띠 표시)   lockAt : aim 중 이 비율 지점에서 조준 고정(0~1)   dive : 급강하 시간(짧을수록 빠름)   recover : 후딜
+     width : 돌진 판정 폭(px)   airZ : 공중 높이   flySpeed : 시작 자리로 날아가는 속도(px/s)   damage : 맞을 때 깎이는 HP 칸   cooldown : 재사용 대기(초)
+   throw 투창(수리검 부채꼴) — 비연이 수리검을 부채꼴로 흩뿌려 던짐. 수리검 사이 '빈틈'으로 비켜 가면 피함 (바닥에 수리검 길마다 붉은 선으로 예고, 선과 선 사이가 안전 구간)
+     minRange/maxRange : 플레이어가 이 거리 안일 때만 사용   count : 한 번에 던지는 수리검 수(홀수 권장 — 가운데 수리검이 플레이어를 향함)
+     step : 수리검 사이 각도(도). 클수록 빈틈이 넓음 (빈틈 폭 ≈ 거리 × step(라디안) − 수리검 크기)   waves : 연속으로 던지는 횟수(2 이상이면 다음 번은 반 칸 어긋나게 던져 방금의 빈틈을 막음)
+     waveGap : 연속 던지기 사이 간격(초)   windup : 예고 시간   recover : 후딜   speed : 수리검 속도(px/s)   radius : 수리검 판정 반지름(px)   maxDist : 최대 비행 거리
+     damage : 맞을 때 깎이는 HP 칸(수리검 하나에 한 번). 날아가는 것은 비연의 발톱에 달린 곡도(곡도 수리검) — 빙글 돌며 날아감   cooldown : 재사용 대기(초)
+   updraft 상승 기류 생성 — ★ 비연 체력이 triggerHp(비율) 미만으로 떨어지면 딱 한 번 발동(다른 패턴보다 우선). 맵(던전 방) 테두리에 회오리바람이 솟아
+     테두리에서 inset px 안쪽까지가 '회오리 구역'이 되고, 플레이어가 닿으면 즉사. 한 번 생기면 사라지지 않고 계속 남아 이동 반경이 영구히 좁아짐
+     triggerHp : 발동 체력 비율(0.5 = 50% 미만)   warn : 예고 시간(초, 이 동안은 안전 — 붉은 띠로 앞으로 회오리가 될 자리를 보여 줌)
+     grow : 회오리가 테두리에서 최종 위치(inset)까지 안쪽으로 밀려오는 시간(초, 밀려오는 중에도 닿으면 즉사)   inset : 최종적으로 회오리가 차지하는 테두리 두께(px, 클수록 안전 구역이 좁아짐)
+     (비연 날아다니는 범위는 방 테두리에서 150px 안쪽이라 inset 을 150 이하로 두면 비연이 회오리 안으로 들어가지 않음)
+   eye 폭풍의 눈(Eye of the Storm) — ★ 비연의 마지막 기술이자 필살기. ★ 체력과 상관없이 쿨타임(cooldown)마다 발동(다른 패턴보다 우선). 전투 시작 후 startCd 초가 지나면 첫 발동, 끝난 뒤 cooldown 초 지나면 다시 발동. 비연 체력바 바로 밑 쿨타임 바가 이 패턴만 표시.
+     비연이 던전 방 한가운데 상공으로 날아올라 거대한 회오리를 일으키고, 플레이어를 중앙으로 끌어당김. ★ 중앙 '눈'(eyeRadius)에 닿으면 즉사(그로기 때는 눈이 사라져 안전) — 끌려가지 않게 이동속도로 맞서 버티며 투사체를 피해야 함.
+     플레이어는 방 테두리에서 날아오는 투사체(돌 · 나무)를 피해야 함(바닥에 붉은 길로 warn 초 예고). 끝나면 비연이 땅에 떨어져 stun 초 동안 그로기(탈진) — 이때 받는 피해 stunDmgMul 배.
+     cooldown : 재사용 대기(초, 필살기가 끝난 시점부터 셈)   startCd : 전투 시작 후 첫 발동까지(초)   rise : 중앙으로 떠올라 회오리를 일으키는 시간(초, 이 동안은 끌림 없음)   flySpeed : 중앙으로 날아가는 속도(px/s)   airZ : 공중 높이
+     pullTime : 끌어당기는 시간(초)   pullSpeed : 끌어당기는 속도(px/s — 플레이어 이동속도(172~300)보다 약하면 버티며 움직일 수 있음)   pullRamp : 끌림이 최대가 되기까지 걸리는 시간(초)   eyeRadius : ★ 즉사하는 중앙 눈 반지름(px, 플레이어 몸이 이 원에 닿으면 사망)   killFrom : 회오리 세기(0~1)가 이 값 이상 자란 뒤부터 즉사 판정(상승 중 너무 일찍 죽지 않게)
+     interval : [처음, 끝] 투사체 발사 간격(초, 시간이 갈수록 빨라짐)   multiAt : 이 진행률(0~1) 이후엔 한 번에 2개씩 발사   warn : 투사체 예고 시간(초)   lockAt : 예고 중 이 비율 지점에서 조준 고정(0~1)   spread : 조준 오차(±도)
+     treeChance : 나무가 나올 확률(나머지는 돌)   rock/tree : { r 판정 반지름(px), speed 속도(px/s), damage 맞을 때 깎이는 HP 칸, spin 회전 속도 }
+     stun : 그로기 지속 시간(초, 땅에 떨어지는 시간 포함)   stunDmgMul : 그로기 중 비연이 받는 피해 배율   afterRest : 그로기가 끝난 뒤 다음 패턴까지 쉬는 시간(초) */
+/* ※ 현장 보스전(BIYEON_FIELD.fullMap)에서는 위 길이·속도 값들이 BIYEON_FIELD.skillScale 배로 커져서 적용됩니다 (boss.js biyeonApplyScale — 곱해지는 항목 목록은 거기). 이 아래 숫자는 '던전 방 기준 원래 크기'입니다. */
+const BIYEON_AI = {
+  footY: 60, think: 0.3, approach: 60, invuln: 0.15, keepAway: 320, retreatSpeed: 320,   // ★ 공세: think 를 짧게(패턴 사이 거의 쉬지 않음) · 플레이어가 keepAway 안으로 붙으면(베기 쿨타임 중) retreatSpeed 로 물러나 거리를 벌림
+  hp: 30000, hitRadius: 90, reward: { gold: ZONE_GOLD[2] * 60, exp: ZONE_EXP[2] * 60 }, deathDelay: 1.2,
+  slash: { range: 250, radius: 250, arc: 120, windup: 0.55, gap: 0.2, recover: 0.3, lunge: 60, damage: 1, cooldown: 2.2 },
+  wind:  { minRange: 120, maxRange: 900, windup: 0.85, recover: 0.4, speed: 520, radius: 130, arc: 130, thickness: 60, maxDist: 1100, damage: 3, cooldown: 3.5, hoverZ: 120, recoil: 26 },
+  swoop: { startDist: 340, angle: 38, overshoot: 260, rise: 0.5, aim: 0.85, lockAt: 0.7, dive: 0.28, recover: 0.5, width: 90, airZ: 300, flySpeed: 900, damage: 4, cooldown: 5 },
+  throw: { minRange: 110, maxRange: 950, count: 7, step: 15, waves: 2, waveGap: 0.55, windup: 0.75, recover: 0.35, speed: 460, radius: 22, maxDist: 1000, damage: 2, cooldown: 3 },
+  updraft: { triggerHp: 0.5, warn: 1.8, grow: 2.6, inset: 130 },
+  eye: { cooldown: 45, startCd: 15, rise: 1.6, flySpeed: 700, airZ: 300, pullTime: 14, pullSpeed: 150, pullRamp: 1.2, eyeRadius: 70, killFrom: 0.55,
+         interval: [1.0, 0.5], multiAt: 0.5, warn: 0.85, lockAt: 0.55, spread: 7, treeChance: 0.3,
+         rock: { r: 24, speed: 430, damage: 1, spin: 7 }, tree: { r: 34, speed: 340, damage: 2, spin: 3.5 },
+         stun: 5.5, stunDmgMul: 1.5, afterRest: 0.8 },
+};
 
 /* ───── ⑧-5 맵 (월드 지도) ─────
    15개 구역을 맵 5개로 나눕니다. 한 맵 = 연속된 구역 MAP_ZONES(3)개 — 1번 맵 = 1~3구역, 2번 맵 = 4~6구역 …
@@ -340,7 +441,7 @@ const SANDBAG = {
    atk           : ★ 공격력
    atkSpeed      : ★ 공격속도 (초당 공격 횟수. 화면 프레임당 한 번이 한계라 60 이상은 의미 없음)
    moveSpeed     : ★ 이동속도 (초당 픽셀) */
-const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 100000, atkSpeed: 10, moveSpeed: 400 };
+const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 10, moveSpeed: 400 };
 
 /* ───── ⑨-3 저사양 모드 (모바일 렉 줄이기) ─────
    하단 UI '저사양' 버튼으로 켜고 끕니다 (상태는 저장됨). 켜면: 화면 해상도를 낮추고(pixelRatio), 초당 프레임을 제한하고(fps),
@@ -349,13 +450,13 @@ const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 100000, atkSpeed:
    pixelRatio : 켰을 때 화면 해상도 배율 (1 = CSS 픽셀 그대로. 낮출수록 빠르지만 흐려짐. 0.75 정도까지 가능)
    fps        : 켰을 때 초당 프레임 상한 (0 이면 제한 없음. 30 권장, 그래도 느리면 24)
    (끄면 PC 는 예전과 완전히 같음) */
-const LOW_SPEC = { defaultOn: 'auto', pixelRatio: 1, fps: 30 };
+const LOW_SPEC = { defaultOn: 'auto', pixelRatio: 1, fps: 60 };
 
 /* ───── ⑩ 소리 기본 음량 ───── (0 ~ 1 / 게임 안 '소리' 버튼에서 바꾸면 그 값이 저장됩니다) */
 const SOUND = { sfxDefault: 1, bgmDefault: 1 };
 
 /* ───── ⑩-2 스킬 이펙트 ─────
-   스킬 타격음은 고정입니다: Rising Slash = sounds/rising_slash/소리1.wav, Storm Blade = sounds/storm_blade/소리1.wav
+   스킬 타격음은 고정입니다: Rising Slash = sounds/skills/rising_slash.wav, Storm Blade = sounds/skills/storm_blade.wav
    (소리를 바꾸고 싶으면 그 wav 파일을 같은 이름으로 교체하세요 — 선택 메뉴는 없습니다)
    SKILL_FX  : 스킬 이펙트(화면 연출) 켜기/끄기. 게임 안 '이펙트' 버튼으로 바꾸면 그 값이 저장됩니다.
                defaultOn         — 처음 시작할 때 켜져 있을지
@@ -383,9 +484,39 @@ const INV_SIZE = EQUIP_SIZE + BAG_SIZE;   // 전체 칸 수. inv[0 ~ EQUIP_SIZE-
    cooldown : 귀환이 '끝난 뒤' 재사용 대기(초, 0 이면 없음) — 취소했을 땐 대기 없음
    offsetY  : 상점 앞 도착 위치(상점 중심에서 아래로 px) */
 const RETURN_HOME = { key: 'KeyB', castTime: 2, cooldown: 3, offsetY: 64 };
+/* ───── ⑩-2 플레이어 사망 · 부활 (playerhp.js startPlayerDeath · updatePlayerDeath · respawnPlayer / render-player.js 가 그림) ─────
+   HP 가 0 이 되면: 쓰러지는 모션(fall) → 쓰러져 있음(hold) → 화면이 어두워짐(fadeOut, 끝나는 순간 비연전 종료 + 부활 자리로 이동)
+                    → 잠깐 암전(black) → 밝아지며 일어나는 부활 연출(revive, 앞 fadeIn 초 동안 화면이 밝아짐).  단위 = 초
+   respawnMap : 부활하는 맵(0 = ① 초원의 숲) — 그 맵 드워프 상점 앞(귀환 도착 자리와 같음: RETURN_HOME.offsetY)에서 HP 가득으로 부활 */
+const PLAYER_DEATH = { fall: 1.0, hold: .7, fadeOut: .6, black: .35, revive: 1.4, fadeIn: .7, respawnMap: 0 };
 const BAG_KEY = 'KeyI';   // 가방 열기/닫기 단축키 (예전 B 는 귀환 단축키가 되어 I 로 옮김)
 const STACK_MAX = 100;   // 한 칸에 겹칠 수 있는 최대 개수
+/* ───── 기타 아이템 (장비가 아닌 것) ─────
+   name  : 아이템 이름   label : 금화 모양 아이콘에 들어갈 짧은 글자(재료 아이템은 art 가 있으면 그림이 우선)   sell : 상점 판매가(1개)
+   재료 아이템 전용:  mat:true(재료 표시)   art:'slime'|'hide'|'claw'|'shuriken'(그림 종류 — inventory.js matIconSVG · render-ground.js)
+                     color:바닥에서 반짝이는 빛 색   desc:아이템 메뉴에 나오는 설명 */
 const MISC_ITEMS = {
   gold1: { name:'+1 골드', label:'+1', sell:1 },   // 1구역 몬스터가 떨어뜨리는 아이템
+  mat_slime:    { name:'끈적한 점액',   label:'점액', sell:8,   mat:true, art:'slime',    color:'#5fe0b0', desc:'슬라임에게서 얻는 재료 아이템' },
+  mat_boar:     { name:'멧돼지 가죽',   label:'가죽', sell:30,  mat:true, art:'hide',     color:'#c98f5a', desc:'멧돼지에게서 얻는 재료 아이템' },
+  mat_wolf:     { name:'늑대 발톱',     label:'발톱', sell:90,  mat:true, art:'claw',     color:'#cfe6ff', desc:'늑대에게서 얻는 재료 아이템' },
+  mat_shuriken: { name:'부러진 수리검', label:'수리',  sell:5000, mat:true, art:'shuriken', color:'#9fb4c8', desc:'비연의 발톱에 달려 있던 수리검이 부러진 것. 재료 아이템 (장비 아님)' },
+};
+
+/* ───── 재료 아이템 드랍 ─────
+   몬스터를 처치하면 낮은 확률로 재료 아이템이 바닥에 떨어집니다 (Z 로 줍기, 상점에서 판매 가능).
+   enabled : false 면 전부 안 떨어짐
+   mobs    : 몬스터 종류(world.js TYPES 의 key) → { id: 떨어지는 아이템(MISC_ITEMS), rate: 드랍률(0.05 = 5%) }.  비밀 던전 안 몬스터도 같은 확률
+   kingMul : 구역왕은 드랍률이 몇 배인지 (1 = 일반 몬스터와 같음)
+   boss    : 보스 비연을 처치했을 때 { id, rate } (0.3 = 30%) */
+const MATERIAL_DROP = {
+  enabled: true,
+  mobs: {
+    slime: { id: 'mat_slime', rate: 0.05 },   // 슬라임 → 끈적한 점액
+    boar:  { id: 'mat_boar',  rate: 0.05 },   // 멧돼지 → 멧돼지 가죽
+    wolf:  { id: 'mat_wolf',  rate: 0.05 },   // 늑대   → 늑대 발톱
+  },
+  kingMul: 1,
+  boss: { id: 'mat_shuriken', rate: 0.30 },   // 비연 → 부러진 수리검 30%
 };
 /* ═══════════════════ 설정 끝 ═══════════════════ */

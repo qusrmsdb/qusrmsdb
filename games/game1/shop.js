@@ -22,13 +22,13 @@ const empty = (text) => '<div class="empty">' + text + '</div>';
 const VIEWS = {
   buy: () => Object.keys(WEAPONS).filter(id => !WEAPONS[id].rare).map(id => {
     const w = WEAPONS[id], owned = countOf(id), lock = state.lvl < w.reqLevel;
-    return row(iconHTML(id), w.name + (owned ? ' <small>(보유 ' + owned + ')</small>' : ''),
+    return row(iconHTML(id), w.name + catTag(id) + (owned ? ' <small>(보유 ' + owned + ')</small>' : ''),
       weaponDesc(id, 0) + (w.reqLevel > 1 ? ' · 필요 Lv ' + w.reqLevel : '') +
         (lock ? '<br><b style="color:#ff7a6a">Lv ' + w.reqLevel + ' 이상부터 구매 가능 (현재 Lv ' + state.lvl + ')</b>' : ''),
       btn('buy', id, lock ? '🔒 Lv ' + w.reqLevel : fmt(w.price) + ' G', lock || state.gold < w.price, 'primary'));
   }).join(''),
 
-  sell: () => inv.map((s, i) => s && row(iconHTML(s.id), itemName(s.id, s.plus) + (s.n > 1 ? ' × ' + s.n : ''),
+  sell: () => inv.map((s, i) => s && row(iconHTML(s.id), itemName(s.id, s.plus) + catTag(s.id) + (s.n > 1 ? ' × ' + s.n : ''),
       '개당 ' + fmt(sellPrice(s.id, s.plus)) + ' G',
       btn('sell1', i, '1개 판매') + (s.n > 1 ? btn('sellAll', i, '전부', false, 'primary') : '')))
     .filter(Boolean).join('') || empty('팔 물건이 없어요.'),
@@ -53,7 +53,7 @@ const VIEWS = {
     inv.forEach((s, i) => { if (s && isWeapon(s.id)) targets.push([i, s]); });
     return targets.map(([i, s]) => {
       const max = s.plus >= ENHANCE.maxLevel, cost = enhCost(s.id, s.plus);
-      const name = itemName(s.id, s.plus) + (equip && equip.idx === i ? ' <small>(장착 중)</small>' : '') + (s.n > 1 ? ' <small>× ' + s.n + '</small>' : '');
+      const name = itemName(s.id, s.plus) + catTag(s.id) + (equip && equip.idx === i ? ' <small>(장착 중)</small>' : '') + (s.n > 1 ? ' <small>× ' + s.n + '</small>' : '');
       const desc = max ? '최대 강화 · 공격력 +' + fmt(weaponAtk(s.id, s.plus)) :
         '공격력 ' + fmt(weaponAtk(s.id, s.plus)) + ' → ' + fmt(weaponAtk(s.id, s.plus + 1)) +
         '<br>성공 ' + Math.round(enhChance(s.plus) * 100) + '% · ' + fmt(cost) + ' G';
@@ -139,6 +139,7 @@ tabBtns.forEach(b => b.addEventListener('click', () => {
 }));
 
 function openShop(){
+  if (pdeath.on) return;   // 쓰러져 있는 동안은 상점 열기 불가
   unlock(); closeMenu();
   sheet.classList.add('open'); shopOpenBtn.classList.remove('show');
   note(''); renderShop();
@@ -176,6 +177,7 @@ function cancelRecall(msg){
 }
 function returnHome(){
   unlock();
+  if (pdeath.on) return;   // 쓰러져 있는 동안은 귀환 불가
   if (recall.on) { cancelRecall('귀환 취소'); return; }   // 시전 중에 다시 누르면 취소
   const now = performance.now();
   if (now < homeReadyAt) { toast('귀환 재사용 대기 ' + Math.ceil((homeReadyAt - now) / 1000) + '초'); return; }
@@ -190,6 +192,7 @@ function finishRecall(){
   recall.on = false;
   recallFx.push({ x: player.x, y: player.y, kind: 'depart', age: 0 });
   if (dungeon.on) leaveDungeon();                       // 던전 몬스터 정리 + 던전 상태 해제 (위치는 아래에서 덮어씀)
+  if (dungeon.field) fieldAbort('비연에게서 벗어났어요');   // 비연 현장 보스전 중 귀환하면 보스전 종료 (field.js)
   if (auto) setAuto(false);
   zAtk = false; input.active = false; input.dx = input.dy = 0;
   player.x = SHOP.x; player.y = SHOP.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;

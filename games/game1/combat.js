@@ -73,6 +73,7 @@ function sandbagDps(now){
 
 function damageMonster(m, dmg){
   if (m.sandbag) { sandbagHit(m, dmg); return; }
+  if (m.vuln > 1) dmg = Math.round(dmg * m.vuln);   // 비연 그로기(폭풍의 눈 직후) 동안 받는 피해 증가 (boss.js updateEye 가 m.vuln 을 켜고 끔)
   m.hp -= dmg;
   floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: '-' + fmt(dmg), life: .8, gold:false });
   if (m.hp > 0) return;
@@ -94,10 +95,13 @@ function damageMonster(m, dmg){
     }
   }
 
+  rollMaterialDrop(m);   // 재료 아이템 낮은 확률 드랍: 슬라임·멧돼지·늑대 재료 / 비연 부러진 수리검 (config.js MATERIAL_DROP · inventory.js)
+
   dungeonKill(m);   // 비밀 던전: 포털 처치 수 세기 / 던전 클리어 확인 (dungeon.js)
+  bellKill(m);      // 초원의 숲 몬스터 처치 → 낮은 확률로 비연의 종 소환 (bell.js)
 
   // 구역 처치 보너스 (공격력 영구 상승)
-  if (KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {
+  if (!m.boss && KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {   // 보스(비연)는 구역 처치 보너스에 안 셈
     (m.king ? state.kingKills : state.kills)[m.zone]++;
   }
 

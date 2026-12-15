@@ -175,6 +175,9 @@
 <script src="statpanel.js"></script>
 <script src="dungeon.js"></script>   <!-- 비밀 던전 포털 (world.js · combat.js · hud.js 뒤, main.js 앞) -->
 <script src="maps.js"></script>   <!-- 맵 포털(맵 사이 이동) (world.js · dungeon.js 뒤, main.js 앞) -->
+<script src="boss.js"></script>   <!-- 비연 공격 패턴 (config.js BIYEON_AI · playerhp.js · dungeon.js 뒤, main.js 앞) -->
+<script src="field.js"></script>   <!-- 비연 현장 보스전: 3구역 포털 → 초원의 숲에서 출현 (config.js BIYEON_FIELD · dungeon.js · boss.js 뒤, main.js 앞) -->
+<script src="bell.js"></script>   <!-- 비연의 종: 초원의 숲 몬스터 처치 → 종 소환 → 울리면 비연 출현 (config.js BIYEON_BELL · dungeon.js · field.js 뒤, main.js 앞) -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · statpanel.js(statPanel) · shop.js(sheet) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 
@@ -191,6 +194,9 @@
 <script src="render-storm.js"></script>
 <script src="render-dungeon.js"></script>
 <script src="render-boss.js"></script>   <!-- 비밀 던전 보스 비연 그리기 -->
+<script src="render-bossfx.js"></script>   <!-- 비연 공격 예고·이펙트 (boss.js 의 biyeonShots · biyeonFx 를 읽음) -->
+<script src="render-field.js"></script>   <!-- 현장 보스전 어둠·번개 연출 (field.js 의 dungeon.field 를 읽음) -->
+<script src="render-bell.js"></script>   <!-- 비연의 종 그리기 (bell.js 의 bell 을 읽음) -->
 <script src="render-fx.js"></script>
 <script src="render-recall.js"></script>   <!-- 귀환 시전 연출 (shop.js 의 recall · recallFx 를 읽음) -->
 <script src="render-ui.js"></script>

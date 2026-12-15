@@ -71,11 +71,11 @@ body{
 .uname b{font-weight:400;font-size:16px;letter-spacing:.1em;white-space:nowrap}
 .uname span{font-size:11.5px;color:rgba(217,207,196,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bar{ /* 경험치 게이지 */
-  height:14px;border:1px solid rgba(168,48,40,.6);border-radius:2px;background:rgba(12,6,10,.9);
+  height:14px;border:1px solid rgba(214,170,40,.65);border-radius:2px;background:rgba(12,10,4,.9);
   overflow:hidden;position:relative;flex:0 0 auto;
 }
-.bar>i{display:block;height:100%;width:0%;background:linear-gradient(to right,#6e0f16,#d6342a);transition:width .18s ease-out}
-.bar>span{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;letter-spacing:.04em;color:rgba(240,228,210,.92);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000}
+.bar>i{display:block;height:100%;width:0%;background:linear-gradient(to right,#b8860b,#ffd93a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:width .18s ease-out}   /* 경험치: 노란색 */
+.bar>span{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;letter-spacing:.04em;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000}
 .hpbar{ /* 플레이어 HP: 칸 단위 (기본 4칸 — config.js PLAYER_HP) */
   display:flex;gap:3px;height:14px;flex:0 0 auto
 }
@@ -224,6 +224,7 @@ body:not(.sk-on) #cmdIdle{display:flex}
    ========================================================================== */
 :root{--ink:#07060a;--parch:#d9cfc4;--gold:#d6a24a;--panel:rgba(14,9,14,.95);--line:rgba(168,48,40,.5)}
 #autoBtn.on{background:linear-gradient(180deg,#7a1a16,#3a0b0b);border-color:#d6342a;color:#ffd9c9;box-shadow:0 0 16px rgba(214,52,42,.45),inset 0 1px 0 rgba(255,150,120,.35)}
+#autoBtn.locked{background:linear-gradient(180deg,#2a2530,#15111a);border-color:#6a5a78;color:#a99bb8;opacity:.9;box-shadow:inset 0 0 0 1px rgba(160,140,190,.25);cursor:not-allowed}   /* 비연방 안: 자동사냥 잠금 */
 #sheet{border-top:2px solid #7a1a16;box-shadow:0 -14px 40px rgba(0,0,0,.8),0 -2px 24px rgba(214,52,42,.25)}
 .toast{color:#ff8a6a;text-shadow:0 0 22px rgba(255,60,40,.8),0 2px 0 #000}
 #msg.ok{color:#ffb35a}#msg.fail{color:#9a8fa8} /* 강화/합성 성공 및 실패 메시지 색상 */
@@ -469,7 +470,7 @@ body.sk-lock #skillBar::after{content:'🔒 자동사냥 중';position:absolute;
    ========================================================================== */
 #lobby{display:none}
 html.lobby #bottomUI,html.lobby #zoomCtl,html.lobby #game,html.lobby #sheet,html.lobby #shopOpenBtn,
-html.lobby #soundPanel,html.lobby #bagPanel,html.lobby #statPanel,html.lobby #toast,html.lobby #itemMenu,html.lobby #skTip,html.lobby #dragGhost{display:none !important}
+html.lobby #soundPanel,html.lobby #bagPanel,html.lobby #statPanel,html.lobby #toast,html.lobby #itemMenu,html.lobby #skTip,html.lobby #itTip,html.lobby #dragGhost{display:none !important}
 html.lobby body{touch-action:auto}
 #lobby [hidden]{display:none !important}
 
@@ -651,3 +652,25 @@ html.lobby #lobby::after{
 #bagGrid{display:grid;grid-template-columns:repeat(6,var(--isz));gap:5px}
 .slot.over{outline:2px dashed #9be37a} /* 드래그 중 놓을 수 있는 칸 */
 @media (max-width:759px){ .bag-hd span{display:none} .bag-hd b{flex:1} }
+/* 아이템 분류 표시 (이름 옆 작은 딱지) */
+.cat{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;line-height:1.5;vertical-align:middle;letter-spacing:.02em}
+.cat.eq{background:rgba(214,162,74,.18);color:#e8c27a;border:1px solid rgba(214,162,74,.5)}
+.cat.mat{background:rgba(95,224,176,.14);color:#7fe8c4;border:1px solid rgba(95,224,176,.45)}
+.cat.etc{background:rgba(160,150,170,.15);color:#b7aac4;border:1px solid rgba(160,150,170,.4)}
+
+/* 아이템 상세 카드 (인벤토리 칸에 마우스를 올리면 — inventory.js itTip). skTip 과 같은 모양 */
+#itTip{position:fixed;z-index:9;display:none;width:min(260px,calc(100vw - 16px));padding:10px 12px;pointer-events:none;border:1px solid var(--line);border-top:2px solid #7a5a28;border-radius:8px;background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.65);font-size:12.5px;line-height:1.5}
+#itTip.show{display:block}
+#itTip .skh>i{width:30px;height:30px;flex:0 0 30px}
+#itTip .skh .cat{margin-left:0}
+#itTip .itg{margin-top:6px;border-top:1px dashed rgba(168,48,40,.3);padding-top:5px}
+#itTip .itr{display:flex;justify-content:space-between;gap:10px}
+#itTip .itr span{color:rgba(217,207,196,.65)}
+#itTip .itr b{font-weight:700;color:var(--parch);text-align:right}
+#itTip .itr small{font-weight:400;color:rgba(217,207,196,.6)}
+#itTip .itr.bad b{color:#ff8a7a}
+#itTip .itg.sell .itr b{color:var(--gold)}
+#itTip .itn{margin-top:5px;font-size:11.5px;color:rgba(217,207,196,.7)}
+#itTip .itst{margin-top:6px;font-size:11.5px;font-weight:700;color:#e8c27a}
+#itTip .itst.on{color:#9be37a}
+#itTip .itst.off{color:#ff9a8a}

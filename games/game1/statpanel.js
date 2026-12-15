@@ -40,13 +40,13 @@ function renderStats(){
   const tr = skillTier(), nu = nextUpgrade();
   h += srow(hasSkill(SKILL) ? skillTitle(tr.lv) : SKILL.name, hasSkill(SKILL) ? '발동 ' + pct(SKILL.procChance) : 'Lv ' + SKILL.learnLevel + ' 습득',
     hasSkill(SKILL) ? '범위 ' + tr.width + '×' + tr.length + '칸 · 바라보는 방향 · 피해 공격력 × ' + tr.coefficient + ' · 재발동 ' + SKILL.cooldown + '초 · 수동 Q' +
-      (nu ? ' · 다음 강화 Lv ' + nu.level + ' (' + nu.width + '×' + nu.length + '칸)' : ' · 최대 단계') :
+      (nu ? ' · 다음 강화 Lv ' + nu.level + ' (' + nu.width + '×' + nu.length + '칸' + (nu.coefficient != null && nu.coefficient !== tr.coefficient ? ', 계수 ×' + nu.coefficient : '') + ')' : ' · 최대 단계') :
       '피해 공격력 × ' + SKILL.coefficient + ' · 범위 ' + SKILL.width + '×' + SKILL.length + '칸 · 재발동 ' + SKILL.cooldown + '초');
   const st = stormTier(), sn = nextStormUpgrade();
   const stormInfo = (t) => '초당 공격력 × ' + t.coefficient + ' · ' + t.duration + '초 지속 · 반경 ' + t.radius + 'px (' + (Math.round(t.radius / CELL * 10) / 10) + '칸) · 바깥 겹 검 ' + t.blades + '자루 · 회전 ' + t.spinSpeed + ' · 초당 ' + t.tickRate + '틱';
   h += srow(hasSkill(STORM_BLADE) ? stormTitle(st.lv) : STORM_BLADE.name, hasSkill(STORM_BLADE) ? '발동 ' + pct(STORM_BLADE.procChance) : 'Lv ' + STORM_BLADE.learnLevel + ' 습득',
     hasSkill(STORM_BLADE) ?
-      stormInfo(st) + ' · 수동(W) 재사용 ' + STORM_BLADE.cooldown + '초' + (sn ? ' · 다음 강화 Lv ' + sn.level + ' (반경 ' + sn.radius + 'px)' : ' · 최대 단계') :
+      stormInfo(st) + ' · 수동(W) 재사용 ' + STORM_BLADE.cooldown + '초' + (sn ? ' · 다음 강화 Lv ' + sn.level + ' (반경 ' + sn.radius + 'px' + (sn.coefficient != null && sn.coefficient !== st.coefficient ? ', 계수 ×' + sn.coefficient : '') + ')' : ' · 최대 단계') :
       stormInfo(st));
 
   h += '<h3>구역 처치 보너스</h3>';

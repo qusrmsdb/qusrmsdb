@@ -32,13 +32,13 @@ function travelMap(p){
 
 /* Z 키: 포털을 탔으면 true */
 function mapInteract(){
-  if (dungeon.on) return false;
+  if (dungeon.on || fieldBusy()) return false;
   for (const p of mapPortalsHere()) if (Math.hypot(player.x - p.x, player.y - p.y) < PORTAL_NEAR) { travelMap(p); return true; }
   return false;
 }
 /* 터치 기기: 포털을 탭 */
 function mapTapAt(wx, wy){
-  if (dungeon.on) return false;
+  if (dungeon.on || fieldBusy()) return false;
   for (const p of mapPortalsHere()) if (Math.hypot(wx - p.x, wy - p.y) < 60) { if (!mapInteract()) say('포털에 더 가까이 가세요'); return true; }
   return false;
 }

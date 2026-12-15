@@ -18,9 +18,53 @@ function paintHp(){
   [...hpBarEl.children].forEach((c, i) => c.classList.toggle('on', i < playerHp.cur));
   hpBarEl.title = 'HP ' + playerHp.cur + ' / ' + playerHp.max;
 }
-function hurtPlayer(n = 1){ playerHp.cur = Math.max(0, playerHp.cur - n); paintHp(); }
+function hurtPlayer(n = 1){ playerHp.cur = Math.max(0, playerHp.cur - n); paintHp(); if (playerHp.cur <= 0) startPlayerDeath(); }
 function healPlayer(n = 1){ playerHp.cur = Math.min(playerHp.max, playerHp.cur + n); paintHp(); }
 paintHp();
+
+/* ---------- 사망 · 부활 (설정 config.js PLAYER_DEATH, 그리기 render-player.js) ----------
+   HP 0 → startPlayerDeath(): 입력을 막고 쓰러지는 모션 시작
+   → updatePlayerDeath(dt) (main.js 가 매 프레임 부름): 쓰러짐 → 암전 시작 → 암전이 끝나는 순간 respawnPlayer() (비연전 종료 · 1번 맵 드워프 상점 앞으로 이동 · HP 가득)
+   → 밝아지며 일어나는 부활 연출 → 끝.   pdeath.on 이 true 인 동안은 이동 · 공격 · 스킬 · 상호작용 · 귀환 불가 (main.js · skills.js · input.js · shop.js 가 확인) */
+const pdeath = { on: false, t: 0, teleported: false, side: 1, x: 0, y: 0 };
+const pdeathTimes = () => { const D = PLAYER_DEATH, a = D.fall, b = a + D.hold, c = b + D.fadeOut, d = c + D.black, e = d + D.revive; return { fall: a, lieEnd: b, tele: c, blackEnd: d, end: e }; };
+
+function startPlayerDeath(){
+  if (pdeath.on) return;
+  Object.assign(pdeath, { on: true, t: 0, teleported: false, side: Math.random() < .5 ? -1 : 1, x: player.x, y: player.y });
+  // 하던 행동 전부 멈춤 (귀환 시전 · 상점/메뉴 · 키 입력 · 공격 대상)
+  if (typeof cancelRecall === 'function') cancelRecall();
+  closeMenu(); closeShop();
+  zAtk = false; input.active = false; input.dx = input.dy = 0;
+  for (const k in keys) keys[k] = false;
+  lockTarget = null; player.swing = 0;
+  if (auto) setAuto(false);
+  shake = Math.max(shake, 14); play('hit', .7);
+  toast('쓰러졌어요…');
+}
+
+/* 암전이 가장 어두운 순간에 호출: 비연전을 끝내고 1번 맵(초원의 숲) 드워프 상점 앞으로 옮겨 HP 가득 부활 */
+function respawnPlayer(){
+  if (dungeon.field) fieldAbort('쓰러졌어요… 비연이 물러났어요');   // 비연 현장 보스전 종료 · 몬스터 다시 등장 (field.js)
+  else if (dungeon.on) leaveDungeon();                                // (SECRET_BOSS.inField=false 일 때) 던전에서 나옴
+  healPlayer(playerHp.max);
+  const s = shopPos(PLAYER_DEATH.respawnMap);
+  player.x = s.x; player.y = s.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;
+  zAtk = false; input.active = false; input.dx = input.dy = 0;
+  resetMove(); savePos();                                             // 카메라 즉시 이동 · 고정 대상 해제 (dungeon.js)
+  pdeath.x = player.x; pdeath.y = player.y;
+  recallFx.push({ x: player.x, y: player.y, kind: 'arrive', age: 0 });
+  addBurst(player.x, player.y, 1.6);
+  play('levelup', .5); toast('드워프 상점 앞에서 부활했어요'); callout('부활!', '#ffe9a8');
+}
+
+function updatePlayerDeath(dt){
+  if (!pdeath.on) return;
+  const T = pdeathTimes();
+  pdeath.t += dt;
+  if (!pdeath.teleported && pdeath.t >= T.tele) { pdeath.teleported = true; respawnPlayer(); }
+  if (pdeath.t >= T.end) pdeath.on = false;
+}
 
 /* 캐릭터 머리 위 HP 바 (월드 그리기 구간에서 drawPlayer 직후 호출) */
 function drawPlayerHp(cx, cy){

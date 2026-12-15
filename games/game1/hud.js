@@ -21,8 +21,9 @@ function hud(){
   const max = isMax(), need = max ? 0 : expNeed(state.lvl);
   el.lv.textContent = state.lvl;
   el.expFill.style.width = max ? '100%' : Math.min(100, state.exp / need * 100) + '%';
+  const pct = max ? 100 : Math.min(100, Math.floor(state.exp / need * 1000) / 10);   // 현재 경험치 % (소수 첫째 자리, 올림하지 않아 100.0% 로 미리 보이지 않음)
   el.expTxt.textContent = max ? 'MAX' :
-    (state.exp >= 100000 || need >= 100000 ? fmt(state.exp) + ' / ' + fmt(need) : Math.floor(state.exp) + ' / ' + need);
+    (state.exp >= 100000 || need >= 100000 ? fmt(state.exp) + ' / ' + fmt(need) : Math.floor(state.exp) + ' / ' + need) + ' (' + pct.toFixed(1) + '%)';
   el.gold.textContent = fmt(state.gold);
   hudStats();
 }
@@ -33,12 +34,19 @@ function hud(){
    OFF: 스킬 바 잠금 해제 → Q W E A S D 로 스킬 수동 사용.
    ON/OFF 와 상관없이 Z 키는 기본 공격 (사거리 안에 적이 없으면 허공 공격 — combat.js attackAir). Space 키·버튼으로 토글. */
 const autoBtn = document.getElementById('autoBtn');
+/* 비연(보스)방 잠금: 비연 현장 보스전(등장 연출 포함) · 비밀 던전의 비연방 안에서는 자동사냥을 켤 수 없다 — 직접(수동)으로만 사냥.
+   (dungeon · fieldBusy 는 나중에 로드되는 파일 것이라 try 로 감쌈 — 이 파일이 실행될 때는 아직 없음) */
+const autoLocked = () => { try { return fieldBusy() || (dungeon.on && !!dungeon.boss); } catch (e) { return false; } };
+let autoLockShown = false;   // 버튼에 '잠금' 을 표시 중인가 (main.js 가 바뀔 때만 paintAuto 를 다시 부름)
 function paintAuto(){
-  autoBtn.textContent = auto ? '자동사냥 ON' : '자동사냥 OFF';
+  autoLockShown = autoLocked();
+  autoBtn.textContent = autoLockShown ? '자동사냥 잠금' : auto ? '자동사냥 ON' : '자동사냥 OFF';
   autoBtn.classList.toggle('on', auto);
+  autoBtn.classList.toggle('locked', autoLockShown);
   if (typeof syncSkillBar === 'function') syncSkillBar();     // 스킬 바 잠금/해제 (skillbar.js)
 }
 function setAuto(on){
+  if (on && autoLocked()) { toast('보스방에서는 자동사냥을 쓸 수 없어요 · 직접 사냥하세요'); return; }   // 잠금: 켜기만 막고 끄기는 항상 허용
   auto = autoAtk = !!on;
   flag = auto ? { x: player.x, y: player.y } : null;
   lockTarget = null;                                          // 켤 때 깃발 기준으로 새로 고른다
@@ -46,6 +54,7 @@ function setAuto(on){
   paintAuto();
 }
 function toggleAuto(){
+  if (!auto && autoLocked()) { toast('보스방에서는 자동사냥을 쓸 수 없어요 · 직접 사냥하세요'); return; }
   setAuto(!auto);
   toast(auto ? '자동사냥 ON · 깃발 근처 적 우선 처치 · 스킬 잠금' : '자동사냥 OFF · Z 기본공격 · Q W E A S D 스킬');
 }

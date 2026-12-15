@@ -84,6 +84,7 @@ function tryProcSkills(){
    Rising Slash 쿨다운 = skillCd(SKILL.cooldown, 자동 발동과 공유), Storm Blade 쿨다운 = stormCd(STORM_BLADE.cooldown, 수동 전용) */
 let stormCd = 0;
 function manualCast(id){
+  if (pdeath.on) return 'dead';       // 쓰러져 있는 동안은 스킬 사용 불가 (playerhp.js)
   if (autoAtk) return 'auto';
   if (id === 'risingSlash') {
     if (!hasSkill(SKILL)) return 'locked';
@@ -166,7 +167,7 @@ function updateSkill(dt){
       damageMonster(m, Math.max(1, Math.round(p.power * p.tier.coefficient * (0.9 + Math.random()*0.2))));
     }
     if (skillFx) shake = Math.max(shake, hit ? 9 : 5);
-    playSkillHit('risingSlash', .6);   // 기본 타격음('slash') 대신 스킬 타격음(sounds/rising_slash/소리1.wav) — 맞히든 못 맞히든 줄마다 재생
+    playSkillHit('risingSlash', .6);   // 기본 타격음('slash') 대신 스킬 타격음(sounds/skills/rising_slash.wav) — 맞히든 못 맞히든 줄마다 재생
   }
   for (let i = swords.length - 1; i >= 0; i--) {
     const s = swords[i];

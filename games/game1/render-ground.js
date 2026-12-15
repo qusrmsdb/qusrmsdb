@@ -115,15 +115,21 @@ function drawFlag(cx, cy){
   ctx.restore();
 }
 
+function matGlow(hex, a){   // '#rrggbb' + 투명도 → rgba 문자열 (재료 아이템 바닥 빛)
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + Math.max(0, a) + ')';
+}
 function drawGroundItems(cx, cy){
   const now = performance.now();
   for (const it of ground) {
     const sx = it.x - cx, sy = it.y - cy;
     if (sx < -30 || sx > vw + 30 || sy < -30 || sy > vh + 30) continue;
     const bob = Math.sin(now / 300 + it.x) * 1.8;
-    const gl = ctx.createRadialGradient(sx, sy, 1, sx, sy, 20);
-    gl.addColorStop(0, 'rgba(255,225,120,.6)'); gl.addColorStop(1, 'rgba(255,225,120,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 6.3); ctx.fill();
+    const mat = !isWeapon(it.id) && MISC_ITEMS[it.id].art && MAT_ART[MISC_ITEMS[it.id].art] ? MISC_ITEMS[it.id] : null;   // 재료 아이템: 그림 + 재료 색 빛
+    const gl = ctx.createRadialGradient(sx, sy, 1, sx, sy, mat ? 26 : 20);
+    if (mat) { gl.addColorStop(0, matGlow(mat.color, .55 + .2 * Math.sin(now / 260 + it.x))); gl.addColorStop(1, matGlow(mat.color, 0)); }
+    else { gl.addColorStop(0, 'rgba(255,225,120,.6)'); gl.addColorStop(1, 'rgba(255,225,120,0)'); }
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx, sy, mat ? 26 : 20, 0, 6.3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(sx, sy + 8, 7, 2.6, 0, 0, 6.3); ctx.fill();
     if (isWeapon(it.id)) {
       ctx.save();
@@ -134,6 +140,16 @@ function drawGroundItems(cx, cy){
       ctx.fillStyle = WEAPONS[it.id].color; swordPath(17, 2.6); ctx.fill();
       ctx.strokeStyle = 'rgba(20,10,14,.85)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
+    } else if (mat) {
+      ctx.save(); ctx.translate(sx - 11, sy - 12 + bob); ctx.scale(.7, .7);   // 32x32 벡터 그림을 약 22px 로
+      for (const l of MAT_ART[mat.art]) {
+        const P = new Path2D(l.d); ctx.globalAlpha = 1;
+        if (l.fill !== 'none') { ctx.globalAlpha = l.fo != null ? l.fo : 1; ctx.fillStyle = l.fill; ctx.fill(P); }
+        if (l.stroke) { ctx.globalAlpha = l.so != null ? l.so : 1; ctx.strokeStyle = l.stroke; ctx.lineWidth = l.sw || 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(l.dash ? l.dash.split(' ').map(Number) : []); ctx.stroke(P); }
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.restore();
+      const tw = (now / 520 + it.x * .13) % 1;   // 반짝임: 위로 올라가며 사라지는 작은 빛
+      ctx.fillStyle = matGlow('#ffffff', .8 * (1 - tw)); ctx.beginPath(); ctx.arc(sx + 7 * Math.sin(it.x), sy - 6 - tw * 14 + bob, 1.6 * (1 - tw) + .4, 0, 6.3); ctx.fill();
     } else {
       const g = ctx.createRadialGradient(sx - 2, sy - 2 + bob, 1, sx, sy + bob, 9);
       g.addColorStop(0, '#fff0b0'); g.addColorStop(.6, '#d9a93a'); g.addColorStop(1, '#8c6a1e');

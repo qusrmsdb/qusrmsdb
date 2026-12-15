@@ -28,7 +28,7 @@ const SKILL_DEFS = {
         ['재사용 대기', secTxt(SKILL.cooldown)],
         ['피해', '공격력 × ' + t.coefficient + '  (≈ ' + fmt(atkPower() * t.coefficient) + ')'],
         ['범위', t.width + '×' + t.length + '칸 · 바라보는 방향'],
-        ['다음 강화', nu ? 'Lv ' + nu.level + ' → ' + nu.width + '×' + nu.length + '칸' : '최대 단계'],
+        ['다음 강화', nu ? 'Lv ' + nu.level + ' → ' + nu.width + '×' + nu.length + '칸' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') : '최대 단계'],
       ];
     },
   },
@@ -50,7 +50,7 @@ const SKILL_DEFS = {
         ['바깥 겹 검', t.blades + '자루'],
         ['회전 속도', t.spinSpeed + ' rad/초'],
         ['피해 횟수', '초당 ' + t.tickRate + '번'],
-        ['다음 강화', nu ? 'Lv ' + nu.level + ' → 반경 ' + nu.radius + 'px' : '최대 단계'],
+        ['다음 강화', nu ? 'Lv ' + nu.level + ' → 반경 ' + nu.radius + 'px' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') : '최대 단계'],
       ];
     },
   },
