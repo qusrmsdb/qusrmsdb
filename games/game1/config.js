@@ -296,7 +296,7 @@ const SECRET_DUNGEON = {
 /* ───── ⑧-4b 플레이어 HP ─────
    cells : ★ HP 칸 수 (기본 4칸). 하단 정보창 + 캐릭터 머리 위에 칸으로 나뉜 바로 표시됩니다.
    (지금은 '그리기'만 있고, 피해를 받는 규칙은 아직 없음 — playerhp.js 의 hurtPlayer(칸수) / healPlayer(칸수) 로 바꿀 수 있음) */
-const PLAYER_HP = { cells: 2 };
+const PLAYER_HP = { cells: 8 };
 
 /* ───── ⑧-4c 비밀 던전 보스 (특수 던전) ─────
    zone : 이 구역(0부터. 2 = 3구역 달빛 설원)의 비밀 던전은 일반 몬스터·구역왕 없이 보스 1마리만 나옵니다.
@@ -441,7 +441,7 @@ const SANDBAG = {
    atk           : ★ 공격력
    atkSpeed      : ★ 공격속도 (초당 공격 횟수. 화면 프레임당 한 번이 한계라 60 이상은 의미 없음)
    moveSpeed     : ★ 이동속도 (초당 픽셀) */
-const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 11, moveSpeed: 400 };
+const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 999999999999, atkSpeed: 10, moveSpeed: 400 };
 
 /* ───── ⑨-3 저사양 모드 (모바일 렉 줄이기) ─────
    하단 UI '저사양' 버튼으로 켜고 끕니다 (상태는 저장됨). 켜면: 화면 해상도를 낮추고(pixelRatio), 초당 프레임을 제한하고(fps),
