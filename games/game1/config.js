@@ -441,7 +441,7 @@ const SANDBAG = {
    atk           : ★ 공격력
    atkSpeed      : ★ 공격속도 (초당 공격 횟수. 화면 프레임당 한 번이 한계라 60 이상은 의미 없음)
    moveSpeed     : ★ 이동속도 (초당 픽셀) */
-const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 10, moveSpeed: 400 };
+const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 11, moveSpeed: 400 };
 
 /* ───── ⑨-3 저사양 모드 (모바일 렉 줄이기) ─────
    하단 UI '저사양' 버튼으로 켜고 끕니다 (상태는 저장됨). 켜면: 화면 해상도를 낮추고(pixelRatio), 초당 프레임을 제한하고(fps),
