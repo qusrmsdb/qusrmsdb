@@ -118,11 +118,14 @@ function drawEffects(cx, cy, dt){
     const sx = b.x - cx, sy = b.y - cy;
     const rad = (10 + 34*kk) * b.size;
     ctx.globalAlpha = (1 - kk) * .95;
-    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
-    g.addColorStop(0, 'rgba(255,255,245,.95)');
-    g.addColorStop(.35, 'rgba(190,230,255,.6)');
-    g.addColorStop(1, 'rgba(150,210,255,0)');
-    ctx.fillStyle = g;
+    if (lowSpec) ctx.fillStyle = 'rgba(225,242,255,.6)';   // 저사양: 그라데이션 대신 단색
+    else {
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
+      g.addColorStop(0, 'rgba(255,255,245,.95)');
+      g.addColorStop(.35, 'rgba(190,230,255,.6)');
+      g.addColorStop(1, 'rgba(150,210,255,0)');
+      ctx.fillStyle = g;
+    }
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.3); ctx.fill();
     ctx.strokeStyle = 'rgba(235,250,255,' + ((1-kk)*.8) + ')';
     ctx.lineWidth = 2;
@@ -175,6 +178,7 @@ function drawEffects(cx, cy, dt){
 }
 
 function drawFloaters(cx, cy, dt){
+  if (lowSpec && floaters.length > 10) floaters.splice(0, floaters.length - 10);   // 저사양: 화면에 떠 있는 글자 수 제한
   for (let i = floaters.length - 1; i >= 0; i--) {
     const f = floaters[i];
     f.life -= dt; f.y -= 34 * dt;

@@ -1,6 +1,8 @@
 /* ==============================================================
    inventory.js — 인벤토리 · 장착 · 바닥 아이템
    아이템 정의 헬퍼, 인벤토리 칸, 자동 장착, 떨어뜨리기/줍기.
+   칸 구성: inv[0 ~ EQUIP_SIZE-1] = 장비칸(하단 UI 3x2, 여기 있는 무기만 자동 장착 후보) / 그 뒤 BAG_SIZE 칸 = 가방(6x3, '가방' 버튼·B 키).
+   칸끼리 드래그하면 옮기기·합치기·맞바꾸기, 게임 화면에 놓으면 바닥에 떨어짐.
    ============================================================== */
 "use strict";
 
@@ -66,11 +68,12 @@ try {
 } catch(e){}
 const saveInv = () => put(K.inv, JSON.stringify(inv));
 
-// 자동 장착: 인벤토리에서 (필요 레벨을 만족하는) 공격력이 가장 높은 무기 1개
+// 자동 장착: 장비칸에서 (필요 레벨을 만족하는) 공격력이 가장 높은 무기 1개
 let equip = null;   // { id, plus, idx }
 function pickEquip(announce){
   let bi = -1, bv = -1;
   inv.forEach((s, i) => {
+    if (i >= EQUIP_SIZE) return;     // 가방에 든 무기는 장착되지 않음 — 장비칸에 있는 것만 후보
     if (!s || !isWeapon(s.id) || lvLocked(s.id)) return;
     const v = weaponAtk(s.id, s.plus);
     if (v > bv) { bv = v; bi = i; }
@@ -83,7 +86,8 @@ function pickEquip(announce){
 }
 
 const ground = [];
-const invEl = document.getElementById('inv'), menuEl = document.getElementById('itemMenu'),
+const invEl = document.getElementById('inv'), bagGrid = document.getElementById('bagGrid'), bagPanel = document.getElementById('bagPanel'),
+      bagBtn = document.getElementById('bagBtn'), menuEl = document.getElementById('itemMenu'),
       imTitle = document.getElementById('imTitle'), imDesc = document.getElementById('imDesc'),
       imBtns = document.getElementById('imBtns');
 let menuIdx = null;
@@ -101,13 +105,13 @@ const iconHTML = (id) => isWeapon(id) ? swordSVG(WEAPONS[id].color) : '<div clas
 function renderInv(){
   slotEls.forEach((d, i) => {
     const s = inv[i], on = !!(equip && equip.idx === i);
-    d.className = 'slot' + (s ? ' has' : '') + (on ? ' equipped' : '') + (i === menuIdx ? ' sel' : '');
+    d.className = 'slot' + (i >= EQUIP_SIZE ? ' bag' : '') + (s ? ' has' : '') + (on ? ' equipped' : '') + (i === menuIdx ? ' sel' : '');
     d.innerHTML = !s ? '' :
       (isWeapon(s.id) ? swordSVG(WEAPONS[s.id].color) : '<div class="coin">' + MISC_ITEMS[s.id].label + '</div>') +
       (s.plus ? '<span class="p">+' + s.plus + '</span>' : '') +
       (s.n > 1 ? '<span class="n">' + s.n + '</span>' : '') +
       (on ? '<span class="eq">장착</span>' : '');
-    d.title = s ? itemName(s.id, s.plus) + (on ? ' (자동 장착 중)' : '') : '';
+    d.title = s ? itemName(s.id, s.plus) + (on ? ' (자동 장착 중)' : '') : (i >= EQUIP_SIZE ? '가방 빈칸' : '장비칸 빈칸');
   });
 }
 function closeMenu(){ if (menuIdx === null) return; menuIdx = null; menuEl.classList.remove('show'); renderInv(); }
@@ -118,9 +122,11 @@ function openMenu(i){
   if (isWeapon(s.id)) {
     const on = equip && equip.idx === i;
     imDesc.textContent = weaponDesc(s.id, s.plus) + '\n' +
-      (on ? '자동 장착 중' : lvLocked(s.id) ? 'Lv ' + WEAPONS[s.id].reqLevel + ' 이상부터 장착됨' : '더 강한 무기가 장착 중');
+      (i >= EQUIP_SIZE ? '가방에 있어서 장착되지 않음 (장비칸으로 옮기면 자동 장착)' :
+       on ? '자동 장착 중' : lvLocked(s.id) ? 'Lv ' + WEAPONS[s.id].reqLevel + ' 이상부터 장착됨' : '더 강한 무기가 장착 중');
   } else imDesc.textContent = '';
   const btns = [];
+  btns.push([i >= EQUIP_SIZE ? '장비칸으로 옮기기' : '가방으로 옮기기', () => sendToGroup(i, i >= EQUIP_SIZE ? 'equip' : 'bag')]);
   if (s.n > 1) btns.push(['1개 떨어뜨리기', () => dropItem(i, 1)]);
   btns.push([s.n > 1 ? '전부 떨어뜨리기' : '바닥에 떨어뜨리기', () => dropItem(i, s.n)]);
   if (s.n > 1) btns.push(['1개 제거하기', () => removeItem(i, 1)]);
@@ -140,7 +146,8 @@ function openMenu(i){
 }
 for (let i = 0; i < INV_SIZE; i++) {
   const d = document.createElement('div');
-  invEl.appendChild(d); slotEls.push(d);
+  d.dataset.i = i;
+  (i < EQUIP_SIZE ? invEl : bagGrid).appendChild(d); slotEls.push(d);
   d.addEventListener('pointerdown', e => dragStart(e, i));
   d.addEventListener('click', e => {
     e.stopPropagation(); unlock();
@@ -149,15 +156,54 @@ for (let i = 0; i < INV_SIZE; i++) {
     openMenu(i);
   });
 }
+
+/* ---------- 가방 열기/닫기 · 칸 옮기기 ---------- */
+function setBag(on){
+  bagPanel.classList.toggle('show', !!on); bagBtn.classList.toggle('on', !!on);
+  if (!on) closeMenu();
+}
+const toggleBag = () => { unlock(); setBag(!bagPanel.classList.contains('show')); };
+const closeBag = () => setBag(false);
+bagBtn.addEventListener('click', e => { e.stopPropagation(); bagBtn.blur(); toggleBag(); });
+document.getElementById('bagClose').addEventListener('click', e => { e.stopPropagation(); closeBag(); });
+
+// 칸 a 의 아이템을 칸 b 로: 빈칸이면 이동, 같은 아이템(강화 수치도 같음)이면 STACK_MAX 까지 합치기, 아니면 서로 맞바꾸기
+function moveSlot(a, b){
+  if (a === b || !inv[a]) return;
+  const A = inv[a], B = inv[b];
+  if (!B) { inv[b] = A; inv[a] = null; }
+  else if (B.id === A.id && B.plus === A.plus) {
+    const k = Math.min(A.n, STACK_MAX - B.n);
+    if (k <= 0) { inv[a] = B; inv[b] = A; }          // 이미 가득 찬 스택끼리는 맞바꾸기
+    else { B.n += k; A.n -= k; if (A.n <= 0) inv[a] = null; }
+  } else { inv[a] = B; inv[b] = A; }
+  refresh();
+}
+// 메뉴의 '장비칸/가방으로 옮기기': 반대쪽 그룹에서 같은 아이템 스택 → 빈칸 순으로 넣음
+function sendToGroup(i, group){
+  const s = inv[i];
+  if (!s) return;
+  const lo = group === 'equip' ? 0 : EQUIP_SIZE, hi = group === 'equip' ? EQUIP_SIZE : INV_SIZE;
+  let n = s.n;
+  for (let j = lo; j < hi && n > 0; j++) {
+    const o = inv[j];
+    if (o && o.id === s.id && o.plus === s.plus && o.n < STACK_MAX) { const k = Math.min(n, STACK_MAX - o.n); o.n += k; n -= k; }
+  }
+  for (let j = lo; j < hi && n > 0; j++) if (!inv[j]) { inv[j] = { id: s.id, plus: s.plus, n }; n = 0; }
+  if (n === s.n) { say((group === 'equip' ? '장비칸' : '가방') + '이 가득 찼어요'); return; }
+  if (n > 0) s.n = n; else inv[i] = null;
+  refresh();
+}
 document.addEventListener('click', e => { if (!menuEl.contains(e.target)) closeMenu(); });
 
 /* ---------- 드래그 앤 드롭으로 바닥에 떨어뜨리기 ----------
    인벤토리 칸을 끌어서 게임 화면(캔버스) 위에서 놓으면 그 자리 바닥에 떨어짐 (칸 전체).
-   UI 위(인벤토리·버튼·상점 창 등)에서 놓거나 ESC 를 누르면 취소. 마우스·터치 공통(포인터 이벤트). */
+   다른 칸(장비칸 ↔ 가방) 위에서 놓으면 그 칸으로 옮기기(같은 아이템이면 합치기, 다르면 맞바꾸기). 그 밖의 UI(버튼·상점 창 등)에서 놓거나 ESC 를 누르면 취소. 마우스·터치 공통(포인터 이벤트). */
 const DRAG_START = 6;                    // 이 거리(px) 이상 움직여야 드래그로 인정 (그 전에는 그냥 클릭)
 let drag = null;                         // { i, id, pid, x0, y0, on, ghost }
 let dragJustEnded = false;               // 드래그 직후에 따라오는 click 으로 메뉴가 열리는 것 방지
 const dragOverGame = (x, y) => document.elementFromPoint(x, y) === cv;
+const dragSlotAt = (x, y) => { const el = document.elementFromPoint(x, y), d = el && el.closest && el.closest('.slot'); return d ? +d.dataset.i : -1; };   // 놓은 자리의 칸 번호 (없으면 -1)
 function dragEnd(commit, x, y){
   const d = drag; drag = null;
   if (!d) return;
@@ -166,8 +212,11 @@ function dragEnd(commit, x, y){
   slotEls[d.i].classList.remove('drag');
   if (!d.on) return;
   dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 0);
-  if (commit && inv[d.i] && inv[d.i].id === d.id && dragOverGame(x, y)) {
-    dropItem(d.i, inv[d.i].n, x / zoom + camX, y / zoom + camY);   // 화면 좌표 → 월드 좌표 (확대 배율 반영)
+  slotEls.forEach(e => e.classList.remove('over'));
+  if (commit && inv[d.i] && inv[d.i].id === d.id) {
+    const to = dragSlotAt(x, y);
+    if (to >= 0) moveSlot(d.i, to);                    // 다른 칸 위에 놓음 → 옮기기/합치기/맞바꾸기
+    else if (dragOverGame(x, y)) dropItem(d.i, inv[d.i].n, x / zoom + camX, y / zoom + camY);   // 게임 화면 → 바닥에 떨어뜨림 (화면 좌표 → 월드 좌표, 확대 배율 반영)
   }
 }
 function dragStart(e, i){
@@ -186,7 +235,9 @@ window.addEventListener('pointermove', e => {
     document.body.classList.add('dragging'); slotEls[drag.i].classList.add('drag');
   }
   drag.ghost.style.transform = 'translate(' + (e.clientX - 24) + 'px,' + (e.clientY - 24) + 'px)';
-  drag.ghost.classList.toggle('ok', dragOverGame(e.clientX, e.clientY));   // 놓으면 바닥에 떨어지는 위치일 때 표시
+  const ov = dragSlotAt(e.clientX, e.clientY);
+  slotEls.forEach((el, k) => el.classList.toggle('over', k === ov && k !== drag.i));   // 놓으면 그 칸으로 옮겨지는 칸 표시
+  drag.ghost.classList.toggle('ok', ov < 0 && dragOverGame(e.clientX, e.clientY));   // 놓으면 바닥에 떨어지는 위치일 때 표시
   e.preventDefault();
 });
 window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.pid) dragEnd(true, e.clientX, e.clientY); });
@@ -208,8 +259,9 @@ function removeItem(i, n){
 function dropItem(i, n, px, py){
   const s = inv[i];
   if (!s) return;
-  const x = px === undefined ? player.x : Math.max(20, Math.min(WORLD.w - 20, px)),
-        y = py === undefined ? player.y : Math.max(20, Math.min(WORLD.h - 20, py));
+  const R = playRect();   // 지금 있는 맵(또는 던전) 안으로만 떨어뜨림
+  const x = px === undefined ? player.x : Math.max(R.x + 20, Math.min(R.x + R.w - 20, px)),
+        y = py === undefined ? player.y : Math.max(R.y + 20, Math.min(R.y + R.h - 20, py));
   const pile = ground.find(g => g.mine && g.id === s.id && g.plus === s.plus &&
     Math.hypot(g.x - x, g.y - y) < 4 && g.n + n <= STACK_MAX);
   if (pile) pile.n += n;
@@ -264,5 +316,5 @@ renderInv();
 // 인벤토리가 처음 바뀌는 순간(줍기·버리기 등)에 6칸 구조로 저장된다. 못 들어간 게 없으면 바로 6칸으로 정리해 저장.
 if (invOverflow.length) {
   invOverflow.forEach((e, i) => pushGround({ id: e.id, plus: e.plus, n: e.n, x: player.x + (i - (invOverflow.length - 1) / 2) * 18, y: player.y + 14, mine: true }));
-  toast('인벤토리가 ' + INV_SIZE + '칸으로 줄어 ' + invOverflow.length + '종 아이템을 발밑에 두었어요 (Z로 줍기)');
+  toast('인벤토리에 다 못 들어간 ' + invOverflow.length + '종 아이템을 발밑에 두었어요 (Z로 줍기)');
 } else if (invMigrated) saveInv();

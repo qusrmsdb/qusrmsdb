@@ -10,36 +10,70 @@ const PLAYER_R = 13;
 const CELL = 90;                 // 몬스터 한 칸
 const PER = 11;                   // 구역당 11 x 11
 const BLOCK = CELL * PER;        // 구역 한 변
-const GAP = 140;                 // 구역 사이 간격
-const ZONES = 9;                 // 현재 구역 수 — 새 구역은 오른쪽으로만 추가
-const ZONE_SLOTS = 30;           // 맵이 수용하는 구역 칸 수(오른쪽으로 아주 길게)
+const GAP = 140;                 // 같은 맵 안 구역 사이 간격
+const ZONES = 15;                // 전체 구역 수 (= MAPS.length × MAP_ZONES — config.js. TYPES · ZONE_HP 등 배열 길이와 같아야 함)
+const MAP_COUNT = MAPS.length;   // 맵 수 (config.js MAPS)
+if (MAP_COUNT * MAP_ZONES !== ZONES) console.warn('MAPS.length × MAP_ZONES 가 ZONES(15)와 다릅니다');
 const MARGIN = 170;
-const GRID_X = MARGIN;
-const GRID_Y = 440;              // 1구역 위쪽에 상점 자리를 비워 둠
-const WORLD = { w: MARGIN * 2 + ZONE_SLOTS * BLOCK + (ZONE_SLOTS - 1) * GAP, h: GRID_Y + BLOCK + MARGIN };
-const SHOP = { x: GRID_X + BLOCK / 2, y: GRID_Y - 170 };   // 썩은 숲 위쪽 드워프 상점
+const GRID_X = 260;              // 맵 왼쪽 끝 → 첫 구역까지 (맵 안 좌표. 왼쪽 여백에 '이전 맵' 포털 + 도착 자리)
+const GRID_Y = 440;              // 구역 위쪽에 상점 자리를 비워 둠
+const MAP_PAD_R = 300;           // 마지막 구역 → 맵 오른쪽 끝 (여기에 '다음 맵' 포털)
+const MAP_W = GRID_X + MAP_ZONES * BLOCK + (MAP_ZONES - 1) * GAP + MAP_PAD_R;
+const MAP_H = GRID_Y + BLOCK + MARGIN;
+const MAP_STRIDE = MAP_W + 800;  // 맵 시작 x 간격 — 맵들은 한 좌표계에 멀리 떨어져 놓이고, 화면은 지금 맵만 보여 준다(main.js 가 맵 밖을 가림)
+const mapRect = (m) => ({ x: m * MAP_STRIDE, y: 0, w: MAP_W, h: MAP_H });   // m 번째 맵(0부터)의 영역
+/* 비밀 던전 방 — 맵들 오른쪽에 따로 떨어진 '던전 맵'(번호 MAP_COUNT). 평소엔 비어 있고, 던전에 들어가면 이 방 안에만 머문다 */
+const DG_MAP = { x: MAP_COUNT * MAP_STRIDE, y: 0, w: BLOCK + 400, h: 750 + 400 };
+const DG_ROOM = { x: DG_MAP.x + 200, y: 200, w: BLOCK, h: 750 };
+const WORLD = { w: DG_MAP.x + DG_MAP.w, h: Math.max(MAP_H, DG_MAP.h) };
+
+/* 지금 어느 맵에 있는지 — x 좌표만으로 정해진다 (0 ~ MAP_COUNT-1 = 일반 맵, MAP_COUNT = 비밀 던전) */
+const mapAt = (x) => Math.max(0, Math.min(MAP_COUNT, Math.floor(x / MAP_STRIDE)));
+const mapNow = () => mapAt(player.x);                                      // player 는 runtime.js (호출 시점에만 읽음)
+const playRect = () => { const m = mapNow(); return m >= MAP_COUNT ? DG_MAP : mapRect(m); };   // 플레이어가 움직일 수 있는 영역 · 카메라 범위
+
+/* 상점 · 샌드백 — 맵마다 하나씩 (맵 안에서 같은 자리). SHOP · SANDBAG_POS 는 '지금 있는 맵'의 것을 돌려주는 값이라 기존 코드는 그대로 쓴다 */
+const shopPos = (m) => ({ x: m * MAP_STRIDE + GRID_X + BLOCK / 2, y: GRID_Y - 170 });
+const sandbagPos = (m) => { const s = shopPos(m); return { x: s.x + SANDBAG.offsetX, y: s.y + SANDBAG.offsetY }; };
+const curShopMap = () => Math.min(mapNow(), MAP_COUNT - 1);   // 던전 안이면 마지막 맵 상점(어차피 아주 멀어서 닿지 않음)
+const SHOP = { get x(){ return shopPos(curShopMap()).x; }, get y(){ return shopPos(curShopMap()).y; } };
 const SHOP_NEAR = 110, SHOP_LEAVE = 170;
-const SANDBAG_POS = { x: SHOP.x + SANDBAG.offsetX, y: SHOP.y + SANDBAG.offsetY };   // 샌드백 위치
+const SANDBAG_POS = { get x(){ return sandbagPos(curShopMap()).x; }, get y(){ return sandbagPos(curShopMap()).y; } };
 const KING_ENABLED = true;      // 구역왕 활성화
 
-const LAYOUT = 'row9x9-v2-shop';
-const START = { x: GRID_X - 62, y: GRID_Y + BLOCK / 2 };
+const LAYOUT = 'maps5-v1';   // 맵/구역 배치가 바뀌면 이 값을 바꿔 위치를 시작 지점으로 되돌림
+const mapStart = (m) => ({ x: m * MAP_STRIDE + 190, y: GRID_Y + BLOCK / 2 });   // m 번째 맵의 시작 지점 (왼쪽 끝)
 
-if (localStorage.getItem(K.layout) !== LAYOUT || !state.px || !state.py) {
-  state.px = START.x; state.py = START.y;
-  put(K.layout, LAYOUT);
+{
+  const oldLayout = localStorage.getItem(K.layout);
+  if (oldLayout !== LAYOUT || !state.px || !state.py) {
+    // 옛 한 줄짜리 월드('row15-v3-shop')에서 이어오면, 서 있던 구역이 속한 맵의 시작 지점으로 옮긴다
+    let mi = 0;
+    if (oldLayout === 'row15-v3-shop' && state.px) mi = Math.max(0, Math.min(MAP_COUNT - 1, Math.floor(Math.floor((state.px - 170) / (BLOCK + GAP)) / MAP_ZONES)));
+    const s = mapStart(mi);
+    state.px = s.x; state.py = s.y;
+    put(K.layout, LAYOUT);
+  }
 }
 
+/* 몬스터 순서 = 구역 순서 (위에서부터 1구역 ~ 15구역). 순서를 바꾸면 config.js 의 ZONE_HP · ZONE_GOLD · ZONE_EXP · KILL_ATK.cap ·
+   KING_RESPAWN · KING_DROP.items · SECRET_DUNGEON.killsNeeded 와 render-ground.js 의 THEME 도 같은 순서로 맞출 것 */
 const TYPES = [
-  {key:'boar',     name:'멧돼지',   r:14, body:'#4a3326', dark:'#241610', eye:'#ff4a2a'},
-  {key:'slime',    name:'슬라임',   r:15, body:'#2f5a52', dark:'#14302b', eye:'#9dffd9'},
-  {key:'goblin',   name:'고블린',   r:15, body:'#4a5a2a', dark:'#22290f', eye:'#ffd23a'},
-  {key:'skeleton', name:'스켈레톤', r:16, body:'#b9b4a2', dark:'#5a564a', eye:'#ff3b3b'},
-  {key:'orc',      name:'오크',     r:19, body:'#5a3a2a', dark:'#2a160c', eye:'#ff9a2a'},
-  {key:'troll',    name:'트롤',     r:21, body:'#54496a', dark:'#251f35', eye:'#c9a0ff'},
-  {key:'golem',    name:'골렘',     r:23, body:'#5b5d58', dark:'#2a2c28', eye:'#ff7a2a'},
-  {key:'gargoyle', name:'가고일',   r:24, body:'#44474f', dark:'#1b1d22', eye:'#ff2a2a'},
-  {key:'dragon',   name:'드래곤',   r:28, body:'#6a1f18', dark:'#2a0805', eye:'#ffb21a'},
+  {key:'slime',     name:'슬라임',     r:15, body:'#2f5a52', dark:'#14302b', eye:'#9dffd9'},
+  {key:'boar',      name:'멧돼지',     r:14, body:'#4a3326', dark:'#241610', eye:'#ff4a2a'},
+  {key:'wolf',      name:'늑대',       r:15, body:'#5d6470', dark:'#23272e', eye:'#f0ff7a'},
+  {key:'goblin',    name:'고블린',     r:15, body:'#4a5a2a', dark:'#22290f', eye:'#ffd23a'},
+  {key:'skeleton',  name:'스켈레톤',   r:16, body:'#b9b4a2', dark:'#5a564a', eye:'#ff3b3b'},
+  {key:'zombie',    name:'좀비',       r:17, body:'#5f7a4a', dark:'#232d1a', eye:'#e6f0a0'},
+  {key:'lizardman', name:'리자드맨',   r:18, body:'#3f8a54', dark:'#14301c', eye:'#ffb02a'},
+  {key:'orc',       name:'오크',       r:19, body:'#5a3a2a', dark:'#2a160c', eye:'#ff9a2a'},
+  {key:'troll',     name:'트롤',       r:21, body:'#54496a', dark:'#251f35', eye:'#c9a0ff'},
+  {key:'ogre',      name:'오우거',     r:22, body:'#8c7a4c', dark:'#3a2f18', eye:'#ff5a3a'},
+  {key:'golem',     name:'골렘',       r:23, body:'#5b5d58', dark:'#2a2c28', eye:'#ff7a2a'},
+  {key:'gargoyle',  name:'가고일',     r:24, body:'#44474f', dark:'#1b1d22', eye:'#ff2a2a'},
+  {key:'lich',      name:'리치',       r:24, body:'#3b3a66', dark:'#14132b', eye:'#6effc8'},
+  {key:'demon',     name:'데몬',       r:26, body:'#7a1630', dark:'#2a0612', eye:'#ffe14a'},
+  {key:'dragon',    name:'드래곤',     r:28, body:'#6a1f18', dark:'#2a0805', eye:'#ffb21a'},
 ];
 // 체력 · 골드 · 경험치는 위쪽 ★ 설정의 ZONE_HP / ZONE_GOLD / ZONE_EXP
 TYPES.forEach((t, i) => {
@@ -53,8 +87,9 @@ const monsters = [];
 let seed = 20261207;
 const rnd = () => { seed = (seed*1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 
-function blockOrigin(i){
-  return { x: GRID_X + i * (BLOCK + GAP), y: GRID_Y };
+function blockOrigin(i){   // i = 전체 구역 번호(0~14). 맵 m = floor(i / MAP_ZONES) 안의 (i % MAP_ZONES) 번째 구역
+  const m = Math.floor(i / MAP_ZONES), k = i % MAP_ZONES;
+  return { x: m * MAP_STRIDE + GRID_X + k * (BLOCK + GAP), y: GRID_Y };
 }
 
 TYPES.forEach((t, ti) => {
@@ -65,7 +100,7 @@ TYPES.forEach((t, ti) => {
       const x = b.x + gx * CELL + CELL / 2;
       const y = b.y + gy * CELL + CELL / 2;
       monsters.push({
-        t, zone: ti, x, y,
+        t, zone: ti, map: Math.floor(ti / MAP_ZONES), x, y,
         hp: t.hp * (king ? 10 : 1),
         maxHp: t.hp * (king ? 10 : 1),
         dead:false, respawn:0, wob: rnd()*6.28, king, r: t.r * (king ? 2 : 1)
@@ -74,26 +109,38 @@ TYPES.forEach((t, ti) => {
   }
 });
 
-/* 샌드백 (체력 무제한 · 보상 없음) — SANDBAG.enabled 로 켜고 끔 */
-const dummies = SANDBAG.enabled ? [{ sandbag: true, t: null, zone: -1, x: SANDBAG_POS.x, y: SANDBAG_POS.y,
-  r: 20, hp: 1, maxHp: 1, dead: false, king: false, hitAt: -1e9 }] : [];
+/* 샌드백 (체력 무제한 · 보상 없음) — SANDBAG.enabled 로 켜고 끔. 맵마다 하나씩 */
+const dummies = SANDBAG.enabled ? Array.from({ length: MAP_COUNT }, (_, m) => { const p = sandbagPos(m);
+  return { sandbag: true, t: null, zone: -1, map: m, x: p.x, y: p.y, r: 20, hp: 1, maxHp: 1, dead: false, king: false, hitAt: -1e9 }; }) : [];
 const targets = monsters.concat(dummies);   // 공격 · 스킬이 맞힐 수 있는 모든 대상
 
+/* 맵 포털 자리 — 맵 오른쪽 끝(다음 맵) · 왼쪽 끝(이전 맵). 규칙은 maps.js */
+const mapPortalY = GRID_Y + BLOCK / 2;
+const mapNextPos = (m) => ({ x: m * MAP_STRIDE + MAP_W - 110, y: mapPortalY });
+const mapBackPos = (m) => ({ x: m * MAP_STRIDE + 90, y: mapPortalY });
+
 /* 장식 — 구역 안에는 놓지 않는다 */
-function inGrid(x, y){
-  for (let i = 0; i < ZONES; i++) {
-    const b = blockOrigin(i);
+function inGrid(m, x, y){
+  for (let k = 0; k < MAP_ZONES; k++) {
+    const b = blockOrigin(m * MAP_ZONES + k);
     if (x > b.x - 30 && x < b.x + BLOCK + 30 && y > b.y - 30 && y < b.y + BLOCK + 30) return true;
   }
   return false;
 }
 const props = [];
-let guard = 0;
-while (props.length < 3500 && guard < 30000) {
-  guard++;
-  const x = 60 + rnd()*(WORLD.w-120), y = 60 + rnd()*(WORLD.h-120);
-  if (inGrid(x, y)) continue;
-  if (Math.abs(x - SHOP.x) < 150 && y > SHOP.y - 120 && y < GRID_Y) continue;
-  if (SANDBAG.enabled && Math.hypot(x - SANDBAG_POS.x, y - SANDBAG_POS.y) < 70) continue;
-  props.push({ x, y, s: 0.6 + rnd()*1.5, k: rnd() < .3 ? 'rock' : (rnd() < .55 ? 'bush' : 'tuft') });
+for (let m = 0; m < MAP_COUNT; m++) {
+  const R = mapRect(m), kinds = MAPS[m].props && MAPS[m].props.length ? MAPS[m].props : ['rock'], sp = shopPos(m), sb = sandbagPos(m), np = mapNextPos(m), bp = mapBackPos(m);
+  let n = 0, guard = 0;
+  while (n < 700 && guard < 8000) {
+    guard++;
+    const x = R.x + 40 + rnd() * (R.w - 80), y = R.y + 40 + rnd() * (R.h - 80);
+    if (inGrid(m, x, y)) continue;
+    if (Math.abs(x - sp.x) < 150 && y > sp.y - 120 && y < GRID_Y) continue;
+    if (SANDBAG.enabled && Math.hypot(x - sb.x, y - sb.y) < 70) continue;
+    if (Math.hypot(x - np.x, y - np.y) < 110 || Math.hypot(x - bp.x, y - bp.y) < 110) continue;   // 포털 주변은 비움
+    let k = rnd() < .3 ? 'rock' : (rnd() < .55 ? 'bush' : 'tuft');
+    if (!kinds.includes(k)) k = kinds[0];
+    props.push({ x, y, s: 0.6 + rnd() * 1.5, k });
+    n++;
+  }
 }

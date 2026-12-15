@@ -59,7 +59,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
 
     // 6. 카메라: 하단 UI 가 가리는 만큼 플레이어를 보이는 영역 가운데에 둔다
     const cam = await page.evaluate(async () => {
-      player.x = WORLD.w / 2; player.y = WORLD.h / 2; camInit = false;
+      player.x = mapRect(0).x + MAP_W / 2; player.y = MAP_H / 2; camInit = false;
       await new Promise(r => setTimeout(r, 900));
       return { sy: Math.round(player.y - camY), want: Math.round((vh - uiH) / 2) };
     });

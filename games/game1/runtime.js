@@ -19,10 +19,14 @@ const shots = [];
 // 기사 기본공격의 베기 궤적 · 타격 섬광 (combat.js 가 만들고 render-fx.js 가 그림)
 const slashFx = [];
 // 스킬 이펙트(화면 연출) 켜짐 여부 — 저장값이 없으면 config 의 SKILL_FX.defaultOn
-let skillFx = num(K.skillFx, SKILL_FX.defaultOn ? 1 : 0) !== 0;
-// 자동공격 켜짐 여부 — ON: 일반 공격 + 확률 스킬 자동 / OFF: 스킬 바(Q W E A S D)로 직접 사용. 저장값이 없으면 AUTO_ATTACK.defaultOn
-let autoAtk = num(K.autoAtk, AUTO_ATTACK.defaultOn ? 1 : 0) !== 0;
-// Auto Attack OFF 일 때 Z 키를 누르고 있는 동안 true → main.js 가 공격 속도에 맞춰 기본 공격을 내보냄 (input.js 가 켜고 끔)
+let skillFx = num(K.skillFx, SKILL_FX.defaultOn && !lowSpec ? 1 : 0) !== 0;   // 저사양이면 처음엔 꺼 둠
+// 자동사냥 켜짐 여부 — ON: 깃발 근처 적을 쫓아가 일반 공격 + 확률 스킬 자동(스킬 바 잠김) / OFF: 스킬 바(Q W E A S D)로 직접 사용. 저장값이 없으면 AUTO_ATTACK.defaultOn
+let autoAtk = num(K.autoMode, AUTO_ATTACK.defaultOn ? 1 : 0) !== 0;
+// 11차: 자동사냥(auto)과 Auto Attack(autoAtk)은 하나로 합쳐져 항상 같은 값이다 (hud.js setAuto 만 바꿈). 켜진 채 시작하면 지금 자리가 깃발
+auto = autoAtk; if (auto) flag = { x: player.x, y: player.y };
+// 개발자 모드 — 켜면 공격력·공속·이속이 config.js DEV_MODE 값으로 고정 (stats.js 가 읽음, 버튼은 hud.js). DEV_MODE.buttonEnabled=false 면 항상 꺼짐
+let devMode = DEV_MODE.buttonEnabled && num(K.devMode, DEV_MODE.defaultOn ? 1 : 0) !== 0;
+// Z 키를 누르고 있는 동안 true (ON/OFF 모두) → main.js 가 공격 속도에 맞춰 기본 공격을 내보냄 (input.js 가 켜고 끔)
 let zAtk = false;
 // 화면 배율 — zoomTarget: 목표값(저장됨) / zoom: 지금 화면에 적용 중인 값 (main.js 가 목표를 부드럽게 따라감). 조작은 zoom.js
 let zoomTarget = Math.max(ZOOM_VIEW.min, Math.min(ZOOM_VIEW.max, num(K.zoom, ZOOM_VIEW.def)));

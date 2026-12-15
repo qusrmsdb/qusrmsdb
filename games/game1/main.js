@@ -7,10 +7,13 @@
 /* ---------- 루프 ---------- */
 let hudStatT = 0;
 function frame(now){
+  // 저사양: 초당 프레임 제한 (너무 일찍 온 프레임은 건너뜀 — last 를 갱신하지 않으므로 dt 는 정상 누적)
+  if (lowSpec && LOW_SPEC.fps > 0 && now - last < 1000 / LOW_SPEC.fps - 2) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
   autoTarget = null;
+  updateRecall(dt);   // 귀환 시전 진행 · 취소 조건 · 잔광 (shop.js) — 순간이동이 끝나는 프레임에 카메라가 같이 맞춰지도록 맨 앞에서
   const m = Math.hypot(input.dx, input.dy);
   const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
         ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
@@ -18,12 +21,12 @@ function frame(now){
   const km = Math.hypot(kx, ky);
 
   if (km > 0) {
-    if (auto) { auto = false; flag = null; paintAuto(); }
+    if (auto) { setAuto(false); toast('자동사냥 OFF · 직접 이동'); }   // 방향키로 움직이면 자동사냥 자동 OFF (스킬 잠금도 해제)
     player.x += kx / km * speed * dt;
     player.y += ky / km * speed * dt;
     player.dir = Math.atan2(ky, kx);
   } else if (m > 6) {
-    if (auto) { auto = false; flag = null; paintAuto(); }
+    if (auto) { setAuto(false); toast('자동사냥 OFF · 직접 이동'); }   // 조이스틱으로 움직여도 동일
     const sp = Math.min(1, m / MAXPULL);
     const nx = input.dx / m, ny = input.dy / m;
     player.x += nx * speed * sp * dt;
@@ -32,11 +35,13 @@ function frame(now){
   } else if (auto && flag && !sheet.classList.contains('open')) {
     // 반경 제한 없음 — 대상이 없을 때만 깃발 지점에서 가장 가까운 적을 새로 고른다.
     // 한 번 고른 대상(lockTarget)은 처치될 때까지 바꾸지 않는다 (가까운 몬스터가 리스폰해도 갈아타지 않음 — 예전엔 한 대 치고 다른 적에게 달려가는 현상이 있었음)
-    if (!lockTarget || lockTarget.dead || lockTarget.sandbag) {
+    // 샌드백도 일반 적과 똑같이 대상이 된다 (SANDBAG.asEnemy). 샌드백은 죽지 않으므로 한 번 고르면 계속 때려서 DPS 측정이 가능
+    if (!lockTarget || lockTarget.dead || (lockTarget.sandbag && !SANDBAG.asEnemy)) {
       lockTarget = null;
       let fb = 1e9;
-      for (const mo of monsters) {
-        if (mo.dead) continue;
+      for (const mo of targets) {
+        if (mo.sandbag && !SANDBAG.asEnemy) continue;
+        if (mo.dead || (mo.dg ? !dungeon.on : (dungeon.on || mo.map !== mapNow()))) continue;   // 던전 안/밖 · 다른 맵 몬스터를 섞어서 고르지 않음
         const fd = Math.hypot(mo.x - flag.x, mo.y - flag.y);
         if (fd < fb) { fb = fd; lockTarget = mo; }
       }
@@ -61,12 +66,18 @@ function frame(now){
     }
   }
 
-  player.x = Math.max(20, Math.min(WORLD.w - 20, player.x));
-  player.y = Math.max(20, Math.min(WORLD.h - 20, player.y));
+  // 지금 맵 영역 안으로 가둔다 (맵은 서로 떨어져 있어 포털로만 오갈 수 있음 — maps.js). 던전 안이면 던전 맵 영역
+  { const r0 = playRect();
+    player.x = Math.max(r0.x + 20, Math.min(r0.x + r0.w - 20, player.x));
+    player.y = Math.max(r0.y + 20, Math.min(r0.y + r0.h - 20, player.y)); }
+  updateDungeon(now);   // 포털 유지시간 · 던전 제한시간 · 방 안으로 가두기 (dungeon.js — 시간 초과로 쫓겨나면 위치가 바뀌므로 아래에서 영역을 다시 구함)
+  const pr = playRect(), cm = mapNow();
   {
-    const rel = player.x - GRID_X, per = BLOCK + GAP, zi = Math.floor(rel / per);
-    const zt = shopDist() < SHOP_LEAVE ? '드워프 상점' : rel < 0 ? '시작 지점' : zi >= ZONES ? '미개척 지역' : (rel - zi * per > BLOCK ? '구역 사이' : (zi + 1) + ' · ' + THEME[zi].n);
-    zoneTxt = zt;
+    // 하단 정보창 위치 글자: '맵 이름 · 구역 번호 · 구역 이름' (맵 안 좌표로 몇 번째 구역인지 계산)
+    const rel = player.x - pr.x - GRID_X, per = BLOCK + GAP, zl = Math.floor(rel / per), zi = cm * MAP_ZONES + zl;
+    const zt = cm >= MAP_COUNT ? '비밀 던전' : shopDist() < SHOP_LEAVE ? '드워프 상점' : rel < 0 ? (cm === 0 ? '시작 지점' : '맵 입구') : zl >= MAP_ZONES ? (cm === MAP_COUNT - 1 ? '맵 끝' : '포털 지대') : (rel - zl * per > BLOCK ? '구역 사이' : (zi + 1) + ' · ' + THEME[zi].n);
+    zoneTxt = dungeonZoneText(zt);
+    if (!dungeon.on && cm < MAP_COUNT) zoneTxt = MAPS[cm].name + ' · ' + zoneTxt;
   }
   if (player.swing > 0) player.swing = Math.max(0, player.swing - dt);
   // 고정 대상 정리: 죽었거나, (자동사냥이 아닐 때) 내가 움직여서 사거리 밖으로 벗어났으면 풀어서 다음 공격 때 새로 고른다
@@ -80,8 +91,8 @@ function frame(now){
   // 월드가 화면보다 작아지면(축소 시) 가운데에 놓는다
   const camClamp = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
   // 화면 아래 uiH 만큼은 하단 UI 가 가리므로, 보이는 영역(vh - uiH)의 가운데에 플레이어를 둔다
-  const tcx = camClamp(player.x - zw/2, 0, WORLD.w - zw);
-  const tcy = camClamp(player.y - (zh - zui)/2, 0, WORLD.h - zh + zui);
+  const tcx = camClamp(player.x - zw/2, pr.x, pr.x + pr.w - zw);   // 카메라도 지금 맵 안에서만 움직임
+  const tcy = camClamp(player.y - (zh - zui)/2, pr.y, pr.y + pr.h - zh + zui);
   if (!camInit) { camX = tcx; camY = tcy; camInit = true; }
   camX += (tcx - camX) * Math.min(1, dt*8);
   camY += (tcy - camY) * Math.min(1, dt*8);
@@ -92,16 +103,17 @@ function frame(now){
 
   atkTimer -= dt * 1000;
   if (atkTimer <= 0) {
-    // Auto Attack OFF 면 일반 공격을 자동으로는 하지 않음 (스킬은 스킬 바로 직접 사용). AUTO_ATTACK.offKeepsBasicAttack 이 true 면 일반 공격만 계속
-    // Auto Attack OFF 여도 Z 키를 누르고 있으면(zAtk) 같은 공격 속도로 기본 공격 (상점·스탯 창이 열려 있으면 제외)
+    // 자동사냥 OFF 면 일반 공격을 자동으로는 하지 않음 (스킬은 스킬 바로 직접 사용). AUTO_ATTACK.offKeepsBasicAttack 이 true 면 일반 공격만 계속
+    // 자동사냥 ON/OFF 와 상관없이 Z 키를 누르고 있으면(zAtk) 같은 공격 속도로 기본 공격 (상점·스탯 창이 열려 있으면 제외)
     const zNow = zAtk && !sheet.classList.contains('open') && !statPanel.classList.contains('show');
     if ((autoAtk || zNow || AUTO_ATTACK.offKeepsBasicAttack) && attackNearest()) atkTimer = Math.max(atkTimer, -50) + 1000 / atkSpeed();   // 초과분을 이월해서 설정한 초당 공격 횟수가 정확히 나오게 함
-    else if (zNow && !autoAtk) { attackAir(); atkTimer = Math.max(atkTimer, -50) + 1000 / atkSpeed(); }   // Auto Attack OFF + Z: 대상이 없어도 허공에 기본공격 (같은 공격 속도)
+    else if (zNow) { attackAir(); atkTimer = Math.max(atkTimer, -50) + 1000 / atkSpeed(); }   // Z: ON/OFF 모두 사거리 안에 적이 없으면 허공에 기본공격 (같은 공격 속도)
     else atkTimer = 0;
   }
   updateSkill(dt);
   updateSkillBar();      // 스킬 바 쿨다운 표시 갱신 (skillbar.js — 자동공격 ON 이면 바로 반환)
   updateShopProximity();
+  updateReturnBtn(now);   // 귀환 버튼 재사용 대기 표시 (shop.js)
   if (now - hudStatT > 250) { hudStatT = now; hudStats(); }   // 하단 정보창 갱신 (공격력·공속·위치)
 
   ctx.clearRect(0, 0, vw, vh);
@@ -112,11 +124,16 @@ function frame(now){
   vw = screenW / zoom; vh = screenH / zoom;
   ctx.scale(zoom, zoom);
   try {
+  // 지금 맵 밖은 온통 어둠 — 다른 맵이 (축소했을 때도) 보이지 않게 맵 영역으로 잘라서 그린다
+  ctx.fillStyle = '#06080a'; ctx.fillRect(0, 0, vw, vh);
+  ctx.beginPath(); ctx.rect(pr.x - camX, pr.y - camY, pr.w, pr.h); ctx.clip();
   drawGround(camX, camY);
+  drawDungeonRoom(camX, camY);
   drawShopFloor(camX, camY);
-  if (skillFx) { drawSkillFloor(camX, camY); drawStormFloor(camX, camY); }   // 스킬 이펙트 OFF 면 스킬 바닥 연출 생략
+  if (skillFx) { drawSkillFloor(camX, camY); for (const S of storms) { Object.assign(storm, S); drawStormFloor(camX, camY); } }   // 스킬 이펙트 OFF 면 스킬 바닥 연출 생략
   drawGroundItems(camX, camY);
-  if (lockTarget && !lockTarget.dead && !lockTarget.sandbag) drawTargetMark(lockTarget, camX, camY);   // 지금 고정된 대상 표시 (자동사냥이 아니어도)
+  drawRecallFloor(camX, camY);   // 귀환 시전 중 발밑 마법진 (render-recall.js)
+  if (lockTarget && !lockTarget.dead && (!lockTarget.sandbag || SANDBAG.asEnemy)) drawTargetMark(lockTarget, camX, camY);   // 지금 고정된 대상 표시 (자동사냥이 아니어도)
 
   const vis = [];
   for (const mo of monsters) {
@@ -125,20 +142,24 @@ function frame(now){
     if (sx < -180 || sx > vw + 180 || sy < -180 || sy > vh + 180) continue;   // 날개·뿔이 있는 왕 몬스터까지 고려한 여유
     vis.push({ y: mo.y, d: () => drawMonster(mo, camX, camY) });
   }
+  if (dungeon.on && dungeon.boss) vis.push({ y: dungeon.boss.y, d: () => drawBiyeon(dungeon.boss, camX, camY) });   // 비밀 던전 보스 비연 (render-boss.js)
   if (auto && flag) vis.push({ y: flag.y, d: () => drawFlag(camX, camY) });
-  vis.push({ y: player.y, d: () => drawPlayer(camX, camY) });
+  vis.push({ y: player.y, d: () => { drawPlayer(camX, camY); drawPlayerHp(camX, camY); } });
+  if (recall.on) vis.push({ y: player.y + 3, d: () => drawRecallFront(camX, camY) });   // 귀환 시전: 플레이어 앞(위) 빛기둥·입자·시전 바
   vis.push({ y: SHOP.y + 20, d: () => drawShop(camX, camY) });
   for (const d of dummies) vis.push({ y: d.y, d: () => drawSandbag(d, camX, camY) });
-  if (skillFx && storm.left > 0) vis.push({ y: storm.y - .5, d: () => drawStorm(camX, camY) });
+  if (skillFx) for (const S of storms) vis.push({ y: S.y - .5, d: () => { Object.assign(storm, S); drawStorm(camX, camY); } });   // 떠 있는 Storm Blade 전부 (storm 은 그리기용 자리표시자)
   if (skillFx) for (const sw of swords) if (sw.t >= 0) vis.push({ y: sw.y, d: () => drawSkillSword(sw, camX, camY) });
   vis.sort((a, b) => a.y - b.y).forEach(o => o.d());
+  drawRecallFx(camX, camY);   // 귀환 출발/도착 잔광
+  drawPortals(camX, camY);   // 포털은 몬스터가 빽빽해도 보이도록 몬스터 위에 그림
 
   drawEffects(camX, camY, dt);
   drawFloaters(camX, camY, dt);
   } finally { vw = screenW; vh = screenH; }   // 화면 크기 복원 (조이스틱·비네트·UI 계산은 화면 픽셀 기준)
   ctx.restore();
   drawJoystick();
-  vignette();
+  if (!lowSpec) vignette();   // 저사양이면 화면 가장자리 어둡게 생략
 
   requestAnimationFrame(frame);
 }

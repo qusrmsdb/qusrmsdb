@@ -1,6 +1,6 @@
 /* ==============================================================
    skills.js — 스킬
-   Rising Slash(SKILL · 레벨별 범위 단계 · 바라보는 방향 발동)와 Storm Blade(STORM_BLADE · 레벨별 범위 단계 · 소환 자리 고정) 스킬의 발동 · 피해 · 갱신.
+   Rising Slash(SKILL · 레벨별 범위 단계 · 바라보는 방향 발동)와 Storm Blade(STORM_BLADE · 레벨별 범위 단계 · 소환 자리 고정, 플레이어가 움직이면 새 위치에 추가 소환, 기존 것은 지속시간까지 유지) 스킬의 발동 · 피해 · 갱신.
    ============================================================== */
 "use strict";
 
@@ -101,32 +101,39 @@ function manualCast(id){
 }
 
 /* Storm Blade — 발동된 자리에 고정되어 사방으로 펼쳐져 회전하는 붉은 검들 (플레이어를 따라다니지 않음)
-   storm.tier = 발동 시점의 단계 스냅샷 (반경·검 수·계수·지속시간). 그리기(render-storm.js)도 이 값을 읽음 */
+   여러 개가 동시에 존재할 수 있다(storms): 플레이어가 STORM_BLADE.respawnDist 이상 움직인 뒤 다시 발동되면 지금 위치에 새로 소환되고,
+   먼저 만든 것은 자기 지속시간이 다할 때까지 그 자리에 그대로 남아 계속 피해를 준다.
+   각 항목의 tier = 발동 시점의 단계 스냅샷 (반경·검 수·계수·지속시간).
+   `storm` 은 그리기 전용 '현재 그리는 하나' 자리표시자 — render-storm.js 는 이 값을 읽고, main.js 가 그리기 직전에 storms[i] 를 복사해 넣는다. */
+const storms = [];
+const STORM_MAX = 8;                       // 동시에 떠 있을 수 있는 최대 개수(넘으면 가장 오래된 것부터 제거)
 const storm = { left: 0, age: 0, spin: 0, tick: 0, x: 0, y: 0, tier: stormTierAt(1) };
+const stormLeft = () => storms.reduce((m, s) => Math.max(m, s.left), 0);   // 스킬 바 '지속 중' 표시용
 function startStorm(){
   const tier = stormTier();
-  if (storm.left <= 0) {
-    storm.tier = tier;
-    storm.x = player.x; storm.y = player.y; storm.age = 0; storm.spin = Math.random() * 6.28; storm.tick = 1 / tier.tickRate;
-    callout(stormTitle(tier.lv), '#7fe9ff');
-    // 발동음: 새로 소환될 때만, Storm Blade 전용 소리로. (예전엔 레벨업 효과음 'levelup' 을 재사용해서
-    // 타격 중 확률 발동 · 재발동 때마다 "레벨업 소리"가 났던 버그가 있었음)
-    playSkillHit('stormBlade', .4);
-  } else if (tier.lv > storm.tier.lv) {
-    storm.tier = tier;      // 켜져 있는 동안 강화 레벨에 도달했다면 다음 갱신부터 새 단계 적용 (위치·나이는 그대로)
+  // 지금 위치(respawnDist 이내)에 이미 떠 있는 것이 있으면 그것의 지속시간만 새로 채움 (재발동은 소리 없음)
+  const same = storms.find(s => s.left > 0 && Math.hypot(player.x - s.x, player.y - s.y) <= STORM_BLADE.respawnDist);
+  if (same) {
+    if (tier.lv > same.tier.lv) same.tier = tier;   // 켜져 있는 동안 강화 레벨에 도달했다면 다음 갱신부터 새 단계 적용
+    same.left = same.tier.duration;
+    return;
   }
-  storm.left = storm.tier.duration;      // 이미 켜져 있으면 지속시간만 새로 채움 (위치는 처음 소환된 자리 유지, 재발동은 소리 없음)
+  storms.push({ left: tier.duration, age: 0, spin: Math.random() * 6.28, tick: 1 / tier.tickRate, x: player.x, y: player.y, tier });
+  if (storms.length > STORM_MAX) storms.shift();
+  callout(stormTitle(tier.lv), '#7fe9ff');
+  // 발동음: 새로 소환될 때만, Storm Blade 전용 소리로. (예전엔 레벨업 효과음 'levelup' 을 재사용해서 "레벨업 소리"가 나던 버그가 있었음)
+  playSkillHit('stormBlade', .4);
 }
-function stormHit(){
-  const T = storm.tier;
-  const R = T.radius * Math.min(1, storm.age / .35);   // 펼쳐지는 동안은 범위도 함께 커짐
+function stormHit(S){
+  const T = S.tier;
+  const R = T.radius * Math.min(1, S.age / .35);   // 펼쳐지는 동안은 범위도 함께 커짐
   const per = atkPower() * T.coefficient / T.tickRate;
   let hit = false;
   for (const m of targets) {
     if (m.dead) continue;
     const lim = R + m.r;
-    if (Math.abs(m.x - storm.x) > lim || Math.abs(m.y - storm.y) > lim) continue;
-    if (Math.hypot(m.x - storm.x, m.y - storm.y) > lim) continue;
+    if (Math.abs(m.x - S.x) > lim || Math.abs(m.y - S.y) > lim) continue;
+    if (Math.hypot(m.x - S.x, m.y - S.y) > lim) continue;
     hit = true;
     if (skillFx) bursts.push({ x: m.x, y: m.y, life: .24, max: .24, size: .7 });
     damageMonster(m, Math.max(1, Math.round(per * (0.9 + Math.random() * 0.2))));
@@ -134,12 +141,14 @@ function stormHit(){
   if (hit) { playSkillHit('stormBlade', .5); if (skillFx) shake = Math.max(shake, 3); }
 }
 function updateStorm(dt){
-  if (storm.left <= 0) return;
-  storm.left -= dt; storm.age += dt; storm.spin += dt * storm.tier.spinSpeed;
-  storm.tick -= dt;
-  const step = 1 / storm.tier.tickRate;
-  while (storm.tick <= 1e-6) { storm.tick += step; stormHit(); }
-  if (storm.left < 0) storm.left = 0;
+  for (let i = storms.length - 1; i >= 0; i--) {
+    const S = storms[i];
+    S.left -= dt; S.age += dt; S.spin += dt * S.tier.spinSpeed;
+    S.tick -= dt;
+    const step = 1 / S.tier.tickRate;
+    while (S.tick <= 1e-6) { S.tick += step; stormHit(S); }
+    if (S.left <= 0) storms.splice(i, 1);
+  }
 }
 
 function updateSkill(dt){
@@ -157,7 +166,7 @@ function updateSkill(dt){
       damageMonster(m, Math.max(1, Math.round(p.power * p.tier.coefficient * (0.9 + Math.random()*0.2))));
     }
     if (skillFx) shake = Math.max(shake, hit ? 9 : 5);
-    play('slash', .5); if (hit) playSkillHit('risingSlash', .6);
+    playSkillHit('risingSlash', .6);   // 기본 타격음('slash') 대신 스킬 타격음(sounds/rising_slash/소리1.wav) — 맞히든 못 맞히든 줄마다 재생
   }
   for (let i = swords.length - 1; i >= 0; i--) {
     const s = swords[i];

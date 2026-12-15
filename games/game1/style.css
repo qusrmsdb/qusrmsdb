@@ -44,7 +44,7 @@ body{
   max-width:880px;margin:0 auto;padding:9px 10px;
   display:grid;gap:8px;align-items:stretch;
   grid-template-columns:118px minmax(150px,1fr) auto auto;
-  grid-template-rows:132px;line-height:1.25;
+  grid-template-rows:auto;min-height:132px;line-height:1.25;
 }
 .bu-info,.bu-inv,.bu-cmd{
   border:1px solid rgba(138,106,47,.5);border-radius:3px;padding:6px;
@@ -76,6 +76,11 @@ body{
 }
 .bar>i{display:block;height:100%;width:0%;background:linear-gradient(to right,#6e0f16,#d6342a);transition:width .18s ease-out}
 .bar>span{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;letter-spacing:.04em;color:rgba(240,228,210,.92);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000}
+.hpbar{ /* 플레이어 HP: 칸 단위 (기본 4칸 — config.js PLAYER_HP) */
+  display:flex;gap:3px;height:14px;flex:0 0 auto
+}
+.hpbar>i{flex:1;display:block;border:1px solid rgba(168,48,40,.7);border-radius:2px;background:rgba(40,10,14,.9);box-shadow:inset 0 0 4px rgba(0,0,0,.7)}
+.hpbar>i.on{background:linear-gradient(180deg,#ff7a6a,#b8202a 60%,#7a121a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 4px rgba(214,52,42,.45)}
 .ustat{margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px;flex:1;font-size:12.5px}
 .ustat>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px dashed rgba(168,48,40,.25);padding-bottom:2px}
 .ustat dt{color:rgba(217,207,196,.6);white-space:nowrap}
@@ -88,7 +93,18 @@ body{
 .goldv b{font-weight:600}
 
 /* 인벤토리 (3×2) */
-.bu-inv{display:flex;align-items:center;justify-content:center}
+.bu-inv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.inv-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+.inv-btns button{
+  height:24px;min-width:0;line-height:1;font-family:Hahmlet,serif;font-size:11.5px;letter-spacing:.03em;white-space:nowrap;
+  color:var(--parch);padding:0 4px;border-radius:3px;cursor:pointer;
+  background:linear-gradient(180deg,#2a1a20,#120a0e);border:1px solid rgba(168,48,40,.6);box-shadow:inset 0 1px 0 rgba(214,52,42,.2)
+}
+.inv-btns button:hover{border-color:rgba(214,162,74,.8)}
+.inv-btns button:active{transform:translateY(1px)}
+.inv-btns button.on{border-color:#d6a24a;color:#f6e2a2;background:linear-gradient(180deg,#4a2c14,#1c0f08)}
+.inv-btns button:disabled{opacity:.5;cursor:default}
+#homeBtn{border-color:rgba(214,162,74,.65);color:#f6e2a2}
 
 /* 명령 카드 (스킬 3×2 + 버튼 열) */
 .bu-cmd{display:flex;gap:6px;align-items:stretch;min-height:0}
@@ -121,6 +137,7 @@ body:not(.sk-on) #cmdIdle{display:flex}
   .uname b{font-size:14px}
   .uname span{display:none}
   .bar{height:13px}
+  .hpbar{height:12px}
   .ustat{font-size:11.5px;gap:2px}
   .plv{font-size:11px;left:3px;bottom:3px;padding:0 5px}
   #cmdIdle{width:auto;flex-direction:row;gap:8px;height:var(--ksz);padding:0 8px}
@@ -333,6 +350,12 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none;-webki
 .vrow b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 /* 스킬 이펙트 버튼이 꺼져 있을 때는 흐리게 */
 #fxBtn.off{opacity:.62;border-color:rgba(217,207,196,.28)}
+/* 개발자 모드 버튼: 꺼짐=흐리게 / 켜짐=초록 */
+#lowBtn:not(.on){opacity:.7}
+#lowBtn.on{background:linear-gradient(180deg,#1d4a6e,#0a1f33);border-color:#5ab0e8;color:#d6efff;box-shadow:0 0 12px rgba(90,176,232,.4),inset 0 1px 0 rgba(160,210,255,.3)}
+#devBtn:not(.on){opacity:.7}
+#devBtn.on{background:linear-gradient(180deg,#1f5a2a,#0b2412);border-color:#5ad06a;color:#d6ffd9;box-shadow:0 0 12px rgba(90,208,106,.4),inset 0 1px 0 rgba(160,255,170,.3)}
+#devBtn[hidden]{display:none}
 
 
 /* ==========================================================================
@@ -346,6 +369,10 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none;-webki
   display:none;flex-direction:column;gap:4px
 }
 body.sk-on #skillBar{display:flex}
+/* 11차: 자동사냥 ON 이면 스킬 바 잠금 — 흐리게 + 클릭 불가 + 자물쇠 표시 */
+body.sk-lock #skillBar{position:relative}
+body.sk-lock #skSlots{filter:grayscale(.85) brightness(.55);pointer-events:none}
+body.sk-lock #skillBar::after{content:'🔒 자동사냥 중';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;font-weight:700;color:#ffd9a8;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none}
 #skSlots{display:grid;grid-template-columns:repeat(3,var(--ksz));grid-auto-rows:var(--ksz);align-content:start;gap:5px}
 .sk{
   --c:#d6a24a;--p:0deg;--sz:var(--ksz);
@@ -442,7 +469,7 @@ body.sk-on #skillBar{display:flex}
    ========================================================================== */
 #lobby{display:none}
 html.lobby #bottomUI,html.lobby #zoomCtl,html.lobby #game,html.lobby #sheet,html.lobby #shopOpenBtn,
-html.lobby #soundPanel,html.lobby #statPanel,html.lobby #toast,html.lobby #itemMenu,html.lobby #skTip,html.lobby #dragGhost{display:none !important}
+html.lobby #soundPanel,html.lobby #bagPanel,html.lobby #statPanel,html.lobby #toast,html.lobby #itemMenu,html.lobby #skTip,html.lobby #dragGhost{display:none !important}
 html.lobby body{touch-action:auto}
 #lobby [hidden]{display:none !important}
 
@@ -603,3 +630,24 @@ html.lobby #lobby::after{
 @media (prefers-reduced-motion:reduce){ .lb-slot{transition:none} }
 
 #lobbyBtn.on{background:linear-gradient(180deg,#7a1a16,#3a0b0b);border-color:#d6342a;color:#ffd9c9}
+
+
+/* ==========================================================================
+   12. 가방 (6x3) — 장비칸(하단 3x2)과 같은 .slot 을 쓴다. 열고 닫기는 inventory.js
+   ========================================================================== */
+#bagPanel{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--ui-h) + 10px);z-index:7;display:none;
+  padding:8px 10px 10px;border:1px solid var(--line);border-top:2px solid #7a5a28;border-radius:8px;
+  background:var(--panel);box-shadow:0 12px 30px rgba(0,0,0,.65)
+}
+#bagPanel.show{display:block}
+.bag-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.bag-hd b{font-family:Hahmlet,serif;font-weight:400;font-size:14px;letter-spacing:.1em;color:var(--gold)}
+.bag-hd span{flex:1;font-size:10.5px;color:rgba(217,207,196,.5);white-space:nowrap}
+.bag-hd button{
+  width:22px;height:22px;line-height:1;padding:0;font-size:15px;cursor:pointer;color:var(--parch);
+  border:1px solid var(--line);border-radius:4px;background:linear-gradient(180deg,#2a1a20,#120a0e)
+}
+#bagGrid{display:grid;grid-template-columns:repeat(6,var(--isz));gap:5px}
+.slot.over{outline:2px dashed #9be37a} /* 드래그 중 놓을 수 있는 칸 */
+@media (max-width:759px){ .bag-hd span{display:none} .bag-hd b{flex:1} }

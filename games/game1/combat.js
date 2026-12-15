@@ -8,7 +8,7 @@
 let shake = 0;
 function addBurst(x, y, size){
   bursts.push({ x, y, life:.38, max:.38, size });
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0, n = lowSpec ? 4 : 14; i < n; i++) {   // 저사양이면 불꽃 4개만
     const a = Math.random()*6.283, sp = 60 + Math.random()*150;
     sparks.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life:.42, max:.42,
       len: 4 + Math.random()*7, c: Math.random() < .5 ? '#ff5a3a' : (Math.random() < .5 ? '#ffb347' : '#ffe9d0') });
@@ -78,7 +78,7 @@ function damageMonster(m, dmg){
   if (m.hp > 0) return;
   m.dead = true; m.respawn = performance.now() + 1000 * (m.king ? (KING_RESPAWN[m.zone] ?? 10) : NORMAL_RESPAWN);   // 부활시간: config.js KING_RESPAWN / NORMAL_RESPAWN
   if (m === lockTarget) lockTarget = null;          // 고정 대상을 처치했으니 다음 대상을 새로 고른다
-  const mul = m.king ? 10 : 1;
+  const mul = (m.king ? 10 : 1) * (m.rw || 1);   // m.rw: 비밀 던전 몬스터 보상 배율
   state.gold += m.t.gold * mul;
   if (!isMax()) state.exp += m.t.exp * mul;
   addBurst(m.x, m.y, m.king ? 3 : 2); shake = Math.max(shake, m.king ? 14 : 8);
@@ -93,6 +93,8 @@ function damageMonster(m, dmg){
       play('levelup', .35);
     }
   }
+
+  dungeonKill(m);   // 비밀 던전: 포털 처치 수 세기 / 던전 클리어 확인 (dungeon.js)
 
   // 구역 처치 보너스 (공격력 영구 상승)
   if (KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {
@@ -158,7 +160,7 @@ function attackNearest(){
 }
 
 /* ---------- 허공 공격 ----------
-   Auto Attack OFF 상태에서 Z 를 누르면, 사거리 안에 적이 없어도 바라보는 방향으로 기본공격 모션을 낸다 (피해 없음).
+   Z 를 누르면(자동사냥 ON/OFF 모두), 사거리 안에 적이 없어도 바라보는 방향으로 기본공격 모션을 낸다 (피해 없음).
    원거리 직업은 바라보는 방향으로 화살/마력탄도 날아간다. */
 function attackAir(){
   const cd = classDef();

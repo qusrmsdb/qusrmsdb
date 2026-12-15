@@ -157,6 +157,72 @@ function updateShopProximity(){
 shopOpenBtn.addEventListener('click', e => { e.stopPropagation(); openShop(); });
 document.getElementById('closeBtn').addEventListener('click', closeShop);
 
+/* ---------- 귀환: 드워프 상점 앞으로 순간이동 (하단 UI '귀환' 버튼 / B 키) ----------
+   리그 오브 레전드식 귀환: 누르면 RETURN_HOME.castTime(2초) 동안 '귀환 시전'(채널링)을 하고, 끝까지 버티면 순간이동한다.
+   · 시전 중 이동 · Z 공격 · 스킬 사용 · 자동사냥 ON 을 하면 취소 (취소는 재사용 대기 없음). 버튼/B 를 다시 눌러도 취소.
+   · 던전 안이면 시전이 끝날 때 던전에서 나온 뒤 이동. 자동사냥은 시전을 시작할 때 OFF (깃발이 엉뚱한 곳에 남지 않도록).
+   · 재사용 대기 RETURN_HOME.cooldown 초는 '귀환이 끝난 뒤'부터 센다. 이미 상점 근처면 시전하지 않음.
+   · 도착 위치 = 상점 앞마당(상점 중심에서 아래로 RETURN_HOME.offsetY).
+   · 연출은 render-recall.js (recall · recallFx 를 읽어서 그림) */
+const homeBtn = document.getElementById('homeBtn');
+let homeReadyAt = 0, homeLabel = '', homeOn = false;
+const recall = { on: false, el: 0, x: 0, y: 0 };   // 귀환 시전 상태: el = 지금까지 흐른 시간(초), x·y = 시전 시작 위치
+const recallFx = [];                               // 시전 끝난 뒤 남는 잔광: { x, y, kind: 'depart' | 'arrive', age }
+const RECALL_FX_LIFE = .8;
+function cancelRecall(msg){
+  if (!recall.on) return;
+  recall.on = false;
+  if (msg) toast(msg);
+}
+function returnHome(){
+  unlock();
+  if (recall.on) { cancelRecall('귀환 취소'); return; }   // 시전 중에 다시 누르면 취소
+  const now = performance.now();
+  if (now < homeReadyAt) { toast('귀환 재사용 대기 ' + Math.ceil((homeReadyAt - now) / 1000) + '초'); return; }
+  if (!dungeon.on && shopDist() < SHOP_NEAR) { toast('이미 상점 근처에 있어요'); return; }
+  closeMenu();
+  if (auto) setAuto(false);
+  zAtk = false; input.active = false; input.dx = input.dy = 0;
+  recall.on = true; recall.el = 0; recall.x = player.x; recall.y = player.y;
+  play('hit', .12);
+}
+function finishRecall(){
+  recall.on = false;
+  recallFx.push({ x: player.x, y: player.y, kind: 'depart', age: 0 });
+  if (dungeon.on) leaveDungeon();                       // 던전 몬스터 정리 + 던전 상태 해제 (위치는 아래에서 덮어씀)
+  if (auto) setAuto(false);
+  zAtk = false; input.active = false; input.dx = input.dy = 0;
+  player.x = SHOP.x; player.y = SHOP.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;
+  resetMove(); savePos();
+  recallFx.push({ x: player.x, y: player.y, kind: 'arrive', age: 0 });
+  addBurst(player.x, player.y, 1.6);
+  play('levelup', .4); toast('드워프 상점으로 귀환'); say('귀환!', true);
+  homeReadyAt = performance.now() + RETURN_HOME.cooldown * 1000;
+}
+// 매 프레임(main.js): 시전 진행 · 취소 조건 확인 · 연출 나이 갱신
+function updateRecall(dt){
+  for (let i = recallFx.length - 1; i >= 0; i--) { recallFx[i].age += dt; if (recallFx[i].age > RECALL_FX_LIFE) recallFx.splice(i, 1); }
+  if (!recall.on) return;
+  if (Math.hypot(player.x - recall.x, player.y - recall.y) > 1.5) return cancelRecall('귀환 취소 · 이동');
+  if (zAtk) return cancelRecall('귀환 취소 · 공격');
+  if (auto) return cancelRecall('귀환 취소 · 자동사냥');
+  recall.el += dt;
+  if (recall.el >= RETURN_HOME.castTime) finishRecall();
+}
+homeBtn.addEventListener('click', e => { e.stopPropagation(); homeBtn.blur(); returnHome(); });
+// 매 프레임(main.js): 버튼 글자 — 시전 중이면 남은 초(소수 1자리, 누르면 취소), 재사용 대기 중이면 남은 초
+function updateReturnBtn(now){
+  let t, on = false, dis = false;
+  if (recall.on) { t = '귀환 ' + Math.max(0, RETURN_HOME.castTime - recall.el).toFixed(1); on = true; }
+  else {
+    const left = Math.max(0, Math.ceil((homeReadyAt - now) / 1000));
+    t = left > 0 ? '귀환 ' + left : '귀환'; dis = left > 0;
+  }
+  if (t !== homeLabel) { homeLabel = t; homeBtn.textContent = t; }
+  if (dis !== homeBtn.disabled) homeBtn.disabled = dis;
+  if (on !== homeOn) { homeOn = on; homeBtn.classList.toggle('on', on); }
+}
+
 /* ---------- 강화 결과 연출 ---------- */
 new MutationObserver(() => {
   const c = msgEl.className;

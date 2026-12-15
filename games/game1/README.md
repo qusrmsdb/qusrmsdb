@@ -10,12 +10,12 @@
 - **실행:** `index.html` 더블클릭. 서버·빌드 도구 없음. 순수 HTML + JS + CSS.
 - **구조:** 모듈(import)이 **아니다.** 모든 `.js`가 `<script>`로 순서대로 로드되며 **전역 변수·함수를 공유**한다.
   → 로드 순서가 중요하고, 이름이 겹치면 오류가 난다.
-- **게임 내용:** 가로로 이어진 9개 구역(11×11 몬스터), 구역 중앙에 구역왕, 맵 위쪽에 드워프 상점(구매/판매/조합/강화) + 샌드백.
-  자동 습득 스킬 2개 — **Rising Slash**(Lv10 습득, **Lv30·60·100에 범위 강화** → Lv.1~Lv.4, 플레이어가 바라보는 방향으로 발동), **Storm Blade**(Lv20 습득, 붉은 검이 사방으로 펼쳐져 빙글빙글 도는 연출, **Lv50·90·140에 범위(반경)·검 수 강화** → Lv.1~Lv.4, 발동한 자리에 고정). 자동 장착 인벤토리(**6칸**), 자동사냥, 구역 처치 시 공격력 영구 상승.
+- **게임 내용:** **맵 5개**(13차) × 맵마다 구역 3개 = 15구역(11×11 몬스터), 구역 중앙에 구역왕, 맵마다 위쪽에 드워프 상점(구매/판매/조합/강화) + 샌드백. 맵: ①초원의 숲(슬라임·멧돼지·늑대) ②고블린 동굴(고블린·스켈레톤·좀비) ③거대 나무 숲(리자드맨·오크·트롤) ④유적지(오우거·골렘·가고일) ⑤마왕성 입구(리치·데몬·드래곤). **각 맵 오른쪽 끝 포털(Z)로 다음 맵**, 2번 맵부터 왼쪽 끝 포털로 이전 맵.
+  자동 습득 스킬 2개 — **Rising Slash**(Lv10 습득, **Lv30·60·100에 범위 강화** → Lv.1~Lv.4, 플레이어가 바라보는 방향으로 발동), **Storm Blade**(Lv20 습득, 붉은 검이 사방으로 펼쳐져 빙글빙글 도는 연출, **Lv50·90·140에 범위(반경)·검 수 강화** → Lv.1~Lv.4, 발동한 자리에 고정). 자동 장착 인벤토리(**장비칸 6칸 + 가방 6x3**), 자동사냥, 구역 처치 시 공격력 영구 상승.
 - **Auto Attack ON/OFF (4차, 8차에 이름·조작 변경):** HUD `Auto Attack ON/OFF` 버튼(`#atkBtn`) 또는 **Space 키**로 토글. **ON**(기본) = 기존처럼 일반 공격 자동 + 확률로 스킬 자동 발동, 스킬 바는 **안 보임**. **OFF** = 일반 공격·확률 발동이 멈추고 **`Z` 키(누르고 있으면 공격 속도대로 계속)가 기본 공격**이 되며, **스킬 바(Q W E / A S D 6칸)** 가 나타나 `Q`=Rising Slash, `W`=Storm Blade 를 직접 사용(E A S D 는 빈 슬롯). 스킬 바에 **쿨다운 표시**, 슬롯에 **마우스를 올리면 상세 카드**(8차에 `상세` 버튼·전체 창 삭제)(재사용 대기·피해·범위·다음 강화 등). 슬롯 클릭/터치로도 사용. 자세한 규칙은 「7. 주의사항」.
 - **스킬 이펙트 ON/OFF:** HUD의 `이펙트 ON/OFF` 버튼. 끄면 Rising Slash·Storm Blade의 **화면 연출만** 생략(피해·소리·쿨타임은 그대로).
 - **스킬 타격음:** 두 스킬 모두 `소리1.wav` 로 **고정**(선택 메뉴 삭제). 소리를 바꾸려면 `sounds/rising_slash/소리1.wav`, `sounds/storm_blade/소리1.wav` 파일을 교체.
-- **조작:** 이동 = **방향키**(또는 조이스틱). Auto Attack OFF 일 때 기본 공격 = **Z**, 스킬 = **Q W E / A S D**(한글 입력 상태에서도 같은 자리 키로 동작). **WASD 이동은 삭제됨.** 상호작용(상점 열기/닫기, 바닥 아이템 줍기) = **Z 키 하나뿐**(「7. 주의사항」 참고) — Z 로 할 상호작용이 없을 때만 기본 공격. **인벤토리 칸을 끌어서 게임 화면에 놓으면 그 자리 바닥에 떨어진다**(드래그 앤 드롭, 8차).
+- **조작:** 귀환 = **B**(2초 시전, 움직이면 취소) · 가방 = **I** · 개발자 모드 = 하단 `개발자` 버튼(config.js `DEV_MODE` 값으로 능력치 고정) · 이동 = **방향키**(또는 조이스틱). Auto Attack OFF 일 때 기본 공격 = **Z**, 스킬 = **Q W E / A S D**(한글 입력 상태에서도 같은 자리 키로 동작). **WASD 이동은 삭제됨.** 상호작용(상점 열기/닫기, 바닥 아이템 줍기) = **Z 키 하나뿐**(「7. 주의사항」 참고) — Z 로 할 상호작용이 없을 때만 기본 공격. **인벤토리 칸을 끌어서 게임 화면에 놓으면 그 자리 바닥에 떨어진다**(드래그 앤 드롭, 8차).
 - **저장:** `localStorage` (gold, lvl, exp, px, py, layout, inv, kills, kingKills, sfxVol, bgmVol, **skillFx**(스킬 이펙트 ON=1/OFF=0), **autoAtk**(자동공격 ON=1/OFF=0))
 - **언어:** 코드 주석·UI 문구 모두 한국어.
 
@@ -49,10 +49,12 @@
 | 파일 | 크기 | 역할 |
 |---|---|---|
 | `save.js` | 2KB | 저장 키(`K` — `skillFx` `autoAtk` 포함), `state`(gold/lvl/exp/위치/처치수), `saveCore()`, `savePos()`, 헬퍼 `num` `put` |
-| `world.js` | 5KB | 맵 치수 상수(CELL/BLOCK/GAP/ZONES), 상점·샌드백 좌표, **`TYPES`(몬스터 9종)**, `monsters` 배치, `dummies`, `targets`, 장식물 `props`, 저장 레이아웃 버전 `LAYOUT` |
+| `world.js` | 7KB | 구역 치수(CELL/BLOCK/GAP/ZONES), **맵 배치(13차): `MAP_COUNT` `MAP_W/H` `MAP_STRIDE` `mapRect(m)` `mapAt(x)` `mapNow()` `playRect()` `mapStart(m)` `mapNextPos/mapBackPos(m)` `shopPos/sandbagPos(m)`**, `SHOP`·`SANDBAG_POS`(지금 있는 맵의 것을 돌려주는 getter), `DG_MAP`·`DG_ROOM`(던전 맵), **`TYPES`(몬스터 15종)**, `monsters`(각각 `map` 번호 보유) 배치, `dummies`(맵마다 샌드백 1개), `targets`, 장식물 `props`, 저장 레이아웃 버전 `LAYOUT`(옛 `row15-v3-shop` 저장은 서 있던 구역의 맵 시작 지점으로 이전) |
+| `maps.js` | 2KB | **맵 포털(13차 신설)**: `MAP_PORTALS[m]`(다음/이전 포털 목록) `mapPortalsHere()` `travelMap(p)` `mapInteract()`(Z) `mapTapAt()`(터치). 설정은 `config.js` 의 `MAPS` `MAP_ZONES` `MAP_PORTAL`. `dungeon.js` 다음, `main.js` 앞에 로드 |
 | `stats.js` | 2KB | 계산 함수: `atkPower` `atkSpeed` `moveSpeed` `expNeed` `killBonus` `weaponAtk` `enhCost` `enhChance` + 숫자 표기 `fmt` |
 | `canvas.js` | 2KB | `cv` `ctx` `vw` `vh`, 화면 크기 맞춤 `resize()`, 잔디 타일 `grassPattern` |
 | `runtime.js` | 1KB | 실행 중 값: `player`, 카메라 `camX/camY`, `floaters` `bursts` `sparks`, `auto`(자동사냥), `flag`, `autoTarget`, **`skillFx`**(스킬 이펙트 켜짐 여부), **`autoAtk`**(Auto Attack 켜짐 여부), **`zAtk`**(OFF 일 때 Z 누름 중) |
+| `dungeon.js` | 6KB | **비밀 던전 포털(10차)**: `dungeon` 상태, `dungeonKill`(처치 수 → 포털 생성), `spawnPortal`, `enterDungeon`/`leaveDungeon`, `dungeonInteract`(Z)/`dungeonTapAt`(터치), `updateDungeon`(포털 유지시간·제한시간·방 가두기), `dungeonZoneText`. 설정은 `config.js` 의 `SECRET_DUNGEON` |
 | `input.js` | 5KB | **방향키**(WASD 없음), 터치·마우스 조이스틱, **Z 상호작용 `interact()`**(상점 열기/닫기 → 바닥 아이템 줍기, 할 게 있었으면 `true`), **Auto Attack OFF 일 때 Z 로 할 게 없으면 `zAtk=true`(누르는 동안 기본 공격, `main.js` 가 읽음)**, **Space = `toggleAutoAtk()`**, **Auto Attack OFF 일 때 Q W E A S D → `useSkillSlot()`**(`SKILL_BAR.keys`, select/input 포커스 땐 무시), ESC(닫기). 마우스 클릭 상호작용 없음, 터치 기기만 탭 보조 |
 | `zoom.js` | 3KB | **화면 확대/축소(7차 신설, 50~300%).** 휠 · `+ − 0` 키 · 오른쪽 위 조절 바(`#zoomCtl`) · 터치 핀치. 범위·단계는 `config.js` 의 `ZOOM_VIEW`. 상태 `zoom`/`zoomTarget` 은 runtime.js, 적용은 main.js |
 | `hud.js` | 3KB | 레벨/경험치/골드 표시 `hud()`, 자동사냥 버튼(켜면 자동공격도 같이 켬), **Auto Attack 버튼 `#atkBtn`(`paintAtk` `setAutoAtk` `toggleAutoAtk` — 끄면 자동사냥도 같이 꺼짐)**, **스킬 이펙트 버튼 `#fxBtn`(`paintFx` `setSkillFx`)**, 알림 `toast()` |
@@ -62,6 +64,7 @@
 | `skills.js` | 9KB | **Rising Slash**(레벨 단계 `skillTierAt`/`skillTier`, 바라보는 방향 발동 `facingVec`→`castSkill`, 줄 판정 `skillRow`) · **Storm Blade**(단계 `stormTierAt`/`stormTier`/`stormTitle`/`nextStormUpgrade`, 소환 자리 고정, 발동 시점 단계를 `storm.tier`에 스냅샷) 발동/피해/갱신 `tryProcSkills`(**자동공격 ON 일 때만** 확률 발동) `updateSkill` `startStorm` `stormHit`, **수동 사용 `manualCast(id)`(+ Storm 쿨다운 `stormCd`)**. **`skillFx`가 꺼져 있으면** 칼 연출(`swords`)·타격 버스트·화면 흔들림을 만들지 않음(피해는 `pendingRows`/`stormHit`가 그대로 처리). 타격음은 `playSkillHit()` |
 | `skillbar.js` | 11KB | **스킬 바 UI(4차 신설).** `SKILL_DEFS`(스킬별 아이콘·설명·상세 행·쿨다운 getter), 6칸 슬롯 생성, `useSkillSlot(i)`(키/클릭/터치 → `manualCast`), `updateSkillBar()`(매 프레임 쿨다운 부채꼴·남은 초 갱신, 값이 바뀐 슬롯만 DOM 수정), `syncSkillBar()`(Auto Attack ON 이면 바·카드 숨김), 슬롯 hover 상세 카드 `skTip`(떠 있는 동안 0.1초마다 갱신). `상세` 버튼·전체 창은 8차에 삭제. 규칙은 `skills.js`, 여기는 표시·입력 연결만 |
 | `statpanel.js` | 5KB | "스탯" 버튼 창 `renderStats()` (스킬 행: Rising Slash/Storm Blade 현재 단계·범위·다음 강화 레벨) |
+| `render-dungeon.js` | 5KB | 던전 방 바닥 `drawDungeonRoom`, 포털(소용돌이+빛기둥) `drawPortals`, (화면 밖 포털 방향 화살표 `drawPortalHud` 는 14차에 삭제) |
 | `main.js` | 5KB | **매 프레임 루프 `frame()`**(이동→자동사냥→공격(**Auto Attack OFF 면 Z 누르는 동안만**)→스킬→스킬 바 갱신→그리기 호출) + 시작 코드. **항상 게임 로직 중 마지막에 로드** |
 
 ### 2-4. 소리
@@ -81,6 +84,7 @@
 | `render-skills.js` | 5KB | `drawSkillFloor`(방향에 맞게 회전한 범위 예고) `drawSkillSword` `drawSandbag` | Rising Slash, 샌드백 모양 |
 | `render-storm.js` | 18KB | `drawStormFloor` `drawStorm` (+ 내부: `sbLayers` `sbOpen` `sbOmega` `sbGeom` `sbBuild` `sbBladeSub` `sbDrawSword` `sbDecor`) | **Storm Blade — 붉은 검이 사방으로 펼쳐지며 빙글빙글 도는 검의 바퀴.** 꽃처럼 펼쳐지지만 꽃은 아니고, Rising Slash 와 같은 붉은 직선 검이다. 외부 라이브러리 없이 캔버스 2D + 3D 투영(아래 「6-1」). 반경·검 수는 **`storm.tier`**(skills.js)에서 읽음 |
 | `render-fx.js` | 2KB | `drawEffects` `drawFloaters` | 타격 버스트·스파크, 떠오르는 숫자(데미지/골드/알림) |
+| `render-recall.js` | 6KB | `drawRecallFloor`(발밑 마법진) `drawRecallFront`(빛기둥·입자·시전 바) `drawRecallFx`(출발/도착 잔광) | 귀환 2초 시전 연출 (14차). `shop.js` 의 `recall`·`recallFx` 를 읽음 |
 | `render-ui.js` | 1KB | `drawJoystick` `vignette` | 조이스틱, 화면 가장자리 어둡게 (마지막에 로드) |
 
 ## 3. 작업별로 필요한 파일
@@ -127,12 +131,14 @@
 | **효과음/배경음악/음량** | `audio.js` | 새 효과음은 `SND_DATA`에 base64 추가 + `SOUNDS`/`MIN_GAP` 등록. 재생은 `play('이름', 음량)` |
 | **저장 항목 추가** | `save.js`(`K`, `state`, `saveCore`), 그 값을 쓰는 파일 | 기존 저장과 호환되게 기본값 필수 |
 | **저장 데이터 초기화/맵 구조 변경 시 위치 리셋** | `world.js`(`LAYOUT` 문자열 변경) | 바꾸면 플레이어 위치가 시작점으로 돌아감 |
+| **맵 이름·분위기(바닥 색)·장식물·맵 수 변경** | `config.js`(`MAPS` `MAP_ZONES` `MAP_PORTAL`), `world.js`, `maps.js` | `MAPS.length × MAP_ZONES` 는 `ZONES`(15)와 같아야 함. 이전 맵 포털을 없애려면 `MAP_PORTAL.backPortal=false`. 맵 크기는 `world.js`(`GRID_X` `MAP_PAD_R`) |
+| **맵 포털 모양/위치/이동 규칙** | `maps.js`(`MAP_PORTALS` `travelMap`), `world.js`(`mapNextPos` `mapBackPos`), `render-dungeon.js`(`drawPortals`) | 도착 자리는 포털에서 100px 떨어짐(도착하자마자 다시 타지 않게) |
 | **새 `.js` 파일 추가** | `index.html` | 아래 「4. 로드 순서」에 맞는 자리에 `<script>` 추가 |
 
 ### 3-1. 새 구역/몬스터 추가 체크리스트
 구역 수는 **여러 파일의 배열 길이가 서로 맞아야** 합니다(현재 9).
 1. `config.js` — `ZONE_HP`, `ZONE_GOLD`, `ZONE_EXP`, `KILL_ATK.perKill` 배열 끝에 값 추가
-2. `world.js` — `ZONES` 숫자 올리기, `TYPES`에 몬스터 추가 (구역은 **오른쪽으로만** 추가, 최대 `ZONE_SLOTS`=30)
+2. `world.js` — `ZONES` 숫자 올리기, `TYPES`에 몬스터 추가. 구역 3개가 한 맵이므로 `config.js` 의 `MAPS` 에 맵을 1개 더 추가해야 함(`MAPS.length × MAP_ZONES = ZONES`). 새 맵은 마지막 맵 오른쪽에 자동 배치(`MAP_STRIDE`)
 3. `render-ground.js` — `THEME`에 구역 이름/색 추가 (스탯 창·구역 표시 이름도 여기서 가져옴)
 4. `render-monsters.js` — `drawMonsterBase`에 새 몬스터 그림 추가
 5. (저장은 `ZONE_HP.length` 기준으로 자동 확장되어 `save.js`는 수정 불필요)
@@ -169,6 +175,8 @@
 <script src="combat.js"></script>
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
+<script src="dungeon.js"></script>   <!-- 비밀 던전 포털 -->
+<script src="maps.js"></script>   <!-- 맵 포털 (world.js · dungeon.js 뒤, main.js 앞) -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · shop.js(sheet) · statpanel.js(statPanel) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 <!-- 소리 -->
@@ -183,6 +191,7 @@
 <script src="render-skills.js"></script>
 <script src="render-storm.js"></script>
 <script src="render-fx.js"></script>
+<script src="render-recall.js"></script>   <!-- shop.js 의 recall 을 읽음 -->
 <script src="render-ui.js"></script>
 ```
 
@@ -233,11 +242,11 @@
 
 1. 입력 읽기(**방향키**/조이스틱) → 이동. 수동 조작이 들어오면 자동사냥 자동 해제. (Z 상호작용은 프레임 루프가 아니라 `keydown` 이벤트에서 즉시 처리)
 2. 자동사냥이면 깃발 지점에서 가장 가까운 몬스터로 이동
-3. 월드 경계 보정, 현재 구역 이름 갱신, 카메라 추적
+3. **지금 맵 영역(`playRect()`) 안으로 위치 보정**, 현재 맵·구역 이름 갱신, 카메라 추적(카메라도 지금 맵 안에서만)
 4. 죽은 몬스터 리스폰 확인
 5. 공격 타이머 → (**자동공격 ON 일 때만**, 또는 `AUTO_ATTACK.offKeepsBasicAttack`) `attackNearest()` → `damageMonster()` (골드·경험치·레벨업·처치 보너스) → `tryProcSkills()` (확률로 스킬 발동 — Rising Slash 는 **현재 바라보는 방향 `player.dir`**, 가장 가까운 적과 무관)
 6. `updateSkill()`(쿨다운 `skillCd`·`stormCd` 감소) / **`updateSkillBar()`(스킬 바 표시 갱신)** / `updateShopProximity()`. (스킬 수동 사용은 프레임 루프가 아니라 `keydown`/슬롯 `pointerdown` 이벤트에서 즉시 `manualCast`)
-7. 그리기: 바닥 → 상점 바닥 → 스킬 바닥(Rising Slash 예고칸 · Storm 장판/그림자 — **`skillFx` OFF면 생략**) → 바닥 아이템 → (y좌표 순으로 몬스터·깃발·플레이어·상점·샌드백·스킬 정렬해서 그림 — 스킬 본체(Storm/칼)는 `skillFx` OFF면 목록에 넣지 않음) → 이펙트 → 떠오르는 숫자 → 조이스틱 → 비네트
+7. 그리기: **지금 맵 밖을 어둡게 칠하고 맵 영역으로 `clip`(다른 맵·축소 시에도 안 보임)** → 바닥(맵 색 덧칠 · 제목 포함) → 상점 바닥 → 스킬 바닥(Rising Slash 예고칸 · Storm 장판/그림자 — **`skillFx` OFF면 생략**) → 바닥 아이템 → (y좌표 순으로 몬스터·깃발·플레이어·상점·샌드백·스킬 정렬해서 그림 — 스킬 본체(Storm/칼)는 `skillFx` OFF면 목록에 넣지 않음) → 이펙트 → 떠오르는 숫자 → 조이스틱 → 비네트
 
 ### 6-1. Storm Blade 연출 구조 (`render-storm.js`) — 붉은 검이 사방으로 펼쳐지며 도는 검의 바퀴
 
@@ -290,6 +299,67 @@
 | 소리 검증 | 합성한 소리의 **실제 청감 품질**은 이 환경에서 들어보지 못했다(파형·스펙트럼·클릭 노이즈·음량만 수치로 확인) | 거슬리는 번호는 `tools/make_sounds.py`의 해당 함수(`rs01`…`sb10`)를 고쳐 재생성 |
 
 ## 9. 작업 기록 (다음 AI 인수인계)
+
+### 2026-12 (15차) — 저사양 모드 (모바일 렉 완화)
+- **설정:** `config.js` `LOW_SPEC = { defaultOn:'auto', pixelRatio:1, fps:30 }`. `'auto'` = 터치 기기면 처음부터 켬, PC 는 꺼짐(저장값이 있으면 그걸 우선). 하단 UI `저사양 ON/OFF`(`#lowBtn`, `hud.js setLowSpec`)로 전환·저장(`K.lowSpec`, 공유 설정). 상태 변수 `lowSpec` 은 `canvas.js` 에 있음(`resize()` 가 쓰므로 가장 먼저).
+- **켜면 줄어드는 것:** ①화면 해상도(`resize()` 의 dpr 를 `pixelRatio` 로 — 가장 큰 효과) ②초당 프레임 상한(`main.js frame()` 맨 앞에서 너무 이른 프레임 건너뜀) ③`ctx.shadowBlur` 전부 무시(`applyLowSpecCtx`) ④몬스터 세부 묘사(`fine=false`)·몬스터 후광 그라데이션·왕 후광 ⑤구역 빛 번짐·플레이어 빛 번짐·화면 가장자리 어둡게(vignette) ⑥타격 섬광 그라데이션→단색, 불꽃 14→4개, 데미지 글자 최대 10개 ⑦스킬 이펙트 자동 OFF(버튼으로 다시 켤 수 있음) ⑧귀환 연출 입자 26→8. **게임 규칙(피해·쿨타임·소리)은 그대로.**
+- **그래도 느리면:** `pixelRatio` 0.75, `fps` 24, 게임 안 확대 슬라이더를 100% 이상으로(축소할수록 한 화면에 그리는 몬스터가 늘어남).
+
+### 2026-12 (14차) — 샌드백 적 취급 · 귀환 B키 2초 시전 · 포털 화살표 삭제 · 개발자 모드
+- **샌드백 = 적:** `config.js` `SANDBAG.asEnemy`(기본 true). 샌드백은 원래 기본공격·스킬엔 맞았지만 **자동사냥이 대상으로 안 삼았음**(`main.js` 가 `monsters` 만 훑고 `lockTarget.sandbag` 이면 매 프레임 풀었음). 이제 `targets`(몬스터+샌드백)에서 깃발 기준 가장 가까운 적을 고르고, 샌드백은 안 죽으므로 한 번 잡으면 계속 때림(DPS 측정용). 고정 대상 표시(`drawTargetMark`)도 샌드백에 나옴. `false` 로 두면 예전처럼 직접 때릴 때만 맞음. ⚠ 상점 근처에 깃발을 세우면 몬스터 대신 샌드백을 때림.
+- **귀환 = B 키 + 2초 시전(롤 방식):** `config.js` `RETURN_HOME = { key:'KeyB', castTime:2, cooldown:3, offsetY:64 }`. `shop.js` `returnHome()` 은 이제 시전만 시작(`recall.on`), `updateRecall(dt)`(main.js `frame()` 맨 앞)가 시간을 쌓다가 `castTime` 이 되면 `finishRecall()` 로 순간이동. **취소 조건:** 이동(시작 위치에서 1.5px 초과) · Z 공격(`zAtk`) · 자동사냥 ON · 스킬 바 스킬 사용(`skillbar.js` → `cancelRecall`) · 버튼/B 다시 누르기. 취소는 재사용 대기 없음, **재사용 대기(`cooldown`)는 귀환이 끝난 뒤부터.** 시작할 때 자동사냥은 OFF. 시전 시간은 프레임 `dt` 누적이라 탭이 백그라운드여도 한꺼번에 끝나지 않음. 시전 중 버튼은 `귀환 1.4`(남은 초, 강조색), 끝난 뒤엔 `귀환 3`(대기, 비활성).
+- **⚠ 가방 키 변경: `B` → `I`** (귀환이 B 를 가져감). `config.js` `BAG_KEY`('KeyI'), `input.js`, `index.html` 툴팁 수정. 귀환 키를 바꾸려면 `RETURN_HOME.key`.
+- **귀환 연출 `render-recall.js`(신설):** 발밑 파란 마법진(반대로 도는 두 고리 + 안쪽으로 모이는 고리) · 점점 굵고 밝아지는 빛기둥 · 소용돌이치며 떠오르는 빛 알갱이 · 끝나기 직전 번쩍 · 발 아래 시전 바(`귀환 1.4s`). 끝나면 출발 자리에 빛이 솟구치고 도착 자리에 내려앉는 잔광 0.8초(`recallFx`). `main.js` 에서 바닥(`drawRecallFloor`)/플레이어 앞(`drawRecallFront`, `vis` 정렬)/잔광(`drawRecallFx`) 세 곳에서 호출.
+- **포털 방향 화살표 삭제:** `render-dungeon.js` 의 `drawPortalHud` 함수와 `main.js` 호출 제거(맵 포털·비밀 던전 포털 모두). 포털 자체와 `Z : 이름` 안내 글자는 그대로.
+- **개발자 모드:** `config.js` `DEV_MODE = { buttonEnabled, defaultOn, atk, atkSpeed, moveSpeed }`. 하단 UI 버튼 열의 `개발자 ON/OFF`(`#devBtn`, `hud.js` `setDevMode`)를 켜면 `stats.js` 의 `atkPower/atkSpeed/moveSpeed` 가 **직업 배율·최대치 제한 없이 config 값 그대로**를 돌려줌(`devOn()`). 상태는 공유 설정 `K.devMode` 로 저장, 런타임 값은 `runtime.js` `devMode`. `buttonEnabled:false` 면 버튼이 숨겨지고 저장된 ON 도 무시됨. 개발자 모드에서도 레벨·장비는 그대로이고 능력치 숫자만 덮어씀.
+- **검증:** Playwright — 샌드백 자동사냥 DPS 측정, 개발자 모드 ON/OFF 값·저장, B 귀환 2초 후 이동, 이동/Z/스킬/재입력 취소, 상점 근처 거부, I 가방, 콘솔 오류 0건.
+
+### 2026-12 (13차) — 맵 5개 분할 · 맵 포털
+요청: 몬스터를 3종씩 끊어 맵 5개로 나누기(초원의 숲 / 고블린 동굴 / 거대 나무 숲 / 유적지 / 마왕성 입구), 다음 맵 포털은 맵 우측 끝.
+- **구조:** 한 좌표계에 맵 5개 + 던전 맵을 `MAP_STRIDE`(맵 폭+800px) 간격으로 멀리 떨어뜨려 놓음(`world.js`). 맵 번호는 x 좌표만으로 정해짐(`mapAt`/`mapNow`). 구역·몬스터 번호(0~14)와 `config.js` 의 구역별 배열(`ZONE_HP` `KILL_ATK.cap` …)은 **그대로**(구역 i → 맵 `floor(i/3)`), 몬스터에 `map` 속성만 추가. 그래서 저장(처치 수 등)·스탯 창·던전 포털 설정은 모두 호환.
+- **한 맵 =** 왼쪽 여백(GRID_X=260, 이전 맵 포털 x=90 / 도착 x=190) + 구역 3개(간격 GAP) + 오른쪽 여백(300, **다음 맵 포털 = 맵 오른쪽 끝에서 110px**). 높이는 기존과 같음. 상점·샌드백은 **맵마다 1개**(`귀환` 은 지금 맵의 상점으로 — 안 그러면 5번 맵에서 1번 맵까지 되돌아와야 해서). `SHOP`/`SANDBAG_POS` 는 getter 라 기존 코드(input/shop/render-shop)는 수정 없이 지금 맵 것을 씀.
+- **보이는 범위:** `main.js` 가 지금 맵(던전이면 `DG_MAP`) 밖을 어둡게 칠하고 그 영역으로 `clip` → 최대 축소(50%)에서도 다른 맵이 안 보임. 플레이어·카메라·바닥 아이템 드롭(`inventory.js dropItem`)도 지금 맵 안으로 제한. 자동사냥은 **같은 맵 몬스터만** 대상.
+- **포털(`maps.js`):** 오른쪽 끝 `다음 맵`(금색) · 2번 맵부터 왼쪽 끝 `이전 맵`(파랑, `MAP_PORTAL.backPortal=false` 로 끌 수 있음). Z(터치는 탭)로 이동, 도착하면 `resetMove()`(카메라 즉시·자동사냥 깃발 재설정)·저장. **마지막 맵(마왕성 입구)엔 다음 포털 없음.** 모양은 던전 포털 `drawPortal` 재사용, (화면 밖 포털 방향 화살표 UI 는 14차에 삭제됨.)
+- **분위기:** `config.js MAPS[].tint`(바닥 덧칠 색) · `props`(바위/덤불/풀 종류). 하단 위치 글자 `맵 이름 · 구역 번호 · 구역 이름`, 스탯 창 처치 보너스 표는 맵별 소제목.
+- **저장 호환:** `LAYOUT` → `maps5-v1`. 옛 `row15-v3-shop` 저장은 서 있던 구역이 속한 맵의 시작 지점으로 이전(그 외엔 1번 맵 시작). 위치 좌표 형식(px/py)은 그대로 — 맵은 x 로 판별.
+- **검증:** Playwright 로 맵별 몬스터 3종·363마리, 포털 1→5 이동/도착 자리/연타 방지, 마지막 맵 다음 포털 없음, 이전 맵 복귀, 경계 이탈 불가(키 꾹), 귀환→현재 맵 상점, 자동사냥 같은 맵, 던전 입·퇴장·던전 안 귀환, 새로고침 복원, 옛 저장 이전, 페이지 오류 0 확인.
+- ※ `tools/verify/*` 는 맵 분할 전 기준이라 일부 기대값(예: 위치·구역 번호)이 어긋날 수 있음. `ZONE_SLOTS` 상수는 삭제됨.
+
+### 2026-12 (12차) — 가방(6x3) · 귀환 버튼 · Storm Blade 재소환 · Rising Slash 소리
+- **장비칸 + 가방:** `config.js` 에 `EQUIP_SIZE`(6, 하단 UI 기존 3x2) · `BAG_COLS/BAG_ROWS`(6x3) · `BAG_SIZE`(18) · `INV_SIZE`(=24, 전체). `inv[0~5]` = 장비칸, `inv[6~23]` = 가방. **자동 장착은 장비칸의 무기만** 후보(`pickEquip`). 새 아이템(줍기·구매·조합)은 앞칸부터 채워지므로 장비칸 → 가방 순. 가방은 하단 `가방` 버튼 / **B 키**로 열고 닫음(ESC 로도 닫힘), `index.html` 의 `#bagPanel`, 스타일은 `style.css` 「12」. 칸끼리 **드래그**하면 옮기기·같은 아이템 합치기·다르면 맞바꾸기(`moveSlot`), 게임 화면에 놓으면 바닥에 떨어짐, 아이템 메뉴에 `가방으로/장비칸으로 옮기기`(`sendToGroup`). 옛 6칸·7칸 저장은 그대로 이어짐(저장 키·구조 호환). 상점 판매/강화/조합은 가방까지 포함해서 동작.
+- **귀환 버튼:** 하단 `귀환`(`#homeBtn`) → `shop.js returnHome()` 드워프 상점 앞(`RETURN_HOME.offsetY`)으로 순간이동. 재사용 대기 `RETURN_HOME.cooldown`초(버튼에 남은 초 표시), 이미 상점 근처면 안 움직임, 던전 안이면 던전 정리 후 이동, 자동사냥은 OFF, 
+- **Storm Blade 버그:** 켜져 있는 동안 다시 발동되면 옛 소환 자리에 지속시간만 채우던 문제 → 플레이어가 소환 자리에서 `STORM_BLADE.respawnDist`(4px) 이상 움직였으면 **지금 위치에 새로 소환**(펼쳐지는 연출·소리 포함)하고, **먼저 만든 것은 지속시간이 끝날 때까지 그 자리에 유지**(`skills.js` `storms[]`, 최대 `STORM_MAX`=8개, 그리기는 `storm` 자리표시자에 복사해서 `render-storm.js` 재사용). 같은 자리면 예전처럼 지속시간만 갱신.
+- **Rising Slash 소리:** 기본 타격음(`play('slash')`) 제거 → 스킬 타격음 `sounds/rising_slash/소리1.wav`(`playSkillHit('risingSlash')`)만, 줄마다 재생(헛쳐도 남).
+- ※ `tools/verify/2_inventory.js` 는 옛 "6칸 가득 + 바닥" 기대값이라 이제 실패함(칸이 24개) — 필요하면 기대값을 고칠 것.
+
+### 2026-12 (11차) — 자동사냥 + Auto Attack 통합
+요청: 자동사냥과 Auto Attack 을 하나로. ON = 스킬 UI 잠김 + 깃발 근처 적 우선 처치(한번 정해진 적은 처치할 때까지 안 바뀜) / OFF = 스킬 UI 잠금 해제 + 스킬 수동 사용 / ON·OFF 모두 허공 기본공격(Z) 가능.
+
+| 항목 | 내용 | 파일 |
+|---|---|---|
+| 통합 | `auto`(자동사냥)와 `autoAtk`(Auto Attack)는 **항상 같은 값**. 바꾸는 곳은 `hud.js` 의 `setAuto(on)`/`toggleAuto()` 하나뿐(Space·버튼 공통). 예전 `setAutoAtk`/`toggleAutoAtk`/`paintAtk`/`#atkBtn` 삭제. 버튼은 `#autoBtn`('자동사냥 ON/OFF') 하나 | `hud.js` `input.js` `index.html` `runtime.js` |
+| ON | 켠 자리에 깃발 → 깃발에서 가장 가까운 적을 `lockTarget` 으로 고정하고 처치할 때까지 유지(기존 main.js 로직 그대로). 일반 공격 + 확률 스킬 자동. **스킬 바 잠김**(`body.sk-lock`: 흐리게·클릭 불가·🔒 표시·슬롯 키는 '거부' 흔들림만) | `main.js` `skillbar.js` `style.css` |
+| OFF | 스킬 바 잠금 해제, Q W E A S D·슬롯 클릭으로 `manualCast`. 일반 공격은 Z 로만 | `skillbar.js` |
+| 허공 공격 | Z(누르는 동안 공속대로)는 ON/OFF 모두 기본 공격. 사거리 안에 적이 없으면 `attackAir()`. (예전엔 OFF 에서만) | `input.js`(`zAtk`) `main.js`(`zNow`) |
+| 직접 이동 | 방향키/조이스틱으로 움직이면 **자동으로 OFF**(`setAuto(false)` + 토스트 → 스킬 잠금도 해제). 깃발은 따라오지 않음(11차 중 한 번 따라오게 했다가 되돌림). 던전 입장·퇴장 때는 ON 유지(깃발만 새 자리로) | `main.js` `dungeon.js` |
+| 저장 | 저장 키를 `autoAtk` → **`autoMode`**(공유 설정)로 교체 — 옛 값(대부분 1)을 이어받으면 시작하자마자 자동사냥이 켜져서. `AUTO_ATTACK.defaultOn` 기본값을 **false** 로 변경(켜진 채 저장했으면 다음 시작도 ON, 그때는 시작 위치가 깃발) | `save.js` `runtime.js` `config.js` |
+
+**주의:** 위 표 이전의 「Auto Attack ON/OFF」·「자동사냥」 설명(2-3, 3, 7, 9차 등)은 통합 전 기준이라 ON/OFF 의 뜻이 다름 — 이제 한 스위치. `tools/verify/5_autoattack_skillbar.js` 는 `#atkBtn`·`toggleAutoAtk` 를 쓰므로 그대로는 실패함(수정 필요).
+**검증:** Playwright — 기본 OFF·스킬 바 보임/잠금 없음 · OFF 에서 Z 허공 공격 · OFF 에서 `manualCast` 성공 · 버튼으로 ON(잠금 클래스·깃발 생성) · ON 에서 `manualCast`='auto'(막힘) · ON 에서 Z 허공 공격(대상 없을 때) · 대상 고정 유지(다른 몬스터를 깃발 위로 옮겨도 안 바뀜) · 방향키 이동 시 자동 OFF(잠금 해제) · Space 로 OFF/ON · 새로고침 후 ON 유지 — 콘솔 오류 0건.
+
+### 2026-12 (10차) — 비밀 던전 포털
+요청: 각 구역 몬스터를 n번 처치하면 구역 안 랜덤 위치에 포털 생성, Z 로 비밀 던전 입장 (구역별 필요 처치 수는 config.js).
+
+| 항목 | 내용 | 파일 |
+|---|---|---|
+| 설정 | `SECRET_DUNGEON`: `killsNeeded`(구역별 처치 수 9개) · `countKing` · `portalSeconds`(0=무제한) · `mobCount` · `boss` · `hpMul` · `rewardMul` · `timeLimit`(0=무제한) | `config.js` |
+| 포털 생성 | 그 구역 일반 몬스터(구역왕은 `countKing`) 처치 수가 `killsNeeded` 에 닿으면 그 구역 블록 안 랜덤 위치(가장자리 90px 제외)에 포털. 포털이 떠 있는 동안은 처치 수를 세지 않음. 하단 위치 글자에 `포털 12/30` · `포털 열림!` 표시, 화면 밖 포털은 가장자리 화살표+거리 | `dungeon.js` `render-dungeon.js` |
+| 입장/퇴장 | 포털 70px 안에서 **Z**(`interact()` 에 이어 붙임 — 줍기 다음, 상점 앞). 터치는 포털 탭. 던전 안 '나가기' 포털에서 Z 로 퇴장 → 들어온 포털 자리로 복귀 | `input.js` |
+| 던전 | 월드 오른쪽 `DG_ROOM`(world.js)에 방. 입장 시 그 구역 몬스터 `mobCount` 마리 + 구역왕(`boss`)을 `monsters`/`targets` 에 추가(`m.dg=true`, 부활 없음), 퇴장 시 제거. 체력 `hpMul`, 골드·경험치 `rewardMul`(`m.rw`, combat.js `mul`). 방 안에 가둠, 시간 초과 시 퇴장. 입장·퇴장 때 자동사냥 해제 | `dungeon.js` `world.js` `combat.js` `main.js` |
+| 저장 | 포털·처치 수는 저장하지 않음(새로고침하면 처음부터). 던전 안에서 저장되면 위치는 들어온 포털 자리로 저장 | `save.js` |
+
+**주의:** 던전 몬스터도 구역 처치 보너스(`KILL_ATK`)와 구역왕 레어템 드랍은 그대로 적용됨(포털 처치 수에는 안 들어감). 자동사냥 대상 선택은 던전 안/밖을 구분(`!!mo.dg !== dungeon.on`).
+**검증:** Playwright 로 처치 수 29→포털 없음 / 30→포털 생성(구역 안) · 포털 중 처치 수 안 셈 · Z 입장(11마리) · 방 가두기 · 전부 처치 시 클리어+보상 3배 · Z 퇴장(몬스터 제거) · 자동사냥 해제 · 시간 초과 퇴장 — 전부 통과, 콘솔 오류 0건.
 
 ### 2026-12 (9차) — 캐릭터 로비 · Storm Blade 소리 버그 · 타겟 고정
 - **로비:** 캐릭터 선택/생성/삭제(확인창), 최대 5개, 직업 기사·궁수·마법사. 직업은 능력치 배율(`stats.js`)·사거리(`reachOf`)·모양·초상화만 다르고 **스킬은 모두 동일**(궁수/마법사는 '대충' 만든 임시). 플레이 중 캐릭터는 sessionStorage(`activeChar`), 탭을 닫으면 로비부터 / F5 는 게임 유지.
@@ -427,3 +497,9 @@
 - **초상화 폴더**: `portraits/knight.png · archer.png · mage.png` 를 같은 이름으로 덮어쓰면 로비 카드와 하단 UI 초상화가 바뀜 (`portraits/README.txt` 참고). 파일이 없으면 임시 SVG 로 자동 대체. 폴더 이름은 `config.js` 의 `PORTRAIT.dir`, 모두 한 장 공용은 `PORTRAIT.src`. 들어 있는 3장은 임시 그림.
 - **버그 수정**: 기존 기사 초상화 SVG 의 gradient id 접두어 누락으로 배경·갑옷 색이 안 칠해지던 문제.
 - **기사 기본공격 이펙트** (`combat.js` `SLASH_FX` · `render-fx.js` `drawSlashArc/drawSlashHit`): 좌↔우 번갈아 베는 초승달 궤적 + 타격 섬광/충격 고리/불꽃, 3타째는 두 번 베는 마무리 일격(더 큼 + 화면 흔들림). 무기 색이 반영됨. 이펙트 OFF 버튼으로 끄면 예전 효과만 나옴. 허공 공격(Z)에도 궤적이 나옴. 공격할 때 적 쪽으로 몸을 돌리지는 않음(바라보는 방향 그대로 벰). 미리보기: `tools/slash_preview.html`.
+
+### 2026-12 (플레이어 HP 바 · 보스 비연) — 그리기 전용
+- **플레이어 HP 바** (`playerhp.js` 신설, `config.js` `PLAYER_HP.cells` = **기본 4칸**): 하단 정보창(이름 아래 `#hpBar`) + 캐릭터 머리 위(`drawPlayerHp`, `main.js` 가 `drawPlayer` 직후 호출)에 칸 단위 바. **지금은 표시만** 있고 피해 규칙은 없음 — 나중에 `hurtPlayer(칸)` / `healPlayer(칸)` 만 부르면 화면이 갱신됨. HP 는 저장 안 함. 스타일은 `style.css` `.hpbar`.
+- **달빛 설원(3구역) 비밀 던전 개편** (`config.js` `SECRET_BOSS`, `dungeon.js` `enterDungeon`): 이 구역 던전은 일반 몬스터·구역왕이 **전부 없고**, 보스 **비연** 한 마리만 그려짐(`dungeon.boss`). 제한 시간 없음(`timeLimit:0`). 다른 구역 던전은 그대로. 하단 위치 글자는 `비밀 던전 · 3구역 · 보스 비연`.
+- **비연 그리기** (`render-boss.js` 신설 `drawBiyeon`, 크기 `BIYEON.size`=1.0 · 바닥 룬 마법진 · 깃털 5겹 날개 · 보스 이름표/장식 체력바 포함): 참고 그림(검푸른 제비 · 붉은 얼굴/두건 · 청록 눈 · 청동 어깨갑옷 · 단검 두 자루 · 푸른 바람)을 캔버스로 재현, 날갯짓·두건 펄럭임·바람 회전·떠다니는 깃털 애니메이션. **공격·피격·체력 규칙은 아직 없음**(`monsters/targets` 에 넣지 않아 맞힐 수 없음 → 나중에 전투를 붙일 때 추가).
+- 로드 순서: `playerhp.js` 는 `hud.js` 다음, `render-boss.js` 는 `render-dungeon.js` 다음.

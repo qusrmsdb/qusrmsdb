@@ -1,10 +1,11 @@
 /* ==============================================================
    input.js — 입력 (키보드 · 조이스틱 · 터치)
    이동: 방향키 / 터치·마우스 조이스틱 (WASD 이동은 없음).
-   상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기). 터치 기기만 탭 보조 허용.
-   Z 기본공격: Auto Attack OFF 일 때, 상호작용할 게 없으면 Z(누르고 있으면 계속)가 기본 공격이 된다 (main.js 가 zAtk 를 읽음).
-   Space: Auto Attack ON/OFF 토글.
-   스킬 사용: 자동공격 OFF 일 때 Q W E A S D (SKILL_BAR.keys) → useSkillSlot() (skillbar.js). 상호작용이 아니라 '전투 키'라 Z 규칙과 별개.
+   상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기 · 비밀 던전 포털 · 맵 포털). 터치 기기만 탭 보조 허용.
+   Z 기본공격: 자동사냥 ON/OFF 와 상관없이, 상호작용할 게 없으면 Z(누르고 있으면 계속)가 기본 공격이 된다 — 사거리 안에 적이 없으면 허공 공격 (main.js 가 zAtk 를 읽음).
+   Space: 자동사냥 ON/OFF 토글 (예전 '자동사냥' 과 'Auto Attack' 을 하나로 합침).
+   B: 귀환 (2초 시전 — shop.js returnHome, 키는 config.js RETURN_HOME.key). I: 가방(6x3) 열기/닫기 (inventory.js toggleBag, 키는 config.js BAG_KEY).
+   스킬 사용: 자동사냥 OFF 일 때만(ON 이면 스킬 바 잠김) Q W E A S D (SKILL_BAR.keys) → useSkillSlot() (skillbar.js). 상호작용이 아니라 '전투 키'라 Z 규칙과 별개.
    ============================================================== */
 "use strict";
 
@@ -18,12 +19,14 @@ const keys = { ArrowUp:false, ArrowLeft:false, ArrowDown:false, ArrowRight:false
 
 /* 상호작용 키: Z 하나로 통일
    1) 상점이 열려 있으면 닫기  2) 바닥 아이템이 닿는 거리면 줍기  3) 상점 근처면 열기
-   반환: 위 셋 중 하나를 했으면 true, 할 게 없었으면 false (→ Auto Attack OFF 면 Z 가 기본 공격이 됨) */
+   반환: 위 셋 중 하나를 했으면 true, 할 게 없었으면 false (→ 못 했으면 Z 가 기본 공격이 됨) */
 const INTERACT_KEY = 'KeyZ';
 function interact(repeat){
   if (sheet.classList.contains('open')) { if (!repeat) closeShop(); return true; }
   const r = pickGroundNear(player.x, player.y, PICK_RANGE, true);
   if (r === 'picked') return true;
+  if (!repeat && dungeonInteract()) return true;   // 비밀 던전 포털 들어가기 / 나오기 (dungeon.js)
+  if (!repeat && mapInteract()) return true;        // 맵 포털(다음/이전 맵) 타기 (maps.js)
   if (!repeat && shopDist() < SHOP_NEAR) { openShop(); return true; }
   if (r === 'full') { say('인벤토리가 가득 찼어요'); return true; }
   return false;
@@ -36,18 +39,30 @@ window.addEventListener('keydown', e => {
   else if (e.code === INTERACT_KEY) {
     e.preventDefault();
     const used = interact(e.repeat);
-    // 처음 누른 순간 상호작용할 게 없었고 Auto Attack 이 꺼져 있으면, 키를 누르고 있는 동안 기본 공격
-    if (!used && !e.repeat && !autoAtk && !statPanel.classList.contains('show')) zAtk = true;
+    // 처음 누른 순간 상호작용할 게 없었으면(ON/OFF 무관), 키를 누르고 있는 동안 기본 공격
+    if (!used && !e.repeat && !statPanel.classList.contains('show')) zAtk = true;
   }
   else if (e.code === 'Space') {
-    // Auto Attack ON/OFF 토글 (누르고 있어도 한 번만 / 선택 상자·슬라이더에 포커스가 있으면 무시)
+    // 자동사냥 ON/OFF 토글 (누르고 있어도 한 번만 / 선택 상자·슬라이더에 포커스가 있으면 무시)
     e.preventDefault();
     const tag = e.target && e.target.tagName;
     if (e.repeat || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
-    unlock(); toggleAutoAtk();
+    unlock(); toggleAuto();
   }
-  else if (!autoAtk && SKILL_BAR.keys.includes(e.code)) {
-    // 자동공격 OFF 일 때만 Q W E A S D 로 스킬 사용 (소리 패널의 선택 상자 등에 포커스가 있으면 무시)
+  else if (e.code === RETURN_HOME.key) {
+    // B = 귀환 (2초 시전 — shop.js returnHome). 입력 상자에 포커스가 있거나 스탯 창이 열려 있으면 무시
+    const tag = e.target && e.target.tagName;
+    if (e.repeat || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || statPanel.classList.contains('show')) return;
+    e.preventDefault(); returnHome();
+  }
+  else if (e.code === BAG_KEY) {
+    // I = 가방(6x3) 열기/닫기 (입력 상자에 포커스가 있으면 무시)
+    const tag = e.target && e.target.tagName;
+    if (e.repeat || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault(); toggleBag();
+  }
+  else if (SKILL_BAR.keys.includes(e.code)) {
+    // Q W E A S D = 스킬 (ON 이면 useSkillSlot 이 '잠김' 표시만 함) (소리 패널의 선택 상자 등에 포커스가 있으면 무시)
     const tag = e.target && e.target.tagName;
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
     e.preventDefault(); useSkillSlot(SKILL_BAR.keys.indexOf(e.code));
@@ -73,6 +88,8 @@ function ptDown(e){
   if (e.touches) {
     const wx = p.clientX / zoom + camX, wy = p.clientY / zoom + camY;   // 화면 좌표 → 월드 좌표 (확대 배율 반영)
     pickGroundAt(wx, wy);
+    if (dungeonTapAt(wx, wy)) { e.preventDefault(); return; }   // 터치: 포털을 탭해서 들어가기/나오기
+    if (mapTapAt(wx, wy)) { e.preventDefault(); return; }       // 터치: 맵 포털을 탭해서 맵 이동 (maps.js)
     if (Math.abs(wx - SHOP.x) < 80 && wy > SHOP.y - 80 && wy < SHOP.y + 40) {
       if (shopDist() < SHOP_NEAR) { e.preventDefault(); openShop(); return; }
       say('상점에 더 가까이 가세요');

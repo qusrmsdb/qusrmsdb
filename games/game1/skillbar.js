@@ -1,5 +1,5 @@
 /* ==============================================================
-   skillbar.js — 스킬 바 UI (Auto Attack OFF 일 때만 보임)
+   skillbar.js — 스킬 바 UI (항상 보임 · 자동사냥 ON 이면 잠김)
    화면 아래 6칸 슬롯(Q W E A S D): 키/클릭/터치로 스킬 사용, 쿨다운 표시, 상세 정보(슬롯에 마우스를 올리면 카드가 뜸).
    규칙(시전·쿨다운)은 skills.js 의 manualCast() 가 담당하고, 여기는 화면 표시와 입력 연결만 한다.
    새 스킬 추가: ① config.js 의 SKILL_BAR.slots 에 id 넣기 ② 아래 SKILL_DEFS 에 같은 id 로 항목 추가 ③ skills.js 의 manualCast 에 분기 추가
@@ -39,7 +39,7 @@ const SKILL_DEFS = {
       '</g><circle cx="24" cy="24" r="3.2" fill="#fff"/>'),
     desc: '쓴 자리에 붉은 검들이 사방으로 펼쳐져 빙글빙글 돌며, 지속시간 동안 범위 안의 적에게 계속 피해를 준다. 플레이어를 따라다니지 않는다.',
     title: () => stormTitle(stormTier().lv),
-    cdLeft: () => stormCd, cdTotal: () => STORM_BLADE.cooldown, active: () => storm.left,
+    cdLeft: () => stormCd, cdTotal: () => STORM_BLADE.cooldown, active: () => stormLeft(),
     rows: () => {
       const t = stormTier(), nu = nextStormUpgrade();
       return [
@@ -103,12 +103,12 @@ function showTip(){
 /* ---------- 사용 ---------- */
 const flashSlot = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function useSkillSlot(i){
-  if (autoAtk) return;
+  if (autoAtk) { flashSlot(skSlotEls[i], 'deny'); return; }   // 자동사냥 ON → 스킬 잠김
   if (sheet.classList.contains('open') || statPanel.classList.contains('show')) return;   // 상점·스탯 창이 열려 있으면 사용 안 함
   const id = SKILL_BAR.slots[i], el = skSlotEls[i], d = id && SKILL_DEFS[id];
   if (!d) { flashSlot(el, 'deny'); return; }
   const r = manualCast(id);
-  if (r === 'ok') flashSlot(el, 'cast');
+  if (r === 'ok') { flashSlot(el, 'cast'); cancelRecall('귀환 취소 · 스킬 사용'); }
   else if (r === 'locked') { flashSlot(el, 'deny'); toast(d.cfg.name + ' Lv ' + d.cfg.learnLevel + ' 습득'); }
   else if (r === 'cooldown') flashSlot(el, 'deny');
   updateSkillBar(true);
@@ -116,13 +116,13 @@ function useSkillSlot(i){
 
 /* ---------- 보임/숨김 · 매 프레임 갱신 ---------- */
 function syncSkillBar(){
-  document.body.classList.toggle('sk-on', !autoAtk);       // Auto Attack ON 이면 스킬 바·상세 카드 모두 숨김
+  document.body.classList.add('sk-on');                     // 11차: 스킬 바는 항상 보임
+  document.body.classList.toggle('sk-lock', autoAtk);       // 자동사냥 ON 이면 잠금(흐리게 · 클릭/상세 카드 없음), OFF 면 해제
   if (autoAtk) { skHover = -1; skTipEl.classList.remove('show'); }
-  else updateSkillBar(true);
+  updateSkillBar(true);
 }
 // 쿨다운 표시. 값이 바뀐 슬롯만 DOM 을 건드림 (force: 즉시 갱신)
 function updateSkillBar(force){
-  if (autoAtk) return;
   SKILL_BAR.slots.forEach((id, i) => {
     const d = id && SKILL_DEFS[id], el = skSlotEls[i];
     let state = 'empty', deg = 0, txt = '', act = false;

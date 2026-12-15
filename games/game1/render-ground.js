@@ -5,12 +5,23 @@
 "use strict";
 
 /* ---------- 그리기: 바탕 ---------- */
+/* 구역 테마 — TYPES(world.js)와 같은 순서 (n: 구역 이름 · c: 바닥색 · a: 테두리/오라 색) */
 const THEME = [
-  {n:'썩은 숲',c:'rgba(18,34,16,.55)',a:'rgba(120,170,70,'},{n:'독 늪',c:'rgba(10,38,40,.6)',a:'rgba(60,200,170,'},
-  {n:'고블린 소굴',c:'rgba(34,32,12,.58)',a:'rgba(200,190,60,'},{n:'망자의 묘지',c:'rgba(28,30,40,.62)',a:'rgba(150,170,220,'},
-  {n:'핏빛 황무지',c:'rgba(50,16,12,.6)',a:'rgba(220,90,50,'},{n:'무너진 폐허',c:'rgba(34,28,46,.6)',a:'rgba(170,130,230,'},
-  {n:'골렘 광산',c:'rgba(36,34,30,.62)',a:'rgba(210,170,100,'},{n:'저주받은 첨탑',c:'rgba(20,16,30,.68)',a:'rgba(230,60,70,'},
-  {n:'화산 용둥지',c:'rgba(70,16,6,.66)',a:'rgba(255,130,30,'}];
+  {n:'독 늪',c:'rgba(10,38,40,.6)',a:'rgba(60,200,170,'},          // 1  슬라임
+  {n:'썩은 숲',c:'rgba(18,34,16,.55)',a:'rgba(120,170,70,'},       // 2  멧돼지
+  {n:'달빛 설원',c:'rgba(20,32,48,.6)',a:'rgba(130,200,255,'},     // 3  늑대
+  {n:'고블린 소굴',c:'rgba(34,32,12,.58)',a:'rgba(200,190,60,'},   // 4  고블린
+  {n:'망자의 묘지',c:'rgba(28,30,40,.62)',a:'rgba(150,170,220,'},  // 5  스켈레톤
+  {n:'역병의 마을',c:'rgba(30,38,18,.62)',a:'rgba(150,190,80,'},   // 6  좀비
+  {n:'비늘 사원',c:'rgba(12,40,26,.6)',a:'rgba(70,200,120,'},      // 7  리자드맨
+  {n:'핏빛 황무지',c:'rgba(50,16,12,.6)',a:'rgba(220,90,50,'},     // 8  오크
+  {n:'무너진 폐허',c:'rgba(34,28,46,.6)',a:'rgba(170,130,230,'},   // 9  트롤
+  {n:'식인 고개',c:'rgba(46,34,18,.6)',a:'rgba(200,150,90,'},      // 10 오우거
+  {n:'골렘 광산',c:'rgba(36,34,30,.62)',a:'rgba(210,170,100,'},    // 11 골렘
+  {n:'저주받은 첨탑',c:'rgba(20,16,30,.68)',a:'rgba(230,60,70,'},  // 12 가고일
+  {n:'죽음의 서고',c:'rgba(16,14,40,.68)',a:'rgba(120,120,255,'},  // 13 리치
+  {n:'불타는 지옥문',c:'rgba(56,8,24,.68)',a:'rgba(255,50,110,'},  // 14 데몬
+  {n:'화산 용둥지',c:'rgba(70,16,6,.66)',a:'rgba(255,130,30,'}];   // 15 드래곤
 function drawGround(cx, cy){
   ctx.save();
   ctx.translate(-cx % 180, -cy % 180);
@@ -18,14 +29,28 @@ function drawGround(cx, cy){
   ctx.fillRect(-180, -180, vw + 360, vh + 360);
   ctx.restore();
 
+  // 맵 바탕 색 덧칠 · 가장자리 · 맵 제목 (맵마다 분위기가 다르게 — config.js MAPS.tint)
+  for (let m = 0; m < MAP_COUNT; m++) {
+    const R = mapRect(m), x = R.x - cx, y = R.y - cy;
+    if (x > vw || x + R.w < 0 || y > vh || y + R.h < 0) continue;
+    if (MAPS[m].tint) { ctx.fillStyle = MAPS[m].tint; ctx.fillRect(x, y, R.w, R.h); }
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 10; ctx.strokeRect(x + 5, y + 5, R.w - 10, R.h - 10);
+    const title = (m + 1) + '번 맵 · ' + MAPS[m].name;
+    ctx.font = '700 30px Hahmlet, serif'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(20,12,16,.75)'; ctx.strokeText(title, x + GRID_X, y + 90);
+    ctx.fillStyle = '#fff3d0'; ctx.fillText(title, x + GRID_X, y + 90);
+  }
+
   for (let i = 0; i < ZONES; i++) {
     const b = blockOrigin(i), th = THEME[i];
     const x = b.x - cx, y = b.y - cy;
     if (x > vw || x + BLOCK < 0 || y > vh || y + BLOCK < 0) continue;
     ctx.fillStyle = th.a + '.26)'; ctx.fillRect(x, y, BLOCK, BLOCK);
-    const zg = ctx.createRadialGradient(x+BLOCK/2, y+BLOCK/2, 40, x+BLOCK/2, y+BLOCK/2, BLOCK*.7);
-    zg.addColorStop(0, th.a + '.2)'); zg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = zg; ctx.fillRect(x, y, BLOCK, BLOCK);
+    if (!lowSpec) {   // 저사양이면 구역 가운데 빛 번짐 생략
+      const zg = ctx.createRadialGradient(x+BLOCK/2, y+BLOCK/2, 40, x+BLOCK/2, y+BLOCK/2, BLOCK*.7);
+      zg.addColorStop(0, th.a + '.2)'); zg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = zg; ctx.fillRect(x, y, BLOCK, BLOCK);
+    }
     ctx.strokeStyle = 'rgba(30,24,16,.45)'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, BLOCK - 3, BLOCK - 3);
     ctx.strokeStyle = th.a + '.95)'; ctx.lineWidth = 1.4; ctx.strokeRect(x + 3, y + 3, BLOCK - 6, BLOCK - 6);
     const label = (i + 1) + '구역 · ' + th.n;

@@ -36,7 +36,7 @@ function renderStats(){
   h += srow('장착 무기', equip ? itemName(equip.id, equip.plus) : '없음',
     equip ? weaponDesc(equip.id, equip.plus) : '인벤토리에 무기를 넣으면 가장 강한 무기가 자동 장착돼요');
 
-  h += '<h3>스킬 (Auto Attack ON: 확률 발동 / OFF: ' + SKILL_BAR.keys.map(k => k.replace('Key', '')).join(' ') + ' 직접 사용)</h3>';
+  h += '<h3>스킬 (자동사냥 ON: 확률 발동 / OFF: ' + SKILL_BAR.keys.map(k => k.replace('Key', '')).join(' ') + ' 직접 사용)</h3>';
   const tr = skillTier(), nu = nextUpgrade();
   h += srow(hasSkill(SKILL) ? skillTitle(tr.lv) : SKILL.name, hasSkill(SKILL) ? '발동 ' + pct(SKILL.procChance) : 'Lv ' + SKILL.learnLevel + ' 습득',
     hasSkill(SKILL) ? '범위 ' + tr.width + '×' + tr.length + '칸 · 바라보는 방향 · 피해 공격력 × ' + tr.coefficient + ' · 재발동 ' + SKILL.cooldown + '초 · 수동 Q' +
@@ -52,11 +52,12 @@ function renderStats(){
   h += '<h3>구역 처치 보너스</h3>';
   if (!KILL_ATK.enabled) h += '<div class="note">꺼져 있어요 (KILL_ATK.enabled)</div>';
   else {
-    h += '<div class="zt"><div class="h">구역</div><div class="h r">처치</div><div class="h r">처치당</div><div class="h r">누적</div>';
+    h += '<div class="zt"><div class="h">구역</div><div class="h r">처치</div><div class="h r">최대</div><div class="h r">현재</div>';
     ZONE_HP.forEach((_, i) => {
-      const k = state.kills[i], kk = state.kingKills[i], per = KILL_ATK.perKill[i] || 0;
+      if (i % MAP_ZONES === 0) h += '<div class="h" style="grid-column:1/-1;padding-top:6px">' + (i / MAP_ZONES + 1) + '번 맵 · ' + MAPS[i / MAP_ZONES].name + '</div>';
+      const k = state.kills[i], kk = state.kingKills[i], cap = KILL_ATK.cap[i] || 0;
       h += '<div>' + (i + 1) + '구역 ' + THEME[i].n + '</div><div class="r">' + fmt(k + kk) + '</div>' +
-           '<div class="r">+' + fd(per) + '</div><div class="r">+' + fd(per * (k + kk * KILL_ATK.kingMultiplier)) + '</div>';
+           '<div class="r">+' + fd(cap) + '</div><div class="r">+' + fd(zoneKillBonus(i)) + ' <small>(' + pct(cap ? zoneKillBonus(i) / cap : 0) + ')</small></div>';
     });
     h += '</div>';
     h += srow('총 처치 보너스', '+' + fd(kb), KILL_ATK.maxBonus > 0 ? '상한 ' + fd(KILL_ATK.maxBonus) : '');
@@ -72,7 +73,7 @@ function openStats(){
   clearInterval(statTimer); statTimer = setInterval(renderStats, 300);
 }
 function closeStats(){ statPanel.classList.remove('show'); clearInterval(statTimer); }
-function closePanels(){ closeStats(); closeSound(); }
+function closePanels(){ closeStats(); closeSound(); closeBag(); }
 statBtn.addEventListener('click', e => { e.stopPropagation(); unlock(); openStats(); });
 document.getElementById('statClose').addEventListener('click', closeStats);
 statPanel.addEventListener('click', e => { if (e.target === statPanel) closeStats(); });

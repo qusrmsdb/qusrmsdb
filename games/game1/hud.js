@@ -27,43 +27,30 @@ function hud(){
   hudStats();
 }
 
+/* ---------- 자동사냥 ON/OFF 버튼 (11차: 예전 '자동사냥' + 'Auto Attack' 을 하나로 합침) ----------
+   ON : 지금 자리에 깃발을 세우고, 깃발에서 가장 가까운 적을 쫓아가 처치 (한번 정해진 적은 처치할 때까지 안 바뀜 — main.js lockTarget).
+        일반 공격 + 확률 스킬 자동 발동, 스킬 바는 잠김 (body.sk-lock). 방향키/조이스틱으로 직접 움직이면 자동으로 OFF (main.js).
+   OFF: 스킬 바 잠금 해제 → Q W E A S D 로 스킬 수동 사용.
+   ON/OFF 와 상관없이 Z 키는 기본 공격 (사거리 안에 적이 없으면 허공 공격 — combat.js attackAir). Space 키·버튼으로 토글. */
 const autoBtn = document.getElementById('autoBtn');
 function paintAuto(){
   autoBtn.textContent = auto ? '자동사냥 ON' : '자동사냥 OFF';
   autoBtn.classList.toggle('on', auto);
+  if (typeof syncSkillBar === 'function') syncSkillBar();     // 스킬 바 잠금/해제 (skillbar.js)
 }
-autoBtn.addEventListener('click', () => {
-  unlock();
-  auto = !auto;
+function setAuto(on){
+  auto = autoAtk = !!on;
   flag = auto ? { x: player.x, y: player.y } : null;
+  lockTarget = null;                                          // 켤 때 깃발 기준으로 새로 고른다
+  put(K.autoMode, auto ? 1 : 0);
   paintAuto();
-  // 자동사냥은 공격이 자동으로 나가야 의미가 있으므로, 켜면 Auto Attack 도 같이 켠다
-  if (auto && !autoAtk) { setAutoAtk(true); toast('Auto Attack ON'); }
-});
+}
+function toggleAuto(){
+  setAuto(!auto);
+  toast(auto ? '자동사냥 ON · 깃발 근처 적 우선 처치 · 스킬 잠금' : '자동사냥 OFF · Z 기본공격 · Q W E A S D 스킬');
+}
+autoBtn.addEventListener('click', () => { unlock(); autoBtn.blur(); toggleAuto(); });
 paintAuto();
-
-/* ---------- 자동공격 ON/OFF 버튼 ----------
-   Auto Attack — Space 키 또는 버튼으로 ON/OFF
-   ON : 일반 공격 자동 + 확률 스킬 자동 발동 (스킬 바 숨김)
-   OFF: 일반 공격·확률 발동 정지. Z 키로 기본 공격, 스킬 바(Q W E A S D)로 스킬 직접 사용 (skillbar.js)
-   OFF 로 바꾸면 자동사냥도 함께 꺼진다 (자동사냥은 공격이 자동일 때만 의미가 있음) */
-const atkBtn = document.getElementById('atkBtn');
-function paintAtk(){
-  atkBtn.textContent = autoAtk ? 'Auto Attack ON' : 'Auto Attack OFF';
-  atkBtn.classList.toggle('on', autoAtk);
-  if (typeof syncSkillBar === 'function') syncSkillBar();     // 스킬 바 보임/숨김 (skillbar.js)
-}
-function setAutoAtk(on){
-  autoAtk = !!on; put(K.autoAtk, autoAtk ? 1 : 0);
-  if (!autoAtk && auto) { auto = false; flag = null; paintAuto(); }
-  paintAtk();
-}
-function toggleAutoAtk(){
-  setAutoAtk(!autoAtk);
-  toast(autoAtk ? 'Auto Attack ON' : 'Auto Attack OFF · Z 기본공격 · Q W E A S D 스킬');
-}
-atkBtn.addEventListener('click', () => { unlock(); atkBtn.blur(); toggleAutoAtk(); });
-paintAtk();
 
 /* ---------- 스킬 이펙트 ON/OFF 버튼 (끄면 Rising Slash · Storm Blade 의 화면 연출만 생략. 피해·소리는 그대로) ---------- */
 const fxBtn = document.getElementById('fxBtn');
@@ -81,6 +68,44 @@ fxBtn.addEventListener('click', () => {
   toast(skillFx ? '스킬 이펙트 ON' : '스킬 이펙트 OFF');
 });
 paintFx();
+
+/* ---------- 저사양 모드 버튼 (모바일 렉 줄이기 — config.js LOW_SPEC · canvas.js lowSpec). 켜면 스킬 이펙트도 같이 끔(다시 켤 수 있음) ---------- */
+const lowBtn = document.getElementById('lowBtn');
+function paintLow(){
+  lowBtn.textContent = lowSpec ? '저사양 ON' : '저사양 OFF';
+  lowBtn.classList.toggle('on', lowSpec);
+}
+function setLowSpec(on){
+  lowSpec = !!on; put(K.lowSpec, lowSpec ? 1 : 0); paintLow();
+  applyLowSpecCtx(); resize();                       // 해상도·shadowBlur 즉시 반영
+  if (lowSpec && skillFx) setSkillFx(false);
+}
+lowBtn.addEventListener('click', () => {
+  unlock(); lowBtn.blur();
+  setLowSpec(!lowSpec);
+  toast(lowSpec ? '저사양 모드 ON · 해상도/프레임/효과 줄임' : '저사양 모드 OFF');
+});
+paintLow();
+
+/* ---------- 개발자 모드 버튼 (켜면 공격력·공격속도·이동속도가 config.js DEV_MODE 값으로 고정 — stats.js devOn) ----------
+   DEV_MODE.buttonEnabled 가 false 면 버튼 자체를 숨긴다. 상태는 공유 설정(K.devMode)으로 저장. */
+const devBtn = document.getElementById('devBtn');
+function paintDev(){
+  devBtn.textContent = devMode ? '개발자 ON' : '개발자 OFF';
+  devBtn.classList.toggle('on', devMode);
+}
+function setDevMode(on){
+  devMode = DEV_MODE.buttonEnabled && !!on; put(K.devMode, devMode ? 1 : 0); paintDev();
+  hud();                                                         // 하단 정보창(공격력·공속) 즉시 갱신
+  if (typeof renderStats === 'function' && statPanel.classList.contains('show')) renderStats();   // 스탯 창이 열려 있으면 같이 갱신
+}
+if (!DEV_MODE.buttonEnabled) { devBtn.hidden = true; devBtn.style.display = 'none'; }
+devBtn.addEventListener('click', () => {
+  unlock(); devBtn.blur();
+  setDevMode(!devMode);
+  toast(devMode ? '개발자 모드 ON · 공격력 ' + fmt(DEV_MODE.atk) + ' · 공속 ' + DEV_MODE.atkSpeed + ' · 이속 ' + DEV_MODE.moveSpeed : '개발자 모드 OFF');
+});
+paintDev();
 
 const toastEl = document.getElementById('toast');
 let toastT = 0;

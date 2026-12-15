@@ -31,6 +31,7 @@
 
     <section class="bu-info">
       <div class="uname"><b id="uName">기사</b><span id="zoneName"></span></div>
+      <div id="hpBar" class="hpbar" aria-label="HP"></div>
       <div class="bar"><i id="expFill"></i><span id="expTxt">0 / 40</span></div>
       <dl class="ustat">
         <div><dt>골드</dt><dd class="goldv"><b id="goldNum">0</b></dd></div>
@@ -39,20 +40,26 @@
       </dl>
     </section>
 
-    <section class="bu-inv"><div id="inv"></div></section>
+    <section class="bu-inv">
+      <div id="inv" title="장비칸 — 여기 있는 무기 중 가장 강한 것이 자동 장착됩니다"></div>
+      <div class="inv-btns">
+        <button id="bagBtn" type="button" title="가방 열기/닫기 (I)">가방</button>
+        <button id="homeBtn" type="button" title="드워프 상점으로 귀환 (B) — 2초 동안 가만히 있어야 해요">귀환</button>
+      </div>
+    </section>
 
     <section class="bu-cmd">
-      <!-- 스킬 바: 자동공격 OFF 일 때만 보임 (body.sk-on). 슬롯은 skillbar.js 가 만든다 -->
+      <!-- 스킬 바: 항상 보이고, 자동사냥 ON 이면 잠김(body.sk-lock). 슬롯은 skillbar.js 가 만든다 -->
       <div id="skillBar">
         <div id="skSlots"></div>
       </div>
-      <div id="cmdIdle"><b>Auto Attack</b><span>Space 로 끄면<br>Z 기본공격 · QWE·ASD 스킬</span></div>
       <div class="actions">
         <button id="autoBtn">자동사냥 OFF</button>
-        <button id="atkBtn">Auto Attack ON</button>
         <button id="statBtn">스탯</button>
         <button id="sndBtn">소리</button>
         <button id="fxBtn">이펙트 ON</button>
+        <button id="lowBtn" title="모바일이 느릴 때: 해상도·프레임·효과를 줄입니다">저사양 OFF</button>
+        <button id="devBtn" title="켜면 config.js DEV_MODE 의 공격력·공격속도·이동속도로 고정">개발자 OFF</button>
         <button id="lobbyBtn" title="저장하고 캐릭터 선택 화면으로">로비</button>
       </div>
     </section>
@@ -75,6 +82,12 @@
     <div id="shopList"></div>
     <div id="msg"></div>
   </div>
+</div>
+
+<!-- 가방 6x3: 하단 '가방' 버튼 / I 키로 열고 닫음. 칸은 inventory.js 가 만든다 (장비칸 6개 뒤의 inv[6~23]) -->
+<div id="bagPanel" aria-label="가방">
+  <div class="bag-hd"><b>가방</b><span>드래그로 장비칸과 옮기기</span><button id="bagClose" type="button" aria-label="가방 닫기">×</button></div>
+  <div id="bagGrid"></div>
 </div>
 
 <div id="itemMenu"><div class="t" id="imTitle"></div><div class="d" id="imDesc"></div><div id="imBtns"></div></div>
@@ -154,11 +167,14 @@
 <script src="zoom.js"></script>   <!-- 확대/축소 (runtime.js · input.js 뒤) -->
 <script src="portrait.js"></script>
 <script src="hud.js"></script>
+<script src="playerhp.js"></script>   <!-- 플레이어 HP 칸 바 (config.js PLAYER_HP · runtime.js 의 player 뒤) -->
 <script src="inventory.js"></script>
 <script src="shop.js"></script>
 <script src="combat.js"></script>
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
+<script src="dungeon.js"></script>   <!-- 비밀 던전 포털 (world.js · combat.js · hud.js 뒤, main.js 앞) -->
+<script src="maps.js"></script>   <!-- 맵 포털(맵 사이 이동) (world.js · dungeon.js 뒤, main.js 앞) -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · statpanel.js(statPanel) · shop.js(sheet) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 
@@ -173,7 +189,10 @@
 <script src="render-player.js"></script>
 <script src="render-skills.js"></script>
 <script src="render-storm.js"></script>
+<script src="render-dungeon.js"></script>
+<script src="render-boss.js"></script>   <!-- 비밀 던전 보스 비연 그리기 -->
 <script src="render-fx.js"></script>
+<script src="render-recall.js"></script>   <!-- 귀환 시전 연출 (shop.js 의 recall · recallFx 를 읽음) -->
 <script src="render-ui.js"></script>
 </body>
 </html>

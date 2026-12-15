@@ -35,9 +35,12 @@ function playerPrelude(cx, cy, glowRGB, ringRGB){
   const now = performance.now();
   ctx.save();
   ctx.translate(player.x - cx, player.y - cy);
-  const K = PLAYER_SCALE / 1.8, GR = 120 * K, g = ctx.createRadialGradient(0, 0, 8, 0, 0, GR);
-  g.addColorStop(0, 'rgba(' + glowRGB + ',.26)'); g.addColorStop(1, 'rgba(' + glowRGB + ',0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, GR, 0, PTAU); ctx.fill();
+  const K = PLAYER_SCALE / 1.8, GR = 120 * K;
+  if (!lowSpec) {   // 저사양이면 몸 주변 빛 번짐 생략
+    const g = ctx.createRadialGradient(0, 0, 8, 0, 0, GR);
+    g.addColorStop(0, 'rgba(' + glowRGB + ',.26)'); g.addColorStop(1, 'rgba(' + glowRGB + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, GR, 0, PTAU); ctx.fill();
+  }
   // 발밑 기운 고리 (천천히 숨쉬듯)
   const pulse = .5 + .5 * Math.sin(now / 480);
   ctx.strokeStyle = 'rgba(' + (ringRGB || glowRGB) + ',' + (.28 + .18 * pulse) + ')'; ctx.lineWidth = 1.6;

@@ -8,8 +8,17 @@
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 let vw = 0, vh = 0, dpr = 1;
+/* 저사양 모드 (config.js LOW_SPEC) — 저장값이 없으면 defaultOn('auto' = 터치 기기에서 켬). 버튼은 hud.js setLowSpec */
+const isMobileDevice = (() => { try { return matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } })();
+let lowSpec = (() => { const v = num(K.lowSpec, -1); if (v === 0 || v === 1) return v === 1; return LOW_SPEC.defaultOn === 'auto' ? isMobileDevice : !!LOW_SPEC.defaultOn; })();
+// 그림자 번짐(shadowBlur)은 모바일에서 특히 느리다 → 저사양이면 이 캔버스에서 shadowBlur 설정을 통째로 무시 (그리는 코드는 그대로 둠)
+function applyLowSpecCtx(){
+  if (lowSpec) Object.defineProperty(ctx, 'shadowBlur', { get(){ return 0; }, set(v){}, configurable: true });
+  else delete ctx.shadowBlur;
+}
+applyLowSpecCtx();
 function resize(){
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = lowSpec ? LOW_SPEC.pixelRatio : Math.min(window.devicePixelRatio || 1, 2);
   vw = window.innerWidth; vh = window.innerHeight;
   cv.width = Math.floor(vw * dpr); cv.height = Math.floor(vh * dpr);
   cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
