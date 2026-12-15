@@ -296,7 +296,7 @@ const SECRET_DUNGEON = {
 /* ───── ⑧-4b 플레이어 HP ─────
    cells : ★ HP 칸 수 (기본 4칸). 하단 정보창 + 캐릭터 머리 위에 칸으로 나뉜 바로 표시됩니다.
    (지금은 '그리기'만 있고, 피해를 받는 규칙은 아직 없음 — playerhp.js 의 hurtPlayer(칸수) / healPlayer(칸수) 로 바꿀 수 있음) */
-const PLAYER_HP = { cells: 40 };
+const PLAYER_HP = { cells: 1 };
 
 /* ───── ⑧-4c 비밀 던전 보스 (특수 던전) ─────
    zone : 이 구역(0부터. 2 = 3구역 달빛 설원)의 비밀 던전은 일반 몬스터·구역왕 없이 보스 1마리만 나옵니다.
