@@ -7,9 +7,9 @@
 <body>
 <canvas id="game"></canvas>
 <script>var CK = (k) => k;</script>   <!-- lobby.js 없이 save.js 가 돌도록 하는 임시 함수 -->
-<script src="../config.js"></script><script src="../save.js"></script><script src="../world.js"></script>
+<script src="../config.js"></script><script src="../config-world.js"></script><script src="../config-boss.js"></script><script src="../config-map.js"></script><script src="../config-items.js"></script><script src="../config-sound.js"></script><script src="../save.js"></script><script src="../world.js"></script>
 <script src="../canvas.js"></script><script src="../runtime.js"></script>
-<script src="../render-util.js"></script><script src="../render-ground.js"></script><script src="../render-monsters.js"></script>
+<script src="../render-util.js"></script><script src="../render-ground.js"></script><script src="../render-monsters.js"></script><script src="../render-monsters-forest.js"></script><script src="../render-monsters-cave.js"></script><script src="../render-monsters-coast.js"></script><script src="../render-monsters-ruins.js"></script><script src="../render-monsters-demon.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
 const sc = +q.get('scale') || 4, king = q.get('king') === '1', only = q.get('k'), hpr = q.get('hp') ? +q.get('hp') : 1;

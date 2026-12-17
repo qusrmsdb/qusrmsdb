@@ -9,12 +9,14 @@ const el = {
   lv: document.getElementById('lvNum'), expFill: document.getElementById('expFill'),
   expTxt: document.getElementById('expTxt'), gold: document.getElementById('goldNum'),
   atk: document.getElementById('atkNum'), spd: document.getElementById('spdNum'),
+  mov: document.getElementById('movNum'),
   zone: document.getElementById('zoneName'),
 };
 // 하단 정보창의 공격력·공속·현재 위치 (장비/처치 보너스/이동으로 바뀌므로 hud() 와 main.js 루프(약 4회/초)에서 갱신)
 function hudStats(){
   el.atk.textContent = fmt(atkPower());
   el.spd.textContent = atkSpeed().toFixed(2) + '/초';
+  el.mov.textContent = Math.round(moveSpeed());
   if (zoneTxt !== el.zone.__t) { el.zone.__t = zoneTxt; el.zone.textContent = zoneTxt; }
 }
 function hud(){
@@ -34,9 +36,9 @@ function hud(){
    OFF: 스킬 바 잠금 해제 → Q W E A S D 로 스킬 수동 사용.
    ON/OFF 와 상관없이 Z 키는 기본 공격 (사거리 안에 적이 없으면 허공 공격 — combat.js attackAir). Space 키·버튼으로 토글. */
 const autoBtn = document.getElementById('autoBtn');
-/* 비연(보스)방 잠금: 비연 현장 보스전(등장 연출 포함) · 비밀 던전의 비연방 안에서는 자동사냥을 켤 수 없다 — 직접(수동)으로만 사냥.
-   (dungeon · fieldBusy 는 나중에 로드되는 파일 것이라 try 로 감쌈 — 이 파일이 실행될 때는 아직 없음) */
-const autoLocked = () => { try { return fieldBusy() || (dungeon.on && !!dungeon.boss); } catch (e) { return false; } };
+/* 비연(보스)방 잠금: 비연 현장 보스전(등장 연출 포함)의 비연방 안에서는 자동사냥을 켤 수 없다 — 직접(수동)으로만 사냥.
+   (fieldBusy 는 나중에 로드되는 파일 것이라 try 로 감쌈 — 이 파일이 실행될 때는 아직 없음) */
+const autoLocked = () => { try { return fieldBusy(); } catch (e) { return false; } };
 let autoLockShown = false;   // 버튼에 '잠금' 을 표시 중인가 (main.js 가 바뀔 때만 paintAuto 를 다시 부름)
 function paintAuto(){
   autoLockShown = autoLocked();
@@ -115,6 +117,15 @@ devBtn.addEventListener('click', () => {
   toast(devMode ? '개발자 모드 ON · 공격력 ' + fmt(DEV_MODE.atk) + ' · 공속 ' + DEV_MODE.atkSpeed + ' · 이속 ' + DEV_MODE.moveSpeed : '개발자 모드 OFF');
 });
 paintDev();
+
+/* 단축키: Ctrl 만 눌렀다 떼면 개발자 모드 ON/OFF (Ctrl+R, Ctrl+휠 같은 조합은 제외) */
+let ctrlAlone = false;
+window.addEventListener('keydown', e => { ctrlAlone = e.key === 'Control' && !e.repeat ? !IN_LOBBY : (e.key === 'Control' && ctrlAlone); });
+window.addEventListener('keyup', e => {
+  if (e.key === 'Control' && ctrlAlone && DEV_MODE.buttonEnabled) devBtn.click();
+  ctrlAlone = false;
+});
+for (const t of ['wheel', 'mousedown', 'blur']) window.addEventListener(t, () => { ctrlAlone = false; }, { passive: true });
 
 const toastEl = document.getElementById('toast');
 let toastT = 0;

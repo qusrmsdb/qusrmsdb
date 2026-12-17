@@ -1,0 +1,126 @@
+/* ==============================================================
+   config-map.js — 맵(월드 지도) · 지상 맵 · 데스나이트 · 샌드백 · 개발자/저사양 모드 · 소리 기본값 · 줌
+   (config.js 를 쪼갠 파일 · config-boss.js 다음에 로드)
+   ============================================================== */
+"use strict";
+
+/* ───── ⑧-5 맵 (월드 지도) ─────
+   15개 구역을 맵 5개로 나눕니다. 한 맵 = 연속된 구역 MAP_ZONES(3)개 — 1번 맵 = 1~3구역, 2번 맵 = 4~6구역 …
+   (구역 순서 = 몬스터 순서이므로 world.js 의 TYPES 순서와 아래 몬스터 설명이 맞아야 합니다. MAPS.length × MAP_ZONES = 15)
+   각 맵은 서로 떨어진 별도 공간이라 다른 맵은 화면에 보이지 않습니다. 맵 오른쪽 끝의 포털에서 Z 를 누르면 다음 맵으로 넘어갑니다.
+   맵마다 드워프 상점 · 샌드백이 하나씩 있어서 '귀환' 버튼은 지금 있는 맵의 상점으로 이동합니다.
+   name  : 맵 이름 (하단 정보창 · 포털 글자 · 맵 제목)
+   tint  : 바닥(잔디) 위에 덧칠하는 색 — 맵마다 분위기를 다르게 (빈 문자열이면 덧칠 없음)
+   props : 맵에 흩뿌리는 장식물 종류 ('rock' 바위 · 'bush' 덤불 · 'tuft' 풀) — 첫 번째 종류가 기본값
+   sea   : 이 값이 있으면 해안가 맵 — 위쪽으로 그만큼 바다가 생기고 바닥은 모래사장 (render-coast.js)
+   MAP_PORTAL.backPortal : true 면 2번 맵부터 왼쪽 끝에 '이전 맵으로' 돌아가는 포털도 만듭니다 (false 면 다음 맵으로만 갈 수 있음) */
+const MAP_ZONES = 3;
+const MAPS = [
+  { name:'초원의 숲',   tint:'',                       props:['rock','bush','tuft'] },   // 1~3구역  슬라임 · 멧돼지 · 늑대
+  { name:'고블린 동굴', tint:'rgba(28,22,18,.66)',      props:['rock'] },                  // 4~6구역  고블린 · 스켈레톤 · 좀비
+  { name:'고요한 해안가', tint:'', sea:560,
+    props:['pebble','pebble','pebble','shell','shell','starfish','reed','reed','rock','driftwood'] },   // 7~9구역  거북이 · 리자드맨 · 바다뱀 (sea = 맵 위쪽 바다 높이 px)
+  { name:'유적지',      tint:'rgba(110,92,62,.34)',     props:['rock','tuft'] },           // 10~12구역 오우거 · 골렘 · 가고일
+  { name:'마왕성 입구', tint:'rgba(44,6,22,.62)',       props:['rock'] },                  // 13~15구역 리치 · 데몬 · 드래곤
+];
+const MAP_PORTAL = { backPortal: true };
+
+/* ───── 지상 맵 「붉은 달의 폐허」 (surface.js) ─────
+   testPortal : ★ true = 고블린 동굴 위쪽에 지상으로 가는 테스트 포털을 만듦 (확인이 끝나면 false)
+   dark       : 어둠 (0~1, 클수록 어두움)      moonlight : 바닥의 붉은 빛 세기 (0 = 없음, 1 = 기본)
+   bgm        : 지상 배경음악 (sounds/ 안의 경로) */
+const SURFACE = { testPortal: true, name: '붉은 달의 폐허', dark: .66, moonlight: 1, bgm: 'bgm/map5_demon_gate.mp3' };
+
+/* 데스나이트 (deathknight.js) — 지상 맵에서 플레이어에게 다가와, 범위 안에 들어오면 대검을 위에서 아래로 내리침
+   enabled: false 면 사라짐 · offsetX/Y: 지상 맵 가로 중앙 / 세로 중앙에서의 거리 · height: 키(px)
+   speed: 플레이어에게 다가오는 속도(px/초) · stopDist: 이만큼 가까워지면 멈춤(px) · stepHz: (걷기 모션을 못 쓸 때만) 이동 중 흔들림 속도 · 이동 중엔 걷기 모션, 멈추면 검을 쥔 대기 모션
+   motion: 움직임 세기 (0 = 정지, 1 = 기본) · effects: 눈빛·냉기·안개·영혼 입자
+   eyeGlow : 눈의 파란 빛 (false = 끔)   bladeGlow : 검날을 타고 흐르는 파란 냉기 (false = 끔) 
+   ambientFx : 바닥 안개 · 떠오르는 영혼 입자 · 숨 쉴 때 나오는 입김 (false = 끔) — 내리칠 때의 검 궤적·충격파는 effects 로 따로 켜고 끔
+   attack — 내리치기 (render-DeathKnight-attack.js)
+     enabled : false 면 내리치지 않음(전처럼 다가오기만 함)   range : 플레이어가 이 거리(px) 안에 들어오면 내리침
+     period  : 내리치기 한 번에 걸리는 시간(초) — 검이 땅에 닿는 시점은 그중 52% (1번 맵 기준 약 1.1초 뒤)
+     reach   : 내리치기 시작 순간 플레이어 쪽으로 이만큼(px) 떨어진 곳에 붉은 범위가 생기고, 그 자리는 고정됨(움직여서 피할 수 있음)
+     radius  : 붉은 범위의 반지름(px, 세로는 0.6배로 눌림)   damage : 맞을 때 깎이는 HP 칸(4칸 중)   cooldown : 다음 내리치기까지 쉬는 시간(초) */
+const DEATH_KNIGHT = { enabled: true, offsetX: 230, offsetY: 460, height: 260, motion: 1, effects: true, speed: 45, stopDist: 90, stepHz: 1.1, eyeGlow: false, bladeGlow: false, ambientFx: false,
+  attack: { enabled: true, range: 150, period: 2.2, reach: 110, radius: 105, damage: 2, cooldown: 2 } };
+
+/* ───── ⑨ 샌드백 (상점 옆, 체력 무제한) ─────
+   enabled 를 false 로 바꾸면 샌드백이 사라집니다. 피해량·DPS 를 확인하는 용도이며 보상은 없습니다. */
+const SANDBAG = {
+  enabled:   true,     // ★ 샌드백 켜기 / 끄기
+  asEnemy:   true,     // ★ true: 샌드백도 일반 몬스터처럼 '적'으로 취급 (자동사냥이 쫓아가서 때리고, 고정 대상 표시도 나옴) / false: 직접 때릴 때만 맞음
+  offsetX:   210,      // 상점에서 오른쪽으로 떨어진 거리 (음수면 왼쪽)
+  offsetY:   28,       // 상점에서 아래로 떨어진 거리
+  dpsWindow: 5,        // DPS 를 계산하는 시간(초)
+};
+
+/* ───── ⑨-2 개발자 모드 (테스트용 고정 능력치) ─────
+   하단 UI 의 '개발자' 버튼을 켜면, 레벨·장비·처치 보너스와 상관없이 아래 값이 그대로 공격력·공격속도·이동속도가 됩니다.
+   (직업 배율·최대치 제한도 무시하고 아래 숫자 그대로 적용 — 샌드백 DPS 측정 등에 사용)
+   buttonEnabled : ★ 개발자 버튼을 쓸지 (false 면 버튼이 화면에서 사라지고, 저장돼 있던 ON 상태도 무시되어 일반 능력치로 돌아감)
+   defaultOn     : 처음 시작할 때 개발자 모드가 켜져 있을지 (게임 안 버튼으로 바꾸면 그 상태가 저장됨)
+   atk           : ★ 공격력
+   atkSpeed      : ★ 공격속도 (초당 공격 횟수. 화면 프레임당 한 번이 한계라 60 이상은 의미 없음)
+   moveSpeed     : ★ 이동속도 (초당 픽셀) */
+const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 10, moveSpeed: 400 };
+
+/* ───── ⑨-3 저사양 모드 (모바일 렉 줄이기) ─────
+   하단 UI '저사양' 버튼으로 켜고 끕니다 (상태는 저장됨). 켜면: 화면 해상도를 낮추고(pixelRatio), 초당 프레임을 제한하고(fps),
+   몬스터 세부 묘사·빛 번짐(그라데이션)·그림자 번짐·화면 가장자리 어둡게·스킬 이펙트·타격 불꽃을 줄이거나 끕니다. (피해·소리·쿨타임 등 게임 규칙은 그대로)
+   defaultOn  : 처음 시작할 때(저장값이 없을 때) 켤지 — 'auto' = 모바일(터치 기기)이면 켜고 PC 면 끔 / true / false
+   pixelRatio : 켰을 때 화면 해상도 배율 (1 = CSS 픽셀 그대로. 낮출수록 빠르지만 흐려짐. 0.75 정도까지 가능)
+   fps        : 켰을 때 초당 프레임 상한 (0 이면 제한 없음. 30 권장, 그래도 느리면 24)
+   (끄면 PC 는 예전과 완전히 같음) */
+const LOW_SPEC = { defaultOn: 'auto', pixelRatio: 1, fps: 60 };
+
+/* ───── ⑩ 소리 기본 음량 ───── (0 ~ 1 / 게임 안 '소리' 버튼에서 바꾸면 그 값이 저장됩니다) */
+const SOUND = { sfxDefault: 1, bgmDefault: 1 };
+
+/* ───── ⑩-1 소리 파일 (sounds/ 폴더) ─────
+   게임에 나오는 모든 소리는 sounds/ 아래 카테고리 폴더의 파일입니다. 소리를 바꾸려면 ① 같은 이름의 파일로 덮어쓰거나 ② 아래 파일 이름을 내 파일로 바꾸세요 (mp3).
+     sounds/
+       combat/   기본 전투음   slash(기본공격 휘두르기) · hit(타격) · kill(몬스터 처치)
+       system/   시스템 알림음 levelup(레벨업 · 강화/조합 성공 · 맵 이동 · 귀환 · 부활 · 종소리 대체)
+       bgm/      배경음악       field(1번 맵 · 기본) · map2~map5(맵별 반복곡, 맵을 옮기면 서서히 바뀜)
+       skills/   스킬 타격음   rising_slash · storm_blade   (skillsound.js 의 SKILL_SOUND)
+       biyeon/   비연(보스) 효과음·배경음악  (아래 BIYEON_SOUND)
+   파일이 없거나 못 불러오면 게임에 넣어 둔 원래 소리(효과음)·코드 합성곡(배경음악)으로 자동 대체되어 항상 소리가 납니다.
+   · sfx.<이름>.file : sounds/ 안의 경로      · bgm.enabled=false 또는 file='' 이면 코드 합성곡을 씀 */
+const SOUND_FILES = {
+  dir: 'sounds/',
+  sfx: {
+    slash:   'combat/slash.mp3',
+    hit:     'combat/hit.mp3',
+    kill:    'combat/kill.mp3',
+    levelup: 'system/levelup.mp3',
+  },
+  bgm: {
+    enabled: true,
+    file: 'bgm/field.mp3',          // 기본 곡 = 1번 맵(초원의 숲) · 아래 maps 에서 비워 둔 맵 · 곡 파일을 못 불러온 맵
+    fade: 2.5,                       // 맵을 옮길 때 곡이 바뀌는 시간(초)
+    // 맵별 배경음악 — 순서는 MAPS 와 같음 (1 초원의 숲 · 2 고블린 동굴 · 3 고요한 해안가 · 4 유적지 · 5 마왕성 입구). '' 이면 기본 곡
+    maps: ['', 'bgm/map2_goblin_cave.mp3', 'bgm/map3_giant_tree.mp3', 'bgm/map4_ruins.mp3', 'bgm/map5_demon_gate.mp3'],
+    // ★ 맵별 배경음악 켜기/끄기 — 순서대로 1·2·3·4·5번 맵. false 로 바꾸면 그 맵에서는 배경음악이 안 나옵니다 (비연·네크로맨서 전투곡은 별개)
+    on:   [true, true, true, true, true],
+  },
+};
+
+/* ───── ⑩-2 스킬 이펙트 ─────
+   스킬 타격음은 고정입니다: Rising Slash = sounds/skills/rising_slash.mp3, Storm Blade = sounds/skills/storm_blade.mp3
+   (소리를 바꾸고 싶으면 그 mp3 파일을 같은 이름으로 교체하세요 — 선택 메뉴는 없습니다)
+   SKILL_FX  : 스킬 이펙트(화면 연출) 켜기/끄기. 게임 안 '이펙트' 버튼으로 바꾸면 그 값이 저장됩니다.
+               defaultOn         — 처음 시작할 때 켜져 있을지
+               keepCalloutOnOff  — 이펙트를 꺼도 스킬 이름 글자(예: Rising Slash Lv.1)는 띄울지
+               ※ 이펙트를 꺼도 피해·소리·쿨타임은 그대로입니다. 그리는 것만 생략됩니다. */
+const SKILL_FX  = { defaultOn: true, keepCalloutOnOff: true };
+
+/* ───── ⑩-3 화면 확대 / 축소 ─────
+   조작: 마우스 휠 · 키보드 + / − (0 = 100%) · 화면 오른쪽 위 슬라이더와 버튼 · 터치 두 손가락 벌리기/모으기
+   min / max  — 배율 한계 (0.5 = 50%, 3 = 300%)
+   def        — 처음 시작할 때 배율 (이후에는 마지막에 쓴 배율이 저장됨)
+   step       — +/− 버튼·키를 한 번 누를 때 변하는 양 (0.25 = 25%p)
+   wheel      — 휠 민감도 (클수록 한 번 굴릴 때 많이 변함)
+   smooth     — 배율이 목표값을 따라가는 속도 (클수록 빠름, 0 이면 즉시 변경) */
+const ZOOM_VIEW = { min: 0.5, max: 3, def: 1, step: 0.25, wheel: 0.0015, smooth: 14 };
+

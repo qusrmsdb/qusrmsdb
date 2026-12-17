@@ -1,7 +1,86 @@
+### 2026-12-17 — 데스나이트: 안개 · 영혼 입자 끔
+- 대기 · 걷기 모션 셰이더에 `ambient` 옵션 추가(기본은 켜짐): 바닥 안개 · 떠오르는 영혼 입자 · 입김. 게임에서는 `config.js DEATH_KNIGHT.ambientFx` 를 `false` 로 해 둠 — `true` 로 바꾸면 다시 켜짐.
+- 내리칠 때의 검 궤적 잔상 · 충격파는 그대로(`effects`).
+
+### 2026-12-17 — 데스나이트: 눈빛 · 검날 파란 빛 끔
+- 대기 · 걷기 · 내리치기 모션 셰이더에 눈빛(`eyes`) · 검날 냉기(`bladeFx`) 옵션 추가(기본은 켜짐). 게임에서는 `config.js DEATH_KNIGHT` 의 `eyeGlow` · `bladeGlow` 를 `false` 로 해 둠 — `true` 로 바꾸면 다시 켜짐.
+- 안개 · 영혼 입자 · 내리칠 때의 검 궤적 잔상 · 충격파는 그대로(`effects` 로 따로 켜고 끔).
+
+### 2026-12-17 — 데스나이트: 범위 안에 들어오면 검을 내리침
+- 새 파일 `render-DeathKnight-attack.js`(내리치기 모션: 웅크림 → 검을 머리 뒤로 치켜듦 → 내리침 → 냉기 충격파 → 복귀), `index.html` 에 연결.
+- `deathknight.js`: 플레이어가 `attack.range` 안에 들어오면 멈춰서 내리침. 시작 순간 플레이어 쪽에 붉은 범위가 생겨 고정되고(움직여서 피할 수 있음), 검이 땅에 닿는 순간 범위 안이면 HP `attack.damage` 칸이 깎임(내리치는 중 한 번만). 끝나면 `attack.cooldown` 초 쉬고 다시 다가오거나 내리침. 플레이어가 죽으면 중단.
+- `config.js DEATH_KNIGHT.attack`: `enabled`(false 면 내리치지 않음) · `range` · `period` · `reach` · `radius` · `damage` · `cooldown`. 모션 세부(각도·타이밍)는 `render-DeathKnight-attack.js` 위쪽 `T` 표.
+- 소리는 기존 `slash`(검이 내려오기 시작) · `hit`(땅에 닿음)를 사용. 내리치기 모션(WebGL)을 못 쓰면 대기 그림에 붉은 범위만 나오고 피해는 그대로 들어감. 처음 가까워질 때 모션 준비로 한 번 잠깐 끊길 수 있음.
+
+### 2026-12-17 — 데스나이트: 걷기 모션으로 천천히 걸어옴
+- `index.html`: `render-DeathKnight-walk.js` 를 불러오도록 추가(전에는 파일만 있고 연결 안 됨).
+- `deathknight.js`: 이동 중에 정지 그림 흔들기 대신 걷기 모션(다리·팔·망토가 움직임)을 사용. 걷기 주기를 `DEATH_KNIGHT.speed` 에 맞춰 발이 미끄러지지 않음. 걷기 모션을 못 쓰면 예전 방식으로 대신함. 멈추면 대기 모션.
+
+### 2026-12-17 — 데스나이트: 검 쥔 자세 · 천천히 다가옴
+- `render-DeathKnight.js`: 투구를 왼쪽으로 돌린 3/4 모습, 왼팔을 아래로 늘어뜨려 검을 쥠(검 끝이 화면 왼쪽 아래). 대기 모션의 냉기가 기울어진 날을 따라 흐르고, 검은 몸과 함께 움직임.
+- `render-DeathKnight-side.js`(새 파일, index.html 이 이미 불러오던 이름): 이동용 그림 = 대기 그림을 뒤집은 것.
+- `deathknight.js`: 항상 플레이어를 바라보며 `stopDist` 거리까지만 다가와 멈춤(전에는 플레이어와 겹침). 이동 중엔 쿵쿵 흔들림. 설정 `config.js DEATH_KNIGHT` 의 `stopDist` · `stepHz`.
+
+### 2026-12-17 — 보스전 초상화 가로 확장
+- 초상화를 1.6:1 로 (config: `render-bosshud.js BOSS_HUD.wide`). 임시 그림 800x500 으로 다시 만듦.
+
+### 2026-12-17 — 보스전 초상화 · 체력바 확대
+- `render-bosshud.js`: 초상화 72→128px, 체력바 16→28px (작은 화면은 자동 축소). 초상화는 `portraits/biyeon.png` · `portraits/necromancer.png` 를 읽음.
+- `render-necro.js`: 남은 시간 바 · 머리 위 체력바가 커진 상단 바와 겹치지 않게 조정.
+
+### 2026-12-17 — 네크로맨서 눈 색 · 붉은 달 삭제
+- `render-necro.js`: 보라색 눈(불꽃·빛 번짐 포함)을 빨간색으로. 초록 눈은 그대로.
+- `surface.js`: 붉은 달 · 달무리 · 구름 · 빛줄기 삭제.
+
+### 2026-12-17 — 데스나이트 대기 모션 (붉은 달의 폐허)
+- `render-DeathKnight.js` 에 4초 반복 대기 모션 추가, `deathknight.js` 가 이를 사용. 설정 `config.js DEATH_KNIGHT` 의 `motion` · `effects`. 전투·충돌은 아직 없음.
+
+### 2026-12-17 — 데스나이트 임시 배치 (붉은 달의 폐허)
+- 새 파일 `render-DeathKnight.js`(벡터 그림) · `deathknight.js`(배치), 설정 `config.js DEATH_KNIGHT`. `main.js`·`index.html` 에 연결. 전투·충돌은 아직 없음.
+
+### 2026-12-17 — 지상 맵 「붉은 달의 폐허」(테스트)
+- 새 파일 `surface.js`, 설정 `config.js SURFACE`, 영역 `world.js SURFACE_AREA`, 고블린 동굴 위쪽 테스트 포털(`maps.js`). 몬스터·네크로맨서 전투 연결은 아직 없음.
+
+### 2026-12-17 — 영혼 대폭발 중 화면 멈춤 수정 · 네크로맨서 소리 분리
+- `render-necro.js`: 팔 좌표 `ax`/`ay` 를 선언 전에 써서 영혼 대폭발 때 게임 루프가 멈추던 오류 수정.
+- `sounds/necromancer/`: `soul_hit.mp3`(망자 타격) · `night_grab.wav`(가장자리 손) 추가 — 다른 소리와 따로 교체 가능.
+
+## v24
+- 진주 의식: 리자드맨 팔 길이 줄임, 더 빨리 들어 올림, 진주를 든 채 사라지지 않음 (staySec 0)
+
+## v23
+- 진주: 불려 온 리자드맨은 맨손, 도착하면 진주를 머리 위로 들어 올리는 의식 (config.js SEA_PEARL reachSec · liftSec · staySec)
+
+## v22
+- 진주: 리자드맨이 해안선이 아니라 진주 위쪽(spawnDist)에 소환되고, 흔들림 없이 천천히 걸어옴
+
+## v21 — 진주
+- 고요한 해안가 몬스터 처치 시 진주(테스트 50%) → Z 로 만지면 리자드맨이 걸어옴 (pearl.js · render-pearl.js · config.js SEA_PEARL)
+
+## v20 — 고요한 해안가
+- 3번 맵: 거대 나무 숲 → 고요한 해안가 (모래사장 · 해안선 · 바다, 새 파일 render-coast.js)
+- 일반 몬스터: 거북이 → 리자드맨 → 바다뱀 (새 그림), 구역 이름 · 구역왕 무기 이름 변경 (아이템 id·능력치는 그대로)
+- 레비아탄 예정 자리: world.js seaSpot(2), 크기 render-coast.js SEA_LAIR
+
 # 작업 기록 (CHANGELOG) — 초원의 사냥
 
 > 기록된 순서 그대로 두었습니다(위쪽이 최신인 부분과 아래쪽이 최신인 부분이 섞여 있음). 필요할 때만 여는 문서입니다.
-> **비연(비밀 던전 보스) 관련 기록은 `BOSS_NOTES.md`** 에 따로 모았습니다. 새 작업을 하면 일반 기능은 여기 맨 아래에, 비연 관련은 `BOSS_NOTES.md` 맨 아래에 추가하세요.
+
+### 2026-12 (18차) — 네크로맨서 사운드 (sounds/necromancer) + 게임 연결
+- **파일:** `sounds/necromancer/` 에 효과음 19개 + `bgm.wav`(45.7초 반복) + `preview.html` — `appear` · `reap_wind`/`reap_slash` · `grip_wind`/`grip_snap`/`grip_hold` · `soul_cast`/`soul_rise`/`soul_kill`/`soul_drain` · `ult_move`/`ult_charge`/`ult_beat`/`ult_safe`/`ult_boom`/`ult_survive` · `groggy` · `hurt` · `death`.
+- **생성:** `tools/make_necro_sounds.py` (numpy/scipy 합성, seed 고정. `make_biyeon_sounds.py` 의 도구 함수를 가져다 씀).
+- **연결:** `config.js NECRO_SOUND`(파일·음량·`old` 대체음) · 새 파일 `necrosound.js`(`playNecro(이름, 배율)` · `updateNecroSound(dt)` — biyeonsound.js 와 같은 방식, `index.html` 에서 biyeonsound.js 다음에 로드, `main.js` 에서 매 프레임 호출). `necro.js` 의 기존 `play('hit'|'kill'|'levelup'|'slash')` 를 패턴 이벤트별 `playNecro(...)` 로 교체(등장 · 수확 예고/베기/피격 · 손아귀 시전/움켜쥠/속박 · 영혼 흡수 시전/망자 등장/처치/흡수 · 대폭발 이동/모으기/박동/안전구역/폭발/생존 · 그로기 · 소멸).
+- **`ult_charge`:** 영혼 모으기 시간(`NECROMANCER.ult.charge` = 8초)에 맞춰 8초로 합성. 모으는 시간을 바꾸면 `tools/make_necro_sounds.py` 의 `d` 도 맞추세요.
+- **검증:** Playwright — 파일 20개 존재 · 코드가 부르는 이름이 전부 config 에 있음 · 등장→수확→손아귀→대폭발 순서대로 소리 재생 · 배경음악 켜짐/처치 후 꺼짐 · 기본 배경음악 줄었다 복구 · 콘솔 오류 0건.
+
+### 2026-12 (17차) — 맵별 배경음악
+- **곡:** 1번 맵(초원의 숲)은 기존 곡(`sounds/bgm/field.wav`) 그대로, 2~5번 맵에 새 곡 추가 — `map2_goblin_cave` · `map3_giant_tree` · `map4_ruins` · `map5_demon_gate` (각 32초 반복, 임시 합성곡). `tools/make_map_bgm.py` 로 다시 만들 수 있음(seed 고정).
+- **검증:** Playwright — 서버 주소·file:// 모두 맵 1→5→1 이동 시 곡 전환·콘솔 오류 0건.
+
+### 2026-12 (16차) — 소리 카테고리 정리 (sounds/ 폴더)
+- **정리:** 게임의 모든 소리를 `sounds/` 아래 카테고리 폴더로 분류 — `combat/`(slash·hit·kill) · `system/`(levelup) · `bgm/`(field) · `skills/` · `biyeon/`. 안내는 `sounds/README.md`.
+- **코드:** 기본 효과음 4개는 `audio.js` 안의 base64 데이터(SND_DATA)를 mp3 로 꺼내 `config.js SOUND_FILES` 의 경로로 재생. 파일이 없으면 내장 데이터로 대체(SND_DATA 는 대체용으로 남김). 기본 배경음악은 `sounds/bgm/field.wav`(서버 주소: WebAudio 반복 / file:// : `<audio loop>`)를 재생하고, 못 불러오면 기존 코드 합성곡(`startBGMSynth`)으로 대체. `tools/make_bgm.py` 로 field.wav 를 다시 만들 수 있음.
+- **검증:** Playwright — 서버 주소·file:// 모두 로드/재생 확인, 콘솔 오류 0건.
 
 ### 2026-12 (15차) — 저사양 모드 (모바일 렉 완화)
 - **설정:** `config.js` `LOW_SPEC = { defaultOn:'auto', pixelRatio:1, fps:30 }`. `'auto'` = 터치 기기면 처음부터 켬, PC 는 꺼짐(저장값이 있으면 그걸 우선). 하단 UI `저사양 ON/OFF`(`#lowBtn`, `hud.js setLowSpec`)로 전환·저장(`K.lowSpec`, 공유 설정). 상태 변수 `lowSpec` 은 `canvas.js` 에 있음(`resize()` 가 쓰므로 가장 먼저).
@@ -13,24 +92,18 @@
 - **귀환 = B 키 + 2초 시전(롤 방식):** `config.js` `RETURN_HOME = { key:'KeyB', castTime:2, cooldown:3, offsetY:64 }`. `shop.js` `returnHome()` 은 이제 시전만 시작(`recall.on`), `updateRecall(dt)`(main.js `frame()` 맨 앞)가 시간을 쌓다가 `castTime` 이 되면 `finishRecall()` 로 순간이동. **취소 조건:** 이동(시작 위치에서 1.5px 초과) · Z 공격(`zAtk`) · 자동사냥 ON · 스킬 바 스킬 사용(`skillbar.js` → `cancelRecall`) · 버튼/B 다시 누르기. 취소는 재사용 대기 없음, **재사용 대기(`cooldown`)는 귀환이 끝난 뒤부터.** 시작할 때 자동사냥은 OFF. 시전 시간은 프레임 `dt` 누적이라 탭이 백그라운드여도 한꺼번에 끝나지 않음. 시전 중 버튼은 `귀환 1.4`(남은 초, 강조색), 끝난 뒤엔 `귀환 3`(대기, 비활성).
 - **⚠ 가방 키 변경: `B` → `I`** (귀환이 B 를 가져감). `config.js` `BAG_KEY`('KeyI'), `input.js`, `index.html` 툴팁 수정. 귀환 키를 바꾸려면 `RETURN_HOME.key`.
 - **귀환 연출 `render-recall.js`(신설):** 발밑 파란 마법진(반대로 도는 두 고리 + 안쪽으로 모이는 고리) · 점점 굵고 밝아지는 빛기둥 · 소용돌이치며 떠오르는 빛 알갱이 · 끝나기 직전 번쩍 · 발 아래 시전 바(`귀환 1.4s`). 끝나면 출발 자리에 빛이 솟구치고 도착 자리에 내려앉는 잔광 0.8초(`recallFx`). `main.js` 에서 바닥(`drawRecallFloor`)/플레이어 앞(`drawRecallFront`, `vis` 정렬)/잔광(`drawRecallFx`) 세 곳에서 호출.
-- **포털 방향 화살표 삭제:** `render-dungeon.js` 의 `drawPortalHud` 함수와 `main.js` 호출 제거(맵 포털·비밀 던전 포털 모두). 포털 자체와 `Z : 이름` 안내 글자는 그대로.
 - **개발자 모드:** `config.js` `DEV_MODE = { buttonEnabled, defaultOn, atk, atkSpeed, moveSpeed }`. 하단 UI 버튼 열의 `개발자 ON/OFF`(`#devBtn`, `hud.js` `setDevMode`)를 켜면 `stats.js` 의 `atkPower/atkSpeed/moveSpeed` 가 **직업 배율·최대치 제한 없이 config 값 그대로**를 돌려줌(`devOn()`). 상태는 공유 설정 `K.devMode` 로 저장, 런타임 값은 `runtime.js` `devMode`. `buttonEnabled:false` 면 버튼이 숨겨지고 저장된 ON 도 무시됨. 개발자 모드에서도 레벨·장비는 그대로이고 능력치 숫자만 덮어씀.
 - **검증:** Playwright — 샌드백 자동사냥 DPS 측정, 개발자 모드 ON/OFF 값·저장, B 귀환 2초 후 이동, 이동/Z/스킬/재입력 취소, 상점 근처 거부, I 가방, 콘솔 오류 0건.
 
 ### 2026-12 (13차) — 맵 5개 분할 · 맵 포털
 요청: 몬스터를 3종씩 끊어 맵 5개로 나누기(초원의 숲 / 고블린 동굴 / 거대 나무 숲 / 유적지 / 마왕성 입구), 다음 맵 포털은 맵 우측 끝.
-- **구조:** 한 좌표계에 맵 5개 + 던전 맵을 `MAP_STRIDE`(맵 폭+800px) 간격으로 멀리 떨어뜨려 놓음(`world.js`). 맵 번호는 x 좌표만으로 정해짐(`mapAt`/`mapNow`). 구역·몬스터 번호(0~14)와 `config.js` 의 구역별 배열(`ZONE_HP` `KILL_ATK.cap` …)은 **그대로**(구역 i → 맵 `floor(i/3)`), 몬스터에 `map` 속성만 추가. 그래서 저장(처치 수 등)·스탯 창·던전 포털 설정은 모두 호환.
 - **한 맵 =** 왼쪽 여백(GRID_X=260, 이전 맵 포털 x=90 / 도착 x=190) + 구역 3개(간격 GAP) + 오른쪽 여백(300, **다음 맵 포털 = 맵 오른쪽 끝에서 110px**). 높이는 기존과 같음. 상점·샌드백은 **맵마다 1개**(`귀환` 은 지금 맵의 상점으로 — 안 그러면 5번 맵에서 1번 맵까지 되돌아와야 해서). `SHOP`/`SANDBAG_POS` 는 getter 라 기존 코드(input/shop/render-shop)는 수정 없이 지금 맵 것을 씀.
-- **보이는 범위:** `main.js` 가 지금 맵(던전이면 `DG_MAP`) 밖을 어둡게 칠하고 그 영역으로 `clip` → 최대 축소(50%)에서도 다른 맵이 안 보임. 플레이어·카메라·바닥 아이템 드롭(`inventory.js dropItem`)도 지금 맵 안으로 제한. 자동사냥은 **같은 맵 몬스터만** 대상.
-- **포털(`maps.js`):** 오른쪽 끝 `다음 맵`(금색) · 2번 맵부터 왼쪽 끝 `이전 맵`(파랑, `MAP_PORTAL.backPortal=false` 로 끌 수 있음). Z(터치는 탭)로 이동, 도착하면 `resetMove()`(카메라 즉시·자동사냥 깃발 재설정)·저장. **마지막 맵(마왕성 입구)엔 다음 포털 없음.** 모양은 던전 포털 `drawPortal` 재사용, (화면 밖 포털 방향 화살표 UI 는 14차에 삭제됨.)
 - **분위기:** `config.js MAPS[].tint`(바닥 덧칠 색) · `props`(바위/덤불/풀 종류). 하단 위치 글자 `맵 이름 · 구역 번호 · 구역 이름`, 스탯 창 처치 보너스 표는 맵별 소제목.
 - **저장 호환:** `LAYOUT` → `maps5-v1`. 옛 `row15-v3-shop` 저장은 서 있던 구역이 속한 맵의 시작 지점으로 이전(그 외엔 1번 맵 시작). 위치 좌표 형식(px/py)은 그대로 — 맵은 x 로 판별.
-- **검증:** Playwright 로 맵별 몬스터 3종·363마리, 포털 1→5 이동/도착 자리/연타 방지, 마지막 맵 다음 포털 없음, 이전 맵 복귀, 경계 이탈 불가(키 꾹), 귀환→현재 맵 상점, 자동사냥 같은 맵, 던전 입·퇴장·던전 안 귀환, 새로고침 복원, 옛 저장 이전, 페이지 오류 0 확인.
 - ※ `tools/verify/*` 는 맵 분할 전 기준이라 일부 기대값(예: 위치·구역 번호)이 어긋날 수 있음. `ZONE_SLOTS` 상수는 삭제됨.
 
 ### 2026-12 (12차) — 가방(6x3) · 귀환 버튼 · Storm Blade 재소환 · Rising Slash 소리
 - **장비칸 + 가방:** `config.js` 에 `EQUIP_SIZE`(6, 하단 UI 기존 3x2) · `BAG_COLS/BAG_ROWS`(6x3) · `BAG_SIZE`(18) · `INV_SIZE`(=24, 전체). `inv[0~5]` = 장비칸, `inv[6~23]` = 가방. **자동 장착은 장비칸의 무기만** 후보(`pickEquip`). 새 아이템(줍기·구매·조합)은 앞칸부터 채워지므로 장비칸 → 가방 순. 가방은 하단 `가방` 버튼 / **B 키**로 열고 닫음(ESC 로도 닫힘), `index.html` 의 `#bagPanel`, 스타일은 `style.css` 「12」. 칸끼리 **드래그**하면 옮기기·같은 아이템 합치기·다르면 맞바꾸기(`moveSlot`), 게임 화면에 놓으면 바닥에 떨어짐, 아이템 메뉴에 `가방으로/장비칸으로 옮기기`(`sendToGroup`). 옛 6칸·7칸 저장은 그대로 이어짐(저장 키·구조 호환). 상점 판매/강화/조합은 가방까지 포함해서 동작.
-- **귀환 버튼:** 하단 `귀환`(`#homeBtn`) → `shop.js returnHome()` 드워프 상점 앞(`RETURN_HOME.offsetY`)으로 순간이동. 재사용 대기 `RETURN_HOME.cooldown`초(버튼에 남은 초 표시), 이미 상점 근처면 안 움직임, 던전 안이면 던전 정리 후 이동, 자동사냥은 OFF, 
 - **Storm Blade 버그:** 켜져 있는 동안 다시 발동되면 옛 소환 자리에 지속시간만 채우던 문제 → 플레이어가 소환 자리에서 `STORM_BLADE.respawnDist`(4px) 이상 움직였으면 **지금 위치에 새로 소환**(펼쳐지는 연출·소리 포함)하고, **먼저 만든 것은 지속시간이 끝날 때까지 그 자리에 유지**(`skills.js` `storms[]`, 최대 `STORM_MAX`=8개, 그리기는 `storm` 자리표시자에 복사해서 `render-storm.js` 재사용). 같은 자리면 예전처럼 지속시간만 갱신.
 - **Rising Slash 소리:** 기본 타격음(`play('slash')`) 제거 → 스킬 타격음 `sounds/rising_slash/소리1.wav`(`playSkillHit('risingSlash')`)만, 줄마다 재생(헛쳐도 남).
 - ※ `tools/verify/2_inventory.js` 는 옛 "6칸 가득 + 바닥" 기대값이라 이제 실패함(칸이 24개) — 필요하면 기대값을 고칠 것.
@@ -44,24 +117,15 @@
 | ON | 켠 자리에 깃발 → 깃발에서 가장 가까운 적을 `lockTarget` 으로 고정하고 처치할 때까지 유지(기존 main.js 로직 그대로). 일반 공격 + 확률 스킬 자동. **스킬 바 잠김**(`body.sk-lock`: 흐리게·클릭 불가·🔒 표시·슬롯 키는 '거부' 흔들림만) | `main.js` `skillbar.js` `style.css` |
 | OFF | 스킬 바 잠금 해제, Q W E A S D·슬롯 클릭으로 `manualCast`. 일반 공격은 Z 로만 | `skillbar.js` |
 | 허공 공격 | Z(누르는 동안 공속대로)는 ON/OFF 모두 기본 공격. 사거리 안에 적이 없으면 `attackAir()`. (예전엔 OFF 에서만) | `input.js`(`zAtk`) `main.js`(`zNow`) |
-| 직접 이동 | 방향키/조이스틱으로 움직이면 **자동으로 OFF**(`setAuto(false)` + 토스트 → 스킬 잠금도 해제). 깃발은 따라오지 않음(11차 중 한 번 따라오게 했다가 되돌림). 던전 입장·퇴장 때는 ON 유지(깃발만 새 자리로) | `main.js` `dungeon.js` |
 | 저장 | 저장 키를 `autoAtk` → **`autoMode`**(공유 설정)로 교체 — 옛 값(대부분 1)을 이어받으면 시작하자마자 자동사냥이 켜져서. `AUTO_ATTACK.defaultOn` 기본값을 **false** 로 변경(켜진 채 저장했으면 다음 시작도 ON, 그때는 시작 위치가 깃발) | `save.js` `runtime.js` `config.js` |
 
 **주의:** 위 표 이전의 「Auto Attack ON/OFF」·「자동사냥」 설명(2-3, 3, 7, 9차 등)은 통합 전 기준이라 ON/OFF 의 뜻이 다름 — 이제 한 스위치. `tools/verify/5_autoattack_skillbar.js` 는 `#atkBtn`·`toggleAutoAtk` 를 쓰므로 그대로는 실패함(수정 필요).
 **검증:** Playwright — 기본 OFF·스킬 바 보임/잠금 없음 · OFF 에서 Z 허공 공격 · OFF 에서 `manualCast` 성공 · 버튼으로 ON(잠금 클래스·깃발 생성) · ON 에서 `manualCast`='auto'(막힘) · ON 에서 Z 허공 공격(대상 없을 때) · 대상 고정 유지(다른 몬스터를 깃발 위로 옮겨도 안 바뀜) · 방향키 이동 시 자동 OFF(잠금 해제) · Space 로 OFF/ON · 새로고침 후 ON 유지 — 콘솔 오류 0건.
 
-### 2026-12 (10차) — 비밀 던전 포털
-요청: 각 구역 몬스터를 n번 처치하면 구역 안 랜덤 위치에 포털 생성, Z 로 비밀 던전 입장 (구역별 필요 처치 수는 config.js).
 
 | 항목 | 내용 | 파일 |
 |---|---|---|
-| 설정 | `SECRET_DUNGEON`: `killsNeeded`(구역별 처치 수 9개) · `countKing` · `portalSeconds`(0=무제한) · `mobCount` · `boss` · `hpMul` · `rewardMul` · `timeLimit`(0=무제한) | `config.js` |
-| 포털 생성 | 그 구역 일반 몬스터(구역왕은 `countKing`) 처치 수가 `killsNeeded` 에 닿으면 그 구역 블록 안 랜덤 위치(가장자리 90px 제외)에 포털. 포털이 떠 있는 동안은 처치 수를 세지 않음. 하단 위치 글자에 `포털 12/30` · `포털 열림!` 표시, 화면 밖 포털은 가장자리 화살표+거리 | `dungeon.js` `render-dungeon.js` |
-| 입장/퇴장 | 포털 70px 안에서 **Z**(`interact()` 에 이어 붙임 — 줍기 다음, 상점 앞). 터치는 포털 탭. 던전 안 '나가기' 포털에서 Z 로 퇴장 → 들어온 포털 자리로 복귀 | `input.js` |
-| 던전 | 월드 오른쪽 `DG_ROOM`(world.js)에 방. 입장 시 그 구역 몬스터 `mobCount` 마리 + 구역왕(`boss`)을 `monsters`/`targets` 에 추가(`m.dg=true`, 부활 없음), 퇴장 시 제거. 체력 `hpMul`, 골드·경험치 `rewardMul`(`m.rw`, combat.js `mul`). 방 안에 가둠, 시간 초과 시 퇴장. 입장·퇴장 때 자동사냥 해제 | `dungeon.js` `world.js` `combat.js` `main.js` |
-| 저장 | 포털·처치 수는 저장하지 않음(새로고침하면 처음부터). 던전 안에서 저장되면 위치는 들어온 포털 자리로 저장 | `save.js` |
 
-**주의:** 던전 몬스터도 구역 처치 보너스(`KILL_ATK`)와 구역왕 레어템 드랍은 그대로 적용됨(포털 처치 수에는 안 들어감). 자동사냥 대상 선택은 던전 안/밖을 구분(`!!mo.dg !== dungeon.on`).
 **검증:** Playwright 로 처치 수 29→포털 없음 / 30→포털 생성(구역 안) · 포털 중 처치 수 안 셈 · Z 입장(11마리) · 방 가두기 · 전부 처치 시 클리어+보상 3배 · Z 퇴장(몬스터 제거) · 자동사냥 해제 · 시간 초과 퇴장 — 전부 통과, 콘솔 오류 0건.
 
 ### 2026-12 (9차) — 캐릭터 로비 · Storm Blade 소리 버그 · 타겟 고정
@@ -210,14 +274,77 @@
 - **재료 드랍:** `config.js MATERIAL_DROP` — 슬라임/멧돼지/늑대 5%(점액·가죽·발톱), 비연 처치 30% 부러진 수리검(재료, 장비 아님). 아이콘은 `inventory.js MAT_ART`.
 
 ### 2026-12 (16차) — 비연방 자동사냥 잠금 · 플레이어 사망/부활 · 부러진 수리검 새 그림
-- **자동사냥 잠금:** 비연방(현장 보스전·던전 보스방) 입장 시 자동사냥 강제 OFF, 보스전 동안 켜기 불가(버튼·Space). 버튼은 `자동사냥 잠금` 표시. `hud.js` `autoLocked()` · `setAuto` · `toggleAuto`, `field.js`/`dungeon.js` 입장부, `style.css` `#autoBtn.locked`
 - **사망/부활:** HP 0 → 쓰러지는 모션 → 암전 → 비연전 종료 후 **1번 맵(초원의 숲) 드워프 상점 앞**에서 HP 가득 부활. `playerhp.js`(`pdeath` `startPlayerDeath` `updatePlayerDeath` `respawnPlayer`), `render-player.js`(`drawPlayerDead` `drawDeathOverlay`), 시간·부활 맵은 `config.js` `PLAYER_DEATH`. 사망 중엔 이동·공격·스킬·상호작용·귀환 불가
 - **부러진 수리검 그림:** 비연 발톱 곡도 모양으로, 칼날이 부러져 칼끝 조각이 떨어진 모습 (`inventory.js` `MAT_ART.shuriken`, 바닥 아이템도 같은 그림)
 - **이름 변경 + 분류 딱지:** `닳은 수리검` → `부러진 수리검`(`config.js` `MISC_ITEMS.mat_shuriken`). 아이템 이름 옆에 `장비`/`재료` 딱지(`inventory.js` `itemCat` `catTag`, `style.css` `.cat`) — 아이템 메뉴 제목 · 칸 툴팁 · 상점 구매/판매/강화 목록
 
-### 2026-12 (16차) — 1~3구역 비밀 던전 비활성화 · 아이템 호버 상세 카드 · 경험치바 노란색 + %
-- **1~3구역 비밀 던전 비활성화:** `config.js SECRET_DUNGEON.killsNeeded` 의 1·2·3구역 값을 `0` 으로(예전 값 30·40·5). 0 이면 그 구역은 처치 수를 세지 않고 포털이 안 열리며 위치 글자에도 `포털 n/N` 이 안 나옴. 4구역 이후는 그대로. ⚠ 비연의 종(`BIYEON_BELL`, bell.js)은 이 값과 무관하게 계속 나오고, 울리면 3구역 포털과 같은 비연 현장 보스전이 시작됨(`SECRET_DUNGEON.enabled` 는 켜 둬야 함).
 - **아이템 상세 카드(`inventory.js` `itTip`, `style.css` 맨 아래):** 장비칸·가방 칸에 **마우스를 올리면** 스킬 바 카드와 같은 모양의 카드. 장비 = 공격력(강화 반영 + 기본값)·공격/이동 속도·필요 레벨(부족하면 빨강)·강화 단계·다음 강화(공격력·성공률·비용)·장착 상태(자동 장착 중/가방이라 미장착/레벨 부족/더 강한 무기 장착 중)·판매가. 재료·기타 = 설명·보유 수·판매가(개당 + 합계). 칸을 누르거나(메뉴) 드래그하면 카드는 닫힘, 아이템·장착이 바뀌면 떠 있는 카드도 갱신. 마우스 전용(터치는 기존처럼 탭 → 메뉴). 기존 브라우저 기본 말풍선(`title`)은 제거. 상점 목록에는 아직 없음.
 - **경험치바:** 빨강 → **노란색**(`style.css .bar`), 글자는 `현재 / 필요 (37.3%)` 형식(`hud.js`, 소수 첫째 자리·내림). 최고 레벨은 `MAX`.
 - **검증:** Playwright — 1~3구역 300마리 처치에도 포털 없음 · 4구역 정상 · 장비/재료/가방 카드 내용·위치 · 메뉴 열면 카드 닫힘 · 경험치 글자/색 · 오류 0건. `9_bell.js` 도 그대로 통과.
 
+### 2026-12 (17차) — 필요 경험치 변화 설정
+- **`config.js EXP_NEED`** 에 `ranges`(레벨 구간별 배율 `{from, mult}`) · `smooth`(true 면 구간 배율을 직선으로 이음) · `overrides`(특정 레벨만 직접 지정) 추가. 기본값은 전 구간 ×1 이라 예전 공식(30×레벨^1.5)과 똑같음.
+- `stats.js` 에 `expMult(lvl)` 신설, `expNeed(lvl)` = overrides > 공식 × 구간 배율. `tools/exp_table.js` 로 표 확인.
+- 검증: `tools/verify/10_biyeon_sound.js` (기본값 동일 · 계단 · smooth · overrides).
+
+### 2026-12 (17차) — 비연의 수리검(레어장비) 조합 · 장비 등급(일반/레어)
+- **비연의 수리검:** 상점 `조합` 탭에서 **끈적한 점액 20 + 멧돼지 가죽 20 + 늑대 발톱 20 + 부러진 수리검 3** 으로 조합(수수료 0 G). `config.js WEAPONS.sword_biyeon`(Lv20 · 공격력 2500 · 공속 +0.18 · 이속 +8 · 판매 60000 · 강화 50000, 모두 config 에서 조절). 상점 구매 목록에는 없음(`noShop`). 아이콘은 칼 대신 보라색 수리검(`inventory.js shurikenSVG`, `WEAPONS[].art`).
+- **장비 등급:** `config.js WEAPON_GRADE` — `grade` 가 없는 모든 장비(상점 검·구역왕 레어검 포함) = **일반장비**, `grade:'rare'` = **레어장비(보라색)**. 딱지/이름/칸 테두리가 보라색(`inventory.js weaponGrade isRare itemCat catTag itemNameHTML`, `style.css .cat.eq.rare .rarename .slot.rare`).
+- **조합 다재료 지원:** `RECIPES` 에 `needs:[{id,count},…]` 형식 추가(옛 `need/count` 도 그대로 동작). `shop.js recipeNeeds` · 조합 화면에 재료별 보유/필요 개수 표시(부족하면 붉은색).
+- **이름 정리:** 구역왕 무기의 `rare:true`(=상점 미판매 의미) → `noShop:true` 로 변경 (등급 `grade` 와 혼동 방지).
+
+### 2026-12 (17차 추가) — 비연의 수리검 아이콘 · 재료 드랍 알림 삭제 · 스킬 단계별 쿨타임
+- **비연의 수리검 그림:** 별 모양 임시 아이콘 → **부러진 수리검과 같은 곡도 모양이 부러지지 않은 온전한 모습**(`inventory.js WEAPON_ART.shuriken`, 금·이 빠진 자국·녹 없음, 날 아랫면에만 보라 빛). 인벤토리·상점·툴팁·바닥 아이템 모두 같은 그림(`layersSVG`, `render-ground.js` 가 `WEAPON_ART` 도 그림). `WEAPONS[].art` 로 지정.
+- **재료 드랍 알림 삭제:** `rollMaterialDrop` 에서 화면 글자(토스트·머리 위 `✦ 이름`)와 `levelup` 소리 제거. 이제 바닥에 떨어진 아이템만 보임. (구역왕 레어검 드랍 알림은 그대로)
+- **스킬 단계별 쿨타임:** Rising Slash `SKILL.upgrades[]` · Storm Blade `STORM_BLADE.upgrades[]` 항목에 `cooldown`(초) 추가(생략하면 앞 단계 값 유지). 지금 값은 모두 1 로 기존과 동일. 스킬 바 카드(재사용 대기·다음 강화에 쿨타임 변화 표시)·스탯 창·실제 쿨타임(`skills.js tierAt`)에 반영.
+
+### 2026-12 (17차 추가) — 비연전 상단 보스 체력바 + 초상화
+- 초상화는 `biyeonArt`(render-boss.js)로 비연의 머리 부분을 한 번만 오프스크린에 구워 재사용(매 프레임 다시 그리지 않음). 크기·위치·초상화 자르는 범위는 `BOSS_HUD`.
+- 오른쪽 위 확대 슬라이더와 겹치는 좁은 화면에서는 슬라이더 아래로 자동으로 내려감. `index.html` 에 스크립트 추가, `main.js frame()` 끝에서 `drawBossHud()` 호출.
+- 비연 머리 위의 기존 이름표·체력바는 그대로 둠.
+
+### 2026-12 (17차 추가) — 레벨당 공격력 +2% (곱연산)
+- `config.js PLAYER_STATS.atkPerLevelMul`(기본 **1.02**) 추가. 최종 공격력 = (기본 + 처치 보너스 + 장착 무기) × 직업 배율 × **atkPerLevelMul^(레벨−1)** (`stats.js atkLevelMul` · `atkPower`). Lv.1 은 ×1, 1 로 두면 효과 없음. 기본 공격·스킬 피해·HUD·스탯 창(`× 레벨 보너스` 표시) 모두 `atkPower()` 를 쓰므로 한꺼번에 반영. 개발자 모드(DEV_MODE.atk)는 영향 없음.
+
+### 2026-12 (18차) — 고블린 동굴 해골 (1단계: 소환 + 전체화면 장면)
+- 고블린 동굴(2번 맵) 몬스터 처치 시 낮은 확률로 해골 소환(`config.js SKULL_REMAINS` — 확률·구역왕 확률·유지시간·글자 등), 해골 가까이서 **Z**(터치는 탭) → 해골이 흔들리며 **머리 위에 `해골을 두들겨본다...` 글자** + **브라우저 전체화면(F11)**(`skullFullscreen`, 비연 보스전과 같은 방식). 검은 화면 장면은 없음. 이후 내용은 아직 없음.
+- 새 파일: `skull.js`(규칙·장면) · `render-skull.js`(맵 위 그림). 연결: `combat.js skullKill` · `input.js`(Z·탭) · `main.js`(updateSkull·drawSkull) · `style.css` 맨 아래 · `index.html` 스크립트 2줄.
+
+### 2026-12 (18차) — 보스 네크로맨서 (고블린 동굴 6구역 위쪽)
+- 6구역 위쪽 빈 공간에 서 있는 보스. 때려서 처치 가능(체력·골드·경험치는 6구역 몬스터 기준 배율, `config.js NECROMANCER`), 처치 후 120초 뒤 재등장. 구역 처치 보너스·포털 처치 수·종/해골 소환엔 안 셈. 공격 패턴·전용 드랍은 아직 없음.
+
+### 네크로맨서 소환
+- 고블린 동굴의 해골을 두들기면 그 맵 몬스터 전부가 무덤으로 바뀌고 네크로맨서가 등장(평소엔 없음). 네크로맨서는 상시 무적(노랑·빨강 교차 이펙트). 저장하지 않아 새로고침하면 원래대로.
+- 네크로맨서 공격 패턴: 플레이어를 항상 추격, X 또는 Y 좌표가 맞으면 '수확'(플레이어 쪽 세로·가로 장판 예고 → 낫 내리치기, HP 4칸). 수치는 `config.js NECROMANCER.reap`.
+
+### 2026-12 (19차) — 네크로맨서 공격 패턴 추가 (망령의 손아귀 · 영혼 흡수)
+- **패턴 선택:** 쉬는 시간이 끝나면 수확(4) · 망령의 손아귀(3) · 영혼 흡수(2) 가중치 추첨(`necro.js necroPick`, `config.js NECROMANCER.pattern`). 직전 패턴은 가중치 절반, 속박 중엔 수확·손아귀 제외(피할 수 없는 연속기 방지).
+- **망령의 손아귀(속박 장판):** 플레이어 발밑에 어두운 손 장판 → 0.55초 따라오다 고정 → 1.35초에 손이 움켜쥠 → 장판 안이면 1.7초 이동 불가(공격·스킬·귀환은 가능, 피해 없음). 풀린 뒤 1.6초 면역. 이동 차단은 `main.js`의 `rooted`. 수치 `NECROMANCER.grip`.
+- **영혼 흡수(두더지):** 화면 안 기존 무덤 3곳에 초록 예고 → 묻혀 있던 몬스터 모습의 망자가 깨어남(정지) → 5초 안에 2번 때려 처치하지 못하면 영혼이 날아가 네크로맨서 체력 +5%/마리. 망자는 `targets`에만 들어가 기본공격·스킬·자동사냥이 통함(자동사냥은 망자 우선). 수치 `NECROMANCER.soul`.
+- **`NECROMANCER.invincible`(기본 true = 기존과 동일):** 무적이면 체력이 항상 가득이라 회복이 체력바에 안 보임. false 로 하면 처치 가능 + 회복이 보임.
+- 파일: `necro.js` · `render-necro.js` · `combat.js`(망자 피격 분기) · `main.js`(이동 차단·그리기 호출) · `config.js`. 검증 `tools/verify/11_necro_patterns.js`(전부 통과, 콘솔 오류 0).
+
+### 2026-12-16 — 네크로맨서 필살기 '영혼 대폭발'
+- **흐름:** 맵 중앙으로 이동(1.6초) → 모든 무덤이 붉게 빛나고 영혼줄기가 나선형으로 오른손(심장을 든 손)에 빨려 들며 구체가 커짐(8초) → 대폭발(같은 맵이면 즉사). 화면 붉은 테두리 · 남은 시간 바 · 화면 밖이면 방향 화살표.
+- **발동:** 등장 30초 뒤 처음, 이후 끝난 뒤 60초. 추첨(necroPick)과 별개로 우선. 시작할 때 손아귀·망자는 치움.
+- **피하기:** 폭발 전에 맵 포털로 다른 맵에 가면 취소. 귀환은 같은 맵 상점이라 못 피함.
+- **수치:** `config.js NECROMANCER.ult` · 규칙 `necro.js updateNecroUlt` · 그림 `render-necro.js drawNecroUlt/drawNecroUltHud`.
+- **수정:** 머리 위 체력바를 빨강(비연과 같음)으로 · 그 밑에 필살기 쿨타임 바 · 쿨타임이 다른 패턴 중에도 흐르게 고침.
+
+### 2026-12 — 네크로맨서 영혼 대폭발 개편 (안전구역 · 그로기 · 플레이어 사망 시 소멸)
+- **안전구역:** 영혼 모으기(ultCharge)가 시작되는 순간 '지금 화면 안' 무작위 자리에 초록 원이 생김(`necroSafeSpot`). 폭발 때 그 안에 서 있으면 생존, 밖이면 즉사. 수치 `config.js NECROMANCER.ult.safe`(r · minDist · margin). 그리기 `drawNecroSafeZone`(render-necro.js) + 상단 안내 문구.
+- **그로기:** 폭발 연출이 끝나면 `groggy` 단계(`ult.groggy.time` 초) — 제자리에서 무릎 꿇음(등장 때와 같은 자세, 끝나기 1.2초 전부터 일어섬), **무적 해제**(이때만 피해 가능, `dmgMul` 로 피해 배율). 끝나면 다시 무적 + 필살기 재사용 대기 시작. 기존 `ult.recover` 는 삭제.
+- **사망 연동:** 플레이어가 쓰러지면(`startPlayerDeath`) `necroVanish()` — 네크로맨서가 `monsters`·`targets` 에서 빠지고 무덤이 된 몬스터가 원래대로 복구.
+- **검증:** Playwright — 안전구역 밖 사망·소멸 / 안 생존·그로기·무적 해제·복귀, 콘솔 오류 0건.
+
+### 2026-12 — 네크로맨서 움직임 개편
+- 기존 직선 추격 삭제 → `necro.js necroMove` : 플레이어와 250~350px 유지(가까우면 물러나고 멀면 다가옴) + 옆으로 곡선 선회(방향·속도가 출렁이며 가끔 바뀜) + 가·감속. 맵 가장자리에선 반대로 돎.
+- 몸 반응(`necroBody` · render-necro.js): 이동 방향으로 기울고(`move.tilt`) 잔상(`move.trail`).
+- 쉬는 시간 ±30%(`necroRest`, `move.restJitter`), 가끔 멈춰서 노려봄(`stareEvery` · `stareTime`). 수치는 `config.js NECROMANCER.move` · `speed`(옛 `stopDist` 삭제).
+
+### 2026-12 — 안전구역 지연 등장 · 소멸 시 몬스터 부활
+- 안전구역이 영혼 모으기 시작 `ult.safe.delay`(기본 4.5초) 뒤에 생김(그 전엔 "안전구역이 곧 나타납니다" 표시). 자리는 그 시점의 화면 안 무작위.
+- 네크로맨서가 소멸(플레이어 사망) **또는 처치**되면 `necroVanish()` — 무덤이 된 몬스터 전부 부활(위치 비교 대신 '다시 안 살아나게 묶인 몬스터' 전체 복구).
+
+### 2026-12 — 무적 네크로맨서 타격 → 영혼 대폭발 대기 단축
+- 무적 상태에서 때릴 때마다 `necroHitCut()`(necro.js)이 영혼 대폭발 재사용 대기를 `ult.hitCut`(기본 1초)만큼 줄임. `ult.hitGap`(.25초) 안의 연타·다단히트는 한 번으로 침. 등장·필살기·그로기 중엔 적용 안 됨. 피해 글자에 `⚡대폭발 -N초` 표시. 0 이면 끔.

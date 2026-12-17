@@ -73,18 +73,29 @@ function sandbagDps(now){
 
 function damageMonster(m, dmg){
   if (m.sandbag) { sandbagHit(m, dmg); return; }
+  if (m.soul) { necroSoulHit(m); return; }   // 네크로맨서가 깨운 망자: 공격력과 무관하게 '한 번 맞음' 처리 — 보상·리젠 없음 (necro.js)
+  if (m.invincible) {   // 무적(네크로맨서): 체력이 줄지 않고 '무적' 글자만. 연타해도 글자가 쌓이지 않게 간격을 둠
+    const now = performance.now();
+    if (m.nec) m.cutAcc = (m.cutAcc || 0) + necroHitCut();   // 때릴 때마다 영혼 대폭발 재사용 대기가 줄어듦 (necro.js)
+    if (now - (m.immuneAt || 0) > 350) {
+      m.immuneAt = now;
+      const cut = m.cutAcc || 0; m.cutAcc = 0;
+      floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: cut > 0 ? '무적  ⚡대폭발 -' + (+cut.toFixed(1)) + '초' : '무적', life: .8, gold: true });
+    }
+    return;
+  }
   if (m.vuln > 1) dmg = Math.round(dmg * m.vuln);   // 비연 그로기(폭풍의 눈 직후) 동안 받는 피해 증가 (boss.js updateEye 가 m.vuln 을 켜고 끔)
   m.hp -= dmg;
   floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: '-' + fmt(dmg), life: .8, gold:false });
   if (m.hp > 0) return;
   m.dead = true; m.respawn = performance.now() + 1000 * (m.king ? (KING_RESPAWN[m.zone] ?? 10) : NORMAL_RESPAWN);   // 부활시간: config.js KING_RESPAWN / NORMAL_RESPAWN
   if (m === lockTarget) lockTarget = null;          // 고정 대상을 처치했으니 다음 대상을 새로 고른다
-  const mul = (m.king ? 10 : 1) * (m.rw || 1);   // m.rw: 비밀 던전 몬스터 보상 배율
+  const mul = (m.king ? 10 : 1);
   state.gold += m.t.gold * mul;
   if (!isMax()) state.exp += m.t.exp * mul;
   addBurst(m.x, m.y, m.king ? 3 : 2); shake = Math.max(shake, m.king ? 14 : 8);
   floaters.push({ x: m.x, y: dmgTextY(m) - 14, txt: '+' + fmt(m.t.gold*mul) + ' G', life: 1.0, gold:true });
-  play('kill', m.king ? .42 : .26);
+  if (m.t && m.t.key === 'biyeon') playBiyeon('death'); else play('kill', m.king ? .42 : .26);   // 비연 처치 소리는 sounds/biyeon/death.mp3
   // 구역왕 레어템 드랍 (config.js KING_DROP — 드랍률 dropRate)
   if (m.king && KING_DROP.enabled) {
     const d = KING_DROP.items[m.zone];
@@ -97,11 +108,13 @@ function damageMonster(m, dmg){
 
   rollMaterialDrop(m);   // 재료 아이템 낮은 확률 드랍: 슬라임·멧돼지·늑대 재료 / 비연 부러진 수리검 (config.js MATERIAL_DROP · inventory.js)
 
-  dungeonKill(m);   // 비밀 던전: 포털 처치 수 세기 / 던전 클리어 확인 (dungeon.js)
   bellKill(m);      // 초원의 숲 몬스터 처치 → 낮은 확률로 비연의 종 소환 (bell.js)
+  pearlKill(m);     // 고요한 해안가 몬스터 처치 → 진주 (pearl.js)
+  skullKill(m);     // 고블린 동굴 몬스터 처치 → 낮은 확률로 해골 소환 (skull.js)
+  necroKilled(m);   // 네크로맨서 처치: 안내 · 다시 나타날 때까지 시간 (necro.js)
 
   // 구역 처치 보너스 (공격력 영구 상승)
-  if (!m.boss && KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {   // 보스(비연)는 구역 처치 보너스에 안 셈
+  if (!m.boss && !m.nec && KILL_ATK.enabled && (!KILL_ATK.onlyAtMaxLevel || isMax())) {   // 보스(비연)는 구역 처치 보너스에 안 셈
     (m.king ? state.kingKills : state.kills)[m.zone]++;
   }
 

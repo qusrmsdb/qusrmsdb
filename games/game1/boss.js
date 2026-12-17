@@ -1,11 +1,11 @@
 /* ==============================================================
-   boss.js — 비밀 던전 보스 「비연」 공격 패턴 (규칙/로직)
+   boss.js — 보스 「비연」 공격 패턴 (규칙/로직)
    · 수치는 config.js 의 BIYEON_AI. 예고·이펙트는 render-bossfx.js, 본체 그림은 render-boss.js.
    · 지금 있는 패턴: ① 베기 (발톱 수리검으로 전방 부채꼴을 두 번 연속 할퀴기)
                      ② 진공 칼날 (공중에서 날개를 크게 휘둘러 초승달 바람 칼날을 날림 — 칼날은 biyeonShots 에 담겨 따로 날아감)
                      ③ 제비 반환 (공중에서 조준 → 번개처럼 대각선 급강하, 스쳐 지나가며 벰)
                      ④ 투창 (수리검을 부채꼴로 던짐 — 수리검 사이 빈틈으로 피함. waves 가 2 이상이면 다음 번은 반 칸 어긋나게 던져 빈틈을 막음. 수리검은 biyeonStars 에 담겨 따로 날아감)
-                     ⑤ 상승 기류 (Updraft) — 체력이 triggerHp(50%) 미만이 되면 딱 한 번, 다른 패턴보다 먼저 발동. 던전 방 테두리에 닿으면 즉사하는 회오리가 솟아
+                     ⑤ 상승 기류 (Updraft) — 체력이 triggerHp(50%) 미만이 되면 딱 한 번, 다른 패턴보다 먼저 발동. 전투 구역 테두리에 닿으면 즉사하는 회오리가 솟아
                         테두리에서 inset px 안쪽까지를 영구히 막음. 회오리 상태는 b.up {phase:'warn'|'grow'|'on', t, inset} (updateBiyeonStorm 이 매 프레임 진행·즉사 판정)
                      ⑥ 폭풍의 눈 (Eye of the Storm) — 비연의 마지막 필살기. 체력과 무관하게 쿨타임(eye.cooldown, 첫 발동은 startCd)마다 발동. 방 한가운데 상공에서 거대한 회오리를 일으켜
                         플레이어를 중앙으로 끌어당기고(★ 중앙 '눈'(eyeRadius)에 닿으면 즉사 — 끌려가 버티지 못하면 죽음), 방 테두리에서 날아오는 돌·나무(biyeonDebris)를 피해야 함. 끝나면 비연이 땅에 떨어져 그로기(탈진) — 이때 받는 피해 증가
@@ -15,7 +15,7 @@
      각 패턴은 자기 쿨타임(slashCd · windCd · swoopCd)이 따로 있고, 같은 패턴이 연속으로 나오면 확률이 줄어듦
    · 비연의 '발 밑' = (b.x, b.y + BIYEON_AI.footY). 판정·예고는 이 점 기준.
    · 플레이어 HP 는 playerhp.js hurtPlayer(칸). HP 0 이 돼도 아직 사망 규칙은 없음.
-   · 호출: dungeon.js(biyeonInit/biyeonReset) · main.js(updateBiyeon)
+   · 호출: field.js(biyeonInit/biyeonReset) · main.js(updateBiyeon)
    ============================================================== */
 "use strict";
 
@@ -34,7 +34,7 @@ function bKf(t, pts){   // 키프레임 보간 [[시간, 값], ...]
   return pts[pts.length - 1][1];
 }
 /* ── 스킬 크기 배율 (현장 보스전 BIYEON_FIELD.skillScale) ──
-   biyeonScale = 지금 BIYEON_AI 에 적용돼 있는 배율(1 = 던전 방 기준 원래 크기). biyeonApplyScale(s) 이 아래 목록의 값들을 '현재 배율 → s' 로 곱해 바꿈.
+   biyeonScale = 지금 BIYEON_AI 에 적용돼 있는 배율(1 = 전투 구역 기준 원래 크기). biyeonApplyScale(s) 이 아래 목록의 값들을 '현재 배율 → s' 로 곱해 바꿈.
    곱하는 것 = 길이·반경·폭·사거리 + 그 길이를 같은 시간에 지나가도록 따라가는 속도.  안 곱하는 것 = 시간 · 피해(HP 칸) · 각도 · 폭풍의 눈 끌어당기는 힘(pullSpeed, 플레이어 이동속도와 맞서야 하므로) · 비연 몸 크기(hitRadius·footY)
    (이펙트에 하드코딩된 크기·오프셋은 각자 biyeonScale 을 곱해 쓴다 — 아래 · render-bossfx.js) */
 let biyeonScale = 1;
@@ -44,7 +44,7 @@ const BIYEON_SCALE_PATHS = [
   'wind.minRange', 'wind.maxRange', 'wind.speed', 'wind.radius', 'wind.thickness', 'wind.maxDist', 'wind.recoil',
   'swoop.startDist', 'swoop.overshoot', 'swoop.width', 'swoop.flySpeed',
   'throw.minRange', 'throw.maxRange', 'throw.speed', 'throw.radius', 'throw.maxDist',
-  'updraft.inset',
+  'updraft.insetX', 'updraft.insetY',
   'eye.flySpeed', 'eye.eyeRadius', 'eye.rock.r', 'eye.rock.speed', 'eye.tree.r', 'eye.tree.speed',
 ];
 function biyeonApplyScale(s){
@@ -60,29 +60,35 @@ function biyeonApplyScale(s){
 }
 const biyeonGround = b => ({ x: b.x, y: b.y + BIYEON_AI.footY });
 const biyeonBounds = () => { const R = bossRoom(), k = biyeonScale; return { x0: R.x + 150 * k, x1: R.x + R.w - 150 * k, y0: R.y + 70 * k, y1: R.y + R.h - 70 * k }; };   // 비연 발 밑이 갈 수 있는 범위 (스킬이 커지면 테두리 여유도 같이 커짐)
-function biyeonPlace(b, gx, gy){   // 발 밑 좌표 기준, 던전 방 안으로 제한
+function biyeonPlace(b, gx, gy){   // 발 밑 좌표 기준, 전투 구역 안으로 제한
   const B = biyeonBounds();
   gx = Math.max(B.x0, Math.min(B.x1, gx)); gy = Math.max(B.y0, Math.min(B.y1, gy));
   b.x = gx; b.y = gy - BIYEON_AI.footY;
 }
 
 function biyeonInit(b){
-  biyeonApplyScale(dungeon.field ? BIYEON_FIELD.skillScale : 1);   // 현장 보스전(field.js 가 dungeon.field 를 먼저 만들어 둠)이면 스킬 확대, 던전 방이면 원래 크기
+  biyeonApplyScale(duel.field ? BIYEON_FIELD.skillScale : 1);   // 현장 보스전(field.js 가 duel.field 를 먼저 만들어 둠)이면 스킬 확대, 전투 구역이면 원래 크기
   Object.assign(b, { face: -1, st: 'idle', t: 0, cd: 0.8, slashCd: 0, windCd: 0, swoopCd: 2, throwCd: 0.5, phase2: false, eyeCd: BIYEON_AI.eye.startCd, eye: null, up: null, th: null, last: '', sw: null, aim: 0, z: 0, rot: 0, crouch: 0, pose: {}, tele: null, hit1: false, hit2: false, ox: 0, oy: 0 });
   bossPl.inv = 0; bossPl.down = 0; biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0;
   // 플레이어 공격·스킬이 맞히는 '대상'. targets 에 들어가므로 기본공격·Rising Slash·Storm Blade·자동사냥이 그대로 통함 (combat.js damageMonster 가 처리, 위치는 매 프레임 발 밑 기준점으로 맞춤)
   const g = biyeonGround(b), H = BIYEON_AI.hp;
-  b.tg = { boss: true, dg: true, x: g.x, y: g.y, r: BIYEON_AI.hitRadius, hp: H, maxHp: H, dead: false, respawn: Infinity, king: false, zone: SECRET_BOSS.zone, rw: 1,
+  b.tg = { boss: true, temp: true, x: g.x, y: g.y, r: BIYEON_AI.hitRadius, hp: H, maxHp: H, dead: false, respawn: Infinity, king: false, zone: BIYEON_BOSS.zone, rw: 1,
            t: { gold: BIYEON_AI.reward.gold, exp: BIYEON_AI.reward.exp, key: 'biyeon' }, name: b.name };
 }
 function biyeonReset(){ biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; bossPl.inv = 0; bossPl.down = 0; }
 
+/* 폭풍의 눈 즉사 범위 = 눈 가운데에 보이는 가로로 긴 점선 타원 (render-bossfx.js bfxEyeCore: 반지름 eyeRadius×1.12, 세로 0.6배로 눌림). 플레이어 중심이 타원 안이면 true */
+const EYE_KILL_MUL = 1.12, EYE_KILL_SQUASH = .6;
+function eyeKillHit(c){
+  const a = BIYEON_AI.eye.eyeRadius * EYE_KILL_MUL, b = a * EYE_KILL_SQUASH, dx = (player.x - c.x) / a, dy = (player.y - c.y) / b;
+  return dx * dx + dy * dy < 1;
+}
 function biyeonHurt(n){
   if (n <= 0 || bossPl.inv > 0 || playerHp.cur <= 0) return false;
   hurtPlayer(n); bossPl.inv = BIYEON_AI.invuln;
   shake = Math.max(shake, 9);
   floaters.push({ x: player.x, y: player.y - PLAYER_R - 16, txt: '-' + n, life: .9, size: 22, col: '#ff5a4a' });
-  play('hit', .55);
+  playBiyeon('hurt');
   return true;
 }
 
@@ -100,12 +106,12 @@ function biyeonStart(b, name){
   if (name === 'swoop') { b.swoopCd = BIYEON_AI.swoop.cooldown; b.sw = null; }
   if (name === 'throw') { b.throwCd = BIYEON_AI.throw.cooldown; b.th = { n: 0 }; }
   if (name === 'updraft') {   // 상승 기류: 회오리 상태를 만들고(예고 단계부터) 비연은 날개를 쳐들어 시전
-    b.phase2 = true; b.up = { phase: 'warn', t: 0, inset: 0 };
-    toast('비연이 상승 기류를 일으켜요! 테두리의 회오리에 닿으면 쓰러져요'); play('levelup', .45); shake = Math.max(shake, 6);
+    b.phase2 = true; b.up = { phase: 'warn', t: 0, ix: 0, iy: 0 };
+    toast('비연이 상승 기류를 일으켜요! 테두리의 회오리에 닿으면 쓰러져요'); playBiyeon('updraft_cast'); shake = Math.max(shake, 6);
   }
   if (name === 'eye') {   // 폭풍의 눈(필살기): 1회 한정. 중앙 상공으로 떠올라 회오리를 일으킴
     b.eyeCd = BIYEON_AI.eye.cooldown; b.eye = { phase: 'rise', s: 0, pull: 0, sp: .5, p1: false, p2: false };
-    toast('비연의 필살기! 중앙 폭풍의 눈에 닿으면 즉사해요 — 끌려가지 말고, 날아오는 돌과 나무를 피하세요'); play('levelup', .6); shake = Math.max(shake, 8);
+    toast('비연의 필살기! 중앙 폭풍의 눈에 닿으면 즉사해요 — 끌려가지 말고, 날아오는 돌을 피하세요'); playBiyeon('eye_cast'); shake = Math.max(shake, 8);
   }
   b.aim = Math.atan2(player.y - g.y, player.x - g.x); b.face = Math.cos(b.aim) >= 0 ? 1 : -1;
   b.ox = g.x; b.oy = g.y;
@@ -116,7 +122,7 @@ function biyeonEnd(b, rest){ b.st = 'idle'; b.t = 0; b.cd = rest == null ? BIYEO
 function biyeonSlashHit(b, n){
   const C = BIYEON_AI.slash, g = biyeonGround(b);
   biyeonFx.push({ k: 'claw', x: g.x, y: g.y, aim: b.aim, r: C.radius, arc: C.arc * Math.PI / 180, n, t: 0, life: .26 });
-  shake = Math.max(shake, 5); play('slash', .45);
+  shake = Math.max(shake, 5); playBiyeon('slash');
   const dx = player.x - g.x, dy = player.y - g.y, d = Math.hypot(dx, dy);
   if (d > C.radius + PLAYER_R * .6) return;
   const margin = d > 1 ? Math.atan(PLAYER_R * .6 / d) : 3;
@@ -142,7 +148,7 @@ function biyeonShoot(b){
   const C = BIYEON_AI.wind, g = biyeonGround(b), ca = Math.cos(b.aim), sa = Math.sin(b.aim);
   biyeonShots.push({ x: g.x + ca * 46 * biyeonScale, y: g.y + sa * 46 * biyeonScale, ang: b.aim, dist: 0, t: 0, hit: false });
   biyeonFx.push({ k: 'ring', x: g.x, y: g.y, r: 190 * biyeonScale, t: 0, life: .5 });
-  shake = Math.max(shake, 6); play('slash', .6);
+  shake = Math.max(shake, 6); playBiyeon('wind');
 }
 function updateWind(b){
   const C = BIYEON_AI.wind, T1 = C.windup, TE = T1 + C.recover, g = biyeonGround(b);
@@ -229,7 +235,7 @@ function updateSwoop(b, dt){
       W.ready = true; W.S = { x: g1.x, y: g1.y }; W.path = swoopPath(W.S, W.P, C.overshoot); W.sP = W.path.d / W.path.L; W.prev = { x: W.S.x, y: W.S.y };
       b.ox = W.S.x; b.oy = W.S.y; b.aim = Math.atan2(W.path.uy, W.path.ux); b.face = W.path.ux >= 0 ? 1 : -1;
       biyeonFx.push({ k: 'streak', x0: W.S.x, y0: W.S.y, x1: W.path.E.x, y1: W.path.E.y, w: C.width, t: 0, life: .45, seed: Math.random() * 100 });
-      shake = Math.max(shake, 5); play('slash', .5);
+      shake = Math.max(shake, 5); playBiyeon('swoop');
     }
     const u = bClamp01((b.t - TA) / C.dive), s = 1 - Math.pow(1 - u, 2.4);   // 출발 순간 가장 빠르고 끝에서 급감속 (번개)
     const x = W.S.x + W.path.ux * W.path.L * s, y = W.S.y + W.path.uy * W.path.L * s;
@@ -267,7 +273,7 @@ function biyeonThrowWave(b, k){
     biyeonStars.push({ x, y, px: x, py: y, ang: a, dist: 0, t: 0 });
   }
   biyeonFx.push({ k: 'ring', x: g.x, y: g.y, r: 120 * biyeonScale, t: 0, life: .35 });
-  shake = Math.max(shake, 3); play('slash', .5);
+  shake = Math.max(shake, 3); playBiyeon('throw');
 }
 function updateThrow(b, dt){
   const C = BIYEON_AI.throw, W = Math.max(1, C.waves | 0), wg = Math.max(.2, C.waveGap), T1 = C.windup, TL = T1 + (W - 1) * wg, TE = TL + C.recover, g = biyeonGround(b);
@@ -297,25 +303,25 @@ function updateStars(dt){
   }
 }
 
-/* ⑤ 상승 기류 (Updraft): 체력이 triggerHp 미만이 되면 1회. 시전 동안 비연은 날개를 쳐들었다가 내려치고, 던전 방 테두리에 회오리가 솟는다.
+/* ⑤ 상승 기류 (Updraft): 체력이 triggerHp 미만이 되면 1회. 시전 동안 비연은 날개를 쳐들었다가 내려치고, 전투 구역 테두리에 회오리가 솟는다.
    b.up.phase: 'warn'(예고 — 붉은 띠, 안전) → 'grow'(회오리가 테두리에서 inset 까지 안쪽으로 밀려옴, 닿으면 즉사) → 'on'(영구 유지). 회오리 구역 = 방 테두리에서 b.up.inset px 안쪽까지 */
-function inStormZone(x, y, inset){
+function inStormZone(x, y, ix, iy){   // ix = 왼쪽·오른쪽 두께, iy = 위·아래 두께
   const R = bossRoom(), pr = PLAYER_R * .5;
-  return x - pr < R.x + inset || x + pr > R.x + R.w - inset || y - pr < R.y + inset || y + pr > R.y + R.h - inset;
+  return x - pr < R.x + ix || x + pr > R.x + R.w - ix || y - pr < R.y + iy || y + pr > R.y + R.h - iy;
 }
 function updateBiyeonStorm(b, dt){
   const U = b.up, C = BIYEON_AI.updraft; if (!U) return;
   U.t += dt;
   if (U.phase === 'warn') {
     if (U.t < C.warn) return;
-    U.phase = 'grow'; U.t = 0; shake = Math.max(shake, 8); play('slash', .6);   // 회오리가 솟아 밀려오기 시작
+    U.phase = 'grow'; U.t = 0; shake = Math.max(shake, 8); playBiyeon('updraft_grow');   // 회오리가 솟아 밀려오기 시작
   }
-  if (U.phase === 'grow') { const u = bClamp01(U.t / C.grow); U.inset = C.inset * bEase(u); if (u >= 1) U.phase = 'on'; }
-  else U.inset = C.inset;
-  if (playerHp.cur > 0 && U.inset > 0 && inStormZone(player.x, player.y, U.inset)) {   // 즉사 (피격 후 무적 시간도 무시)
+  if (U.phase === 'grow') { const u = bClamp01(U.t / C.grow); U.ix = C.insetX * bEase(u); U.iy = C.insetY * bEase(u); if (u >= 1) U.phase = 'on'; }
+  else { U.ix = C.insetX; U.iy = C.insetY; }
+  if (playerHp.cur > 0 && (U.ix > 0 || U.iy > 0) && inStormZone(player.x, player.y, U.ix, U.iy)) {   // 즉사 (피격 후 무적 시간도 무시)
     hurtPlayer(playerHp.max); shake = Math.max(shake, 12);
     floaters.push({ x: player.x, y: player.y - PLAYER_R - 16, txt: '회오리에 휘말렸다!', life: 1.2, size: 22, col: '#9fe3ff' });
-    play('hit', .7);
+    playBiyeon('instakill');
   }
 }
 function updateUpdraft(b){   // 시전 동작 (회오리 자체는 updateBiyeonStorm 이 따로 진행). 예고(warn) 동안 떠올라 날개를 쳐들고, 끝에 내려침
@@ -336,7 +342,7 @@ const eyeCenter = () => { const R = bossRoom(); return { x: R.x + R.w / 2, y: R.
 function biyeonDebrisSpawn(kind){
   const R = bossRoom(), C = BIYEON_AI.eye, m = 14, per = 2 * (R.w + R.h), u = Math.random() * per;
   let x, y;
-  if (dungeon.field && BIYEON_FIELD.fullMap) {   // 전투 구역이 맵 전체라 테두리는 너무 멀다 → 플레이어 주위 debrisDist 거리의 무작위 지점에서 날아옴 (구역 밖이면 안쪽으로 당기되, 여러 번 뽑아 가장 먼 곳을 씀)
+  if (duel.field && BIYEON_FIELD.fullMap) {   // 전투 구역이 맵 전체라 테두리는 너무 멀다 → 플레이어 주위 debrisDist 거리의 무작위 지점에서 날아옴 (구역 밖이면 안쪽으로 당기되, 여러 번 뽑아 가장 먼 곳을 씀)
     const D = BIYEON_FIELD.debrisDist; let bx = player.x, by = player.y, bd = -1;
     for (let k = 0; k < 10; k++) {
       const d = D[0] + Math.random() * (D[1] - D[0]), a = Math.random() * Math.PI * 2;
@@ -360,7 +366,7 @@ function updateDebris(dt){
     if (d.state === 'warn') {
       d.w += dt;
       if (d.w < C.warn * C.lockAt) d.ang = Math.atan2(player.y - d.sy, player.x - d.sx) + d.jit;   // 예고 초반엔 플레이어를 따라가고, lockAt 지점에서 고정
-      if (d.w >= C.warn) { d.state = 'fly'; d.t = 0; play('slash', .35); }
+      if (d.w >= C.warn) { d.state = 'fly'; d.t = 0; playBiyeon('debris'); }
       continue;
     }
     const step = K.speed * dt;
@@ -382,7 +388,7 @@ function updateEye(b, dt){
     E.phase = 'pull'; E.s = 1; E.pull = bClamp01((b.t - T1) / Math.max(.01, C.pullRamp));
     if (!E.p1) {   // 회오리 완성: 끌림 시작
       E.p1 = true; biyeonFx.push({ k: 'ring', x: c.x, y: c.y, r: 560 * biyeonScale, t: 0, life: .9 }, { k: 'ring', x: c.x, y: c.y, r: 340 * biyeonScale, t: 0, life: .7 });
-      shake = Math.max(shake, 10); play('slash', .7);
+      shake = Math.max(shake, 10); playBiyeon('eye_pull');
     }
     // ① 플레이어를 중앙으로 끌어당김 — ★ 중앙 눈은 즉사 구역이라 예전처럼 눈 가장자리에서 멈춰 주지 않고 끝까지 끌고 감 (이동속도로 맞서 버텨야 함)
     if (playerHp.cur > 0) {
@@ -393,8 +399,8 @@ function updateEye(b, dt){
     E.sp -= dt;
     if (playerHp.cur > 0 && E.sp <= 0 && b.t < T2 - .3) {
       const u = bClamp01((b.t - T1) / C.pullTime), n = u >= C.multiAt ? 2 : 1;
-      for (let i = 0; i < n; i++) biyeonDebrisSpawn(Math.random() < C.treeChance ? 'tree' : 'rock');
-      E.sp = C.interval[0] + (C.interval[1] - C.interval[0]) * u;
+      for (let i = 0; i < n; i++) biyeonDebrisSpawn('rock');
+      E.sp = C.rockInterval[0] + (C.rockInterval[1] - C.rockInterval[0]) * u;
     }
   } else {
     E.phase = 'stun'; E.pull = 0; E.s = Math.max(0, 1 - (b.t - T2) / .6);
@@ -403,16 +409,16 @@ function updateEye(b, dt){
       for (let i = biyeonDebris.length - 1; i >= 0; i--) if (biyeonDebris[i].state === 'warn') biyeonDebris.splice(i, 1);   // 예고 중이던 투사체는 취소
       b.tg.vuln = C.stunDmgMul;
       biyeonFx.push({ k: 'ring', x: c.x, y: c.y, r: 420 * biyeonScale, t: 0, life: .8 });
-      callout('비연 그로기!', '#ffd27a'); toast('비연이 탈진했어요! 지금이 공격할 기회예요'); play('kill', .45); shake = Math.max(shake, 12);
+      callout('비연 그로기!', '#ffd27a'); toast('비연이 탈진했어요! 지금이 공격할 기회예요'); playBiyeon('groggy'); shake = Math.max(shake, 12);
       floaters.push({ x: b.x, y: b.y - 150, txt: 'GROGGY!', life: 1.6, size: 26, col: '#ffd27a' });
     }
   }
-  // ★ 중앙 폭풍의 눈에 닿으면 즉사 (피격 후 무적 시간도 무시). 회오리가 어느 정도 자란 뒤(E.s ≥ killFrom) ~ 끌어당김이 끝날 때까지. 그로기(stun)에는 눈이 사라져 안전
-  if (E.phase !== 'stun' && E.s >= C.killFrom && playerHp.cur > 0 && Math.hypot(player.x - c.x, player.y - c.y) < C.eyeRadius + PLAYER_R * .5) {
+  // ★ 중앙 폭풍의 눈의 '가로로 긴 점선 타원'(render-bossfx.js bfxEyeCore 의 점선) 안에 들어가면 즉사 (피격 후 무적 시간도 무시). 회오리가 어느 정도 자란 뒤(E.s ≥ killFrom) ~ 끌어당김이 끝날 때까지. 그로기(stun)에는 눈이 사라져 안전
+  if (E.phase !== 'stun' && E.s >= C.killFrom && playerHp.cur > 0 && eyeKillHit(c)) {
     hurtPlayer(playerHp.max); shake = Math.max(shake, 16);
     biyeonFx.push({ k: 'ring', x: player.x, y: player.y, r: 150 * biyeonScale, t: 0, life: .5 });
     floaters.push({ x: player.x, y: player.y - PLAYER_R - 16, txt: '폭풍의 눈에 삼켜졌다!', life: 1.4, size: 22, col: '#ff9ab8' });
-    play('hit', .8);
+    playBiyeon('instakill');
   }
   // 자세 · 높이
   if (b.t < T2) {
@@ -427,7 +433,7 @@ function updateEye(b, dt){
     b.pose = { wing: bKf(lt, [[0, .3], [.5, -1]]), wingH: bKf(lt, [[0, .3], [.55, -1]]), claw: bKf(lt, [[0, 0], [.6, .6]]) };   // 날개·발톱을 축 늘어뜨림
     b.rot = bKf(lt, [[0, 0], [.5, .22]]) + Math.sin(lt * 2.6) * .04 * bClamp01(lt - .5);
     b.crouch = bKf(lt, [[0, 0], [.5, .8]]);
-    if (!E.landed && lt >= .5) { E.landed = true; shake = Math.max(shake, 9); play('hit', .5); biyeonFx.push({ k: 'ring', x: g.x, y: g.y, r: 180 * biyeonScale, t: 0, life: .5 }); }
+    if (!E.landed && lt >= .5) { E.landed = true; shake = Math.max(shake, 9); playBiyeon('eye_land'); biyeonFx.push({ k: 'ring', x: g.x, y: g.y, r: 180 * biyeonScale, t: 0, life: .5 }); }
   }
   if (b.t >= TE) { b.tg.vuln = 1; b.eye = null; b.eyeCd = C.cooldown; biyeonEnd(b, C.afterRest); }   // 쿨타임은 끝난 시점부터
 }
@@ -448,17 +454,17 @@ function pickBiyeonPattern(b, dist){
 
 /* 매 프레임 (main.js 가 이동 직후, 맵 영역 보정 직전에 부름) */
 function updateBiyeon(dt){
-  const b = biyeonCur();   // 던전 안이거나 현장 보스전 중일 때의 비연 (field.js)
+  const b = biyeonCur();   // 현장 보스전 중일 때의 비연 (field.js)
   if (!b || !b.st) return;
   bossPl.inv = Math.max(0, bossPl.inv - dt);
   { const g0 = biyeonGround(b); b.tg.x = g0.x; b.tg.y = g0.y; }   // 공격 대상 위치를 비연 발 밑에 맞춤
   if (b.intro) return;   // 현장 보스전 등장 연출 중(어둠·번개) — 아직 공격하지 않음 (field.js)
-  // 플레이어가 쓰러지면 잠시 뒤 던전 밖으로 (leaveDungeon 이 HP 를 가득 채우고 들어가기 전 자리로 돌려보냄)
+  // 플레이어가 쓰러지면 잠시 뒤 전투 밖으로 (fieldAbort 이 HP 를 가득 채우고 들어가기 전 자리로 돌려보냄)
   if (playerHp.cur <= 0) {
     bossPl.down += dt;
     if (!pdeath.on) startPlayerDeath();   // (보통은 hurtPlayer 가 이미 시작함) 비연전 종료·부활은 사망 연출 끝에 playerhp.js respawnPlayer 가 처리
   }
-  // 비연이 쓰러지면 모든 공격을 멈추고 사라짐 (던전 클리어 처리는 combat.js damageMonster → dungeonKill)
+  // 비연이 쓰러지면 모든 공격을 멈추고 사라짐 (전투 구역 클리어 처리는 combat.js damageMonster → field.js)
   if (b.tg.dead) {
     if (b.st !== 'dead') { b.st = 'dead'; b.t = 0; b.tele = null; b.pose = {}; b.z = 0; b.rot = 0; b.crouch = 0; b.up = null; b.th = null; b.eye = null; b.tg.vuln = 1; biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; }   // 회오리·투사체도 함께 사라짐
     b.t += dt; return;

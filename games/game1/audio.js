@@ -22,14 +22,19 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 let sfxVol = clamp01(num('sfxVol', SOUND.sfxDefault));
 let bgmVol = clamp01(num('bgmVol', localStorage.getItem('bgm') === 'off' ? 0 : SOUND.bgmDefault));
 
+// 효과음 파일 경로 (config.js SOUND_FILES). 파일 이름이 없으면 내장 데이터(SND_DATA)를 씀
+const sfxFile = (k) => (SOUND_FILES.sfx[k] ? SOUND_FILES.dir + SOUND_FILES.sfx[k] : '');
+const sfxSrc = (k) => sfxFile(k) || SND_DATA[k];
+
 let AC = null;
 const BUF = {};
 const POOL = {};
 SOUNDS.forEach(k => {
   POOL[k] = { list: [], idx: 0 };
   for (let i = 0; i < 5; i++) {
-    const a = new Audio(SND_DATA[k]);
+    const a = new Audio(sfxSrc(k));
     a.preload = 'auto';
+    a.addEventListener('error', () => { if (a.src !== SND_DATA[k]) a.src = SND_DATA[k]; });   // 파일을 못 불러오면 내장 소리로 대신
     POOL[k].list.push(a);
   }
 });
@@ -61,8 +66,9 @@ function unlock(){
     if (!audioLoaded) {
       audioLoaded = true;
       SOUNDS.forEach(k => {
-        fetch(SND_DATA[k])
-          .then(r => r.arrayBuffer())
+        fetch(sfxSrc(k))
+          .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+          .catch(() => fetch(SND_DATA[k]).then(r => r.arrayBuffer()))      // 파일이 없거나 막히면(file://) 내장 소리로
           .then(ab => new Promise(res => AC.decodeAudioData(ab, res, () => res(null))))
           .then(b => { if (b) BUF[k] = b; })
           .catch(()=>{});
@@ -121,7 +127,8 @@ function play(k, vol){
 /* ---------- 배경음악: 어둡고 웅장한 오케스트라풍 (코드로 합성) ---------- */
 let bgm = null;
 const BGM_BASE = .22;                       // 배경음 슬라이더 100% 일 때의 실제 음량
-const bgmGain = () => BGM_BASE * bgmVol;
+let bgmDuck = 1;                          // 비연 보스전 배경음악이 나오는 동안 기본 배경음악을 줄이는 배율 0~1 (biyeonsound.js 가 바꿈)
+const bgmGain = () => BGM_BASE * bgmVol * bgmDuck;
 
 /* ---------- 소리 패널: 효과음 · 배경음 음량 ---------- */
 const sndBtn = document.getElementById('sndBtn'), soundPanel = document.getElementById('soundPanel'),
@@ -150,7 +157,79 @@ bgmRange.addEventListener('input', () => {
   if (bgm && AC) bgm.out.gain.setTargetAtTime(bgmGain(), AC.currentTime, .08);
 });
 
+/* 배경음악: sounds/bgm/ 의 파일을 반복 재생. 맵마다 곡이 다르고(config.js SOUND_FILES.bgm.maps) 맵을 옮기면 서서히 바뀐다.
+   기본 곡을 못 쓰면 아래 코드 합성곡(startBGMSynth)으로 대신. 다른 맵의 곡 파일만 못 쓰면 그 맵은 기본 곡으로.
+   bgm.out.gain.setTargetAtTime(음량, …) 하나로 전체 음량을 바꾸는 점은 두 방식이 같다(audio.js · biyeonsound.js 가 그렇게 부름). */
+let bgmFileFailed = false;
+const bgmTracks = {};                                      // 파일 주소 → { url, level, buf, gain, src, el, loading, failed }
+let bgmMaster = 1;                                         // <audio> 방식의 전체 음량 (bgm.out.gain.setTargetAtTime 이 바꿈)
+const bgmFileUrl = () => (SOUND_FILES.bgm.enabled && SOUND_FILES.bgm.file) ? SOUND_FILES.dir + SOUND_FILES.bgm.file : '';
+function bgmWantUrl(){                                     // 지금 맵에서 나와야 할 곡
+  const dflt = bgmFileUrl(); if (!dflt) return '';
+  let m = -1; try { m = mapNow(); } catch(e){}              // 전투 구역(비밀 전투 구역)이면 m >= 맵 수 → 기본 곡
+  if ((SOUND_FILES.bgm.on || [])[m] === false) return '';
+  let up = false; try { up = inSurface(); } catch(e){}
+  const f = up ? SURFACE.bgm : (SOUND_FILES.bgm.maps || [])[m];
+  const u = f ? SOUND_FILES.dir + f : dflt;
+  return (bgmTracks[u] && bgmTracks[u].failed) ? dflt : u;
+}
+function bgmTrack(url){                                    // 곡 하나를 처음 쓸 때 준비 (서버 주소: WebAudio / file://: <audio loop>)
+  let t = bgmTracks[url]; if (t) return t;
+  t = bgmTracks[url] = { url, level: 0, buf: null, gain: null, src: null, el: null, loading: false, failed: false };
+  if (location.protocol === 'file:') {
+    const el = t.el = new Audio(url); el.loop = true; el.preload = 'auto'; el.volume = 0;
+    el.addEventListener('error', () => { t.failed = true; try { el.pause(); } catch(e){} if (url === bgmFileUrl()) { bgmFileFailed = true; bgmStopFiles(); startBGMSynth(); } });
+  } else {
+    t.loading = true;
+    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(ab => new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)))
+      .then(buf => {
+        t.loading = false; t.buf = buf;
+        if (!bgm || !bgm.files) return;                   // 그 사이 합성곡으로 바뀌었으면 쓰지 않음
+        t.gain = AC.createGain(); t.gain.gain.value = 0; t.gain.connect(bgm.out);
+        t.src = AC.createBufferSource(); t.src.buffer = buf; t.src.loop = true; t.src.connect(t.gain); t.src.start();
+      })
+      .catch(() => { t.loading = false; t.failed = true; if (url === bgmFileUrl()) { bgmFileFailed = true; bgmStopFiles(); startBGMSynth(); } });
+  }
+  return t;
+}
+function bgmStopFiles(){                                   // 파일 방식 배경음악을 멈추고 치움 (기본 곡을 못 쓸 때 합성곡으로 넘어가기 전)
+  for (const u in bgmTracks) { const t = bgmTracks[u]; try { if (t.src) t.src.stop(); if (t.el) t.el.pause(); } catch(e){} delete bgmTracks[u]; }
+  if (bgm && bgm.files) { clearInterval(bgm.files); bgm = null; }
+}
+function bgmTick(dt){                                      // 곡마다 음량(level)을 목표(켜질 곡 1 / 나머지 0)로 서서히 이동
+  const want = bgmWantUrl(), step = dt / Math.max(.2, SOUND_FILES.bgm.fade || 2);
+  if (want) bgmTrack(want);
+  for (const u in bgmTracks) {
+    const t = bgmTracks[u], tgt = (u === want && !t.failed) ? 1 : 0;
+    t.level = tgt > t.level ? Math.min(tgt, t.level + step) : Math.max(tgt, t.level - step);
+    if (t.gain) t.gain.gain.value = t.level;
+    if (t.el) {
+      t.el.volume = clamp01(bgmMaster * t.level);
+      if (t.level > 0 && t.el.paused && !document.hidden) { const r = t.el.play(); if (r && r.catch) r.catch(() => {}); }
+      else if (t.level === 0 && !t.el.paused) { try { t.el.pause(); } catch(e){} }
+    }
+  }
+}
 function startBGM(){
+  if (bgm || !AC || AC.state !== 'running') return;
+  if (!bgmFileUrl() || bgmFileFailed) { startBGMSynth(); return; }
+  bgmMaster = clamp01(bgmGain());
+  let out;
+  if (location.protocol === 'file:') out = { gain: { setTargetAtTime: (v) => { bgmMaster = v; } } };
+  else { out = AC.createGain(); out.gain.value = 0; out.gain.linearRampToValueAtTime(bgmGain(), AC.currentTime + 3); out.connect(AC.destination); }
+  bgm = { out };
+  let last = performance.now();
+  bgm.files = setInterval(() => { const n = performance.now(); bgmTick(Math.min(.5, (n - last) / 1000)); last = n; }, 100);
+  bgmTick(.01);
+}
+document.addEventListener('visibilitychange', () => {     // <audio> 로 재생 중인 곡은 탭이 가려지면 멈춤 (보이면 bgmTick 이 다시 켬)
+  if (!document.hidden) return;
+  for (const u in bgmTracks) { const t = bgmTracks[u]; if (t.el) { try { t.el.pause(); } catch(e){} } }
+});
+
+/* ---------- 코드로 합성하는 기본 배경음악 (파일이 없을 때의 대체) ---------- */
+function startBGMSynth(){
   if (bgm || !AC || AC.state !== 'running') return;
   const out = AC.createGain(); out.gain.value = 0;
   out.gain.linearRampToValueAtTime(bgmGain(), AC.currentTime + 3);

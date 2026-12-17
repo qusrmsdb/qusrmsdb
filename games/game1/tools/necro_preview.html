@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>네크로맨서 미리보기</title>
+<!-- 게임을 켜지 않고 ../render-necro.js 의 그림만 크게 확인하는 페이지. 더블클릭으로 열고, render-necro.js 를 고친 뒤 새로고침(F5)하면 됩니다.
+     (render-necro.js 가 쓰는 ctx · zoom · lowSpec · ART_TOP · fmt 를 아래에서 대신 만들어 줍니다) -->
+<style>
+  html,body{margin:0;height:100%;background:#0b0d0c;color:#dfe9e1;font:13px/1.4 system-ui,"Malgun Gothic",sans-serif}
+  #bar{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px;background:rgba(10,14,12,.92);border-bottom:1px solid #26352c;z-index:2}
+  #bar label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #bar input[type=range]{width:130px}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%}
+  #msg{position:fixed;left:14px;bottom:10px;color:#8fb59d;font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <label>보기 배율 <input id="view" type="range" min="1" max="4" step=".05" value="2.2"><b id="viewV"></b></label>
+  <label>몸 크기 r <input id="rr" type="range" min="20" max="90" step="1" value="46"><b id="rrV"></b></label>
+  <label>체력 <input id="hp" type="range" min="0" max="100" step="1" value="100"><b id="hpV"></b>%</label>
+  <label><input id="low" type="checkbox"> 저사양 모드</label>
+  <label><input id="far" type="checkbox"> 많이 축소(세부 생략)</label>
+  <label><input id="frz" type="checkbox"> 동작 멈춤</label>
+  <label>배경 <select id="bg"><option value="grass">풀밭</option><option value="cave">동굴</option><option value="black">검정</option></select></label>
+</div>
+<div id="msg"></div>
+
+<script>
+/* ---- render-necro.js 가 기대하는 전역 값 (게임 본체 대신) ---- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let zoom = 1, lowSpec = false;
+const ART_TOP = {};
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+/* 동작 멈춤: 그림이 읽는 시계(performance.now)를 고정 */
+const realNow = performance.now.bind(performance); let frozenAt = null;
+performance.now = () => frozenAt === null ? realNow() : frozenAt;
+</script>
+<script src="../render-necro-art.js"></script><script src="../render-necro.js"></script><script src="../render-necro-fx.js"></script><script src="../render-necro-ult.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const m = { t: { key: 'necromancer', name: '네크로맨서' }, x: 0, y: 0, r: 46, hp: 1, maxHp: 1, wob: 0, nec: true, invincible: true };
+function fit(){ const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; }
+addEventListener('resize', fit); fit();
+function bg(w, h){
+  const k = $('bg').value;
+  if (k === 'black') { ctx.fillStyle = '#050605'; ctx.fillRect(0, 0, w, h); return; }
+  ctx.fillStyle = k === 'cave' ? '#2b2a2c' : '#2c3d27'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = k === 'cave' ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.14)';
+  for (let i = 0; i < 90; i++) { const a = Math.sin(i * 91.7) * 43758.5, b = Math.sin(i * 37.1) * 12543.7; ctx.beginPath(); ctx.ellipse((a - Math.floor(a)) * w, (b - Math.floor(b)) * h, 14, 7, 0, 0, 6.3); ctx.fill(); }
+}
+function loop(){
+  const d = devicePixelRatio || 1, W = cv.width / d, H = cv.height / d, v = +$('view').value;
+  $('viewV').textContent = '×' + v.toFixed(2); $('rrV').textContent = $('rr').value; $('hpV').textContent = $('hp').value;
+  lowSpec = $('low').checked; zoom = $('far').checked ? .5 : 1;
+  if ($('frz').checked) { if (frozenAt === null) frozenAt = realNow(); } else frozenAt = null;
+  m.r = +$('rr').value; m.maxHp = 30000000; m.hp = m.maxHp * $('hp').value / 100;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H); bg(W, H);
+  ctx.save(); ctx.translate(W / 2, H / 2 + 110 + 82 * v); ctx.scale(v, v);   // (0,0) = 발 밑. 몸통이 화면 가운데에 오도록 내려 놓고 확대
+  drawNecromancer(m, 0, 0);
+  ctx.restore();
+  $('msg').textContent = 'render-necro-art.js(본체 그림)를 고친 뒤 F5 로 새로고침 · 사각형 배율은 게임의 100% 화면 기준 ×' + v.toFixed(2);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
