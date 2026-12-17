@@ -12,8 +12,12 @@ const isItem = (id) => isWeapon(id) || Object.prototype.hasOwnProperty.call(MISC
 const itemDef = (id) => isWeapon(id) ? WEAPONS[id] : MISC_ITEMS[id];
 const itemName = (id, plus) => itemDef(id).name + (plus ? ' +' + plus : '');
 /* 아이템 분류: 무기 = 장비, 재료 아이템(끈적한 점액·멧돼지 가죽·늑대 발톱·부러진 수리검) = 재료, 그 외 = 기타. 이름 옆에 붙여 보여 줌(아이템 메뉴·칸 툴팁·상점 목록) */
-const itemCat = (id) => isWeapon(id) ? '장비' : MISC_ITEMS[id].mat ? '재료' : '기타';
-const catTag = (id) => ' <span class="cat ' + (isWeapon(id) ? 'eq' : MISC_ITEMS[id].mat ? 'mat' : 'etc') + '">' + itemCat(id) + '</span>';
+/* 장비 등급(config.js WEAPON_GRADE): grade 를 안 적은 장비 = 일반장비, 'rare' = 레어장비(보라색) */
+const weaponGrade = (id) => (isWeapon(id) && WEAPONS[id].grade) || 'normal';
+const isRare = (id) => weaponGrade(id) === 'rare';
+const itemCat = (id) => isWeapon(id) ? WEAPON_GRADE[weaponGrade(id)].label : MISC_ITEMS[id].gear ? '장비' : MISC_ITEMS[id].mat ? '재료' : '기타';
+const catTag = (id) => ' <span class="cat ' + (isWeapon(id) ? 'eq' + (isRare(id) ? ' rare' : '') : MISC_ITEMS[id].mat ? 'mat' : 'etc') + '">' + itemCat(id) + '</span>';
+const itemNameHTML = (id, plus) => isRare(id) ? '<span class="rarename">' + itemName(id, plus) + '</span>' : itemName(id, plus);   // 레어장비는 이름도 보라색
 const sellPrice = (id, plus) => Math.floor(itemDef(id).sell * (1 + ENHANCE.sellBonus * (plus || 0)));
 const weaponDesc = (id, plus) => {
   const w = WEAPONS[id];
@@ -103,9 +107,32 @@ const swordSVG = (color) =>
   '<path d="M16 4 V19" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>' +
   '<rect x="9" y="21" width="14" height="3" rx="1" fill="#d9b45a"/>' +
   '<rect x="14.5" y="24" width="3" height="6" fill="#6b4a2a"/><circle cx="16" cy="30.5" r="1.8" fill="#d9b45a"/></g></svg>';
+/* ---------- 장비 그림(WEAPONS[].art): 재료 그림(MAT_ART)과 같은 벡터 형식 — 인벤토리 SVG · 바닥 캔버스 공용 (32x32 기준) ----------
+   shuriken = 비연의 수리검: '부러진 수리검'(MAT_ART.shuriken)과 같은 곡도 모양·색이지만 부러지지 않은 온전한 모습 — 칼날이 끝까지 이어지고, 금·이 빠진 자국·녹이 없음 */
+const WEAPON_ART = {
+  shuriken: [
+    { d: 'M6.6 19.7L7.5 17.7L8.8 15.9L10.3 14.3L12 12.8L13.6 11.6L15.7 10.9L18 10.2L20 9.4L22 8.6L24.2 8L26.4 7.4L28 7.1L29.6 6.8L28.5 7.7L26.8 9L24.7 10.7L22.6 12.3L20.6 13.8L18.2 14.9L16.3 15.5L14.9 16.8L13.3 18.2L11.3 19.8L9.4 21.1L8.6 21.6Z', fill: '#a3b0c4', stroke: '#1c2432', sw: 1.3 },
+    { d: 'M28.5 7.7L26.8 9L24.7 10.7L22.6 12.3L20.6 13.8L18.2 14.9L16.3 15.5L14.9 16.8L13.3 18.2L11.3 19.8L9.4 21.1', fill: 'none', stroke: '#c9a0ff', sw: 0.9, so: 0.85 },
+    { d: 'M7.4 18.2L8.8 15.9L12 12.8L15.7 11.6L20 10.3L24.2 8.9L28 7.5', fill: 'none', stroke: '#f2f6fc', sw: 1, so: 0.85 },
+    { d: 'M2.4 24.2L6 20.9L7 22L3.3 25.2Z', fill: '#4a3f5c', stroke: '#120e18', sw: 1.1 },
+    { d: 'M0.4 25a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0Z', fill: '#cfa955', stroke: '#2b1f0c', sw: 1 },
+    { d: 'M3.4 18.9L6.5 18.2L8.3 19.4L9.5 21.6L8.5 24.6L7.1 20.9Z', fill: '#c29a4a', stroke: '#2b1f0c', sw: 1.1 },
+    { d: 'M5.8 20.7a1.2 1.2 0 1 0 2.5 0a1.2 1.2 0 1 0 -2.5 0Z', fill: '#6fe3f2', stroke: '#173a40', sw: 0.5 },
+  ],
+};
+const layersSVG = (layers, size) => '<svg viewBox="0 0 32 32" width="' + (size || 30) + '" height="' + (size || 30) + '" class="mat">' +
+  layers.map(l => '<path d="' + l.d + '" fill="' + l.fill + '"' + (l.fo != null ? ' fill-opacity="' + l.fo + '"' : '') +
+    (l.stroke ? ' stroke="' + l.stroke + '" stroke-width="' + (l.sw || 1) + '" stroke-linejoin="round" stroke-linecap="round"' + (l.so != null ? ' stroke-opacity="' + l.so + '"' : '') : '') +
+    (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>').join('') + '</svg>';
+const weaponSVG = (id) => WEAPON_ART[WEAPONS[id].art] ? layersSVG(WEAPON_ART[WEAPONS[id].art]) : swordSVG(WEAPONS[id].color);
 /* ---------- 재료 아이템 그림 (벡터 경로 하나로 인벤토리 SVG 와 바닥 캔버스 둘 다 그림 — 32x32 기준) ---------- */
 const matCircle = (cx, cy, r) => 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0Z';
 const MAT_ART = {
+  boots: [   // 가죽신발
+    { d: 'M10 4H19V17L27 21C29 22 29 25 29 26H8V17Z', fill: '#b07a45', stroke: '#3a2410', sw: 1.4 },
+    { d: 'M8 26H29V29H8Z', fill: '#5a3a1e', stroke: '#2a1a0a', sw: 1 },
+    { d: 'M10 8H19', fill: 'none', stroke: '#f0d2a0', sw: 1.2, dash: '2 2' },
+  ],
   slime: [   // 끈적한 점액: 물방울 모양 덩어리
     { d: 'M16 3C19 9 26 14 26 21A10 10 0 0 1 6 21C6 14 13 9 16 3Z', fill: '#5fe0b0', stroke: '#14302b', sw: 1.4 },
     { d: 'M10 20C10 16 12 14 14 12C12 15 12 18 13 21C12 23 10 22 10 20Z', fill: '#ffffff', fo: .5 },
@@ -141,20 +168,18 @@ const MAT_ART = {
     { d: 'M11 13.7L12.6 13.7L12 14.4Z', fill: '#1a1f27', fo: 0.9 },
   ],
 };
-const matIconSVG = (id, size) => '<svg viewBox="0 0 32 32" width="' + (size || 30) + '" height="' + (size || 30) + '" class="mat">' +
-  MAT_ART[MISC_ITEMS[id].art].map(l => '<path d="' + l.d + '" fill="' + l.fill + '"' + (l.fo != null ? ' fill-opacity="' + l.fo + '"' : '') +
-    (l.stroke ? ' stroke="' + l.stroke + '" stroke-width="' + (l.sw || 1) + '" stroke-linejoin="round" stroke-linecap="round"' + (l.so != null ? ' stroke-opacity="' + l.so + '"' : '') : '') +
-    (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>').join('') + '</svg>';
+const matIconSVG = (id, size) => layersSVG(MAT_ART[MISC_ITEMS[id].art], size);
 // 장비가 아닌 아이템 아이콘: 재료는 그림, 그 외는 금화 글자
 const miscIconHTML = (id, coinStyle) => MISC_ITEMS[id].art && MAT_ART[MISC_ITEMS[id].art] ? matIconSVG(id) : '<div class="coin"' + (coinStyle ? ' style="' + coinStyle + '"' : '') + '>' + MISC_ITEMS[id].label + '</div>';
-const iconHTML = (id) => isWeapon(id) ? swordSVG(WEAPONS[id].color) : miscIconHTML(id, 'width:30px');
+const iconHTML = (id) => isWeapon(id) ? weaponSVG(id) : miscIconHTML(id, 'width:30px');
 
+const bootsIdx = () => inv.findIndex((s, i) => i < EQUIP_SIZE && s && s.id === 'boots_leather');   // 장착 중인 신발 칸 (-1 = 없음)
 function renderInv(){
   slotEls.forEach((d, i) => {
-    const s = inv[i], on = !!(equip && equip.idx === i);
-    d.className = 'slot' + (i >= EQUIP_SIZE ? ' bag' : '') + (s ? ' has' : '') + (on ? ' equipped' : '') + (i === menuIdx ? ' sel' : '');
+    const s = inv[i], on = !!(equip && equip.idx === i) || bootsIdx() === i;
+    d.className = 'slot' + (i >= EQUIP_SIZE ? ' bag' : '') + (s ? ' has' : '') + (s && isRare(s.id) ? ' rare' : '') + (on ? ' equipped' : '') + (i === menuIdx ? ' sel' : '');
     d.innerHTML = !s ? '' :
-      (isWeapon(s.id) ? swordSVG(WEAPONS[s.id].color) : miscIconHTML(s.id)) +
+      (isWeapon(s.id) ? weaponSVG(s.id) : miscIconHTML(s.id)) +
       (s.plus ? '<span class="p">+' + s.plus + '</span>' : '') +
       (s.n > 1 ? '<span class="n">' + s.n + '</span>' : '') +
       (on ? '<span class="eq">장착</span>' : '');
@@ -172,7 +197,7 @@ const itRow = (k, v, cls) => '<div class="itr' + (cls ? ' ' + cls : '') + '"><sp
 function itemTipHTML(i){
   const s = inv[i]; if (!s) return '';
   const id = s.id, plus = s.plus || 0, total = sellPrice(id, plus) * s.n;
-  let h = '<div class="skh"><i>' + iconHTML(id) + '</i><b>' + itemName(id, plus) + '</b>' + catTag(id) + '</div>';
+  let h = '<div class="skh"><i>' + iconHTML(id) + '</i><b>' + itemNameHTML(id, plus) + '</b>' + catTag(id) + '</div>';
   if (isWeapon(id)) {
     const w = WEAPONS[id], on = equip && equip.idx === i, locked = lvLocked(id);
     h += '<div class="itg">' +
@@ -186,6 +211,7 @@ function itemTipHTML(i){
   } else {
     const d = MISC_ITEMS[id];
     if (d.desc) h += '<p class="skd">' + d.desc + '</p>';
+    if (d.gear) h += '<div class="itst ' + (bootsIdx() === i ? 'on">자동 장착 중' : 'off">' + (i >= EQUIP_SIZE ? '장비칸으로 옮기면 자동 장착' : '다른 신발이 장착 중')) + '</div>';
     if (s.n > 1) h += '<div class="itg">' + itRow('보유', s.n + '개') + '</div>';
   }
   h += '<div class="itg sell">' + itRow('판매가', fmt(sellPrice(id, plus)) + ' G' + (s.n > 1 ? ' <small>(×' + s.n + ' = ' + fmt(total) + ' G)</small>' : '')) + '</div>';
@@ -205,7 +231,7 @@ function closeMenu(){ if (menuIdx === null) return; menuIdx = null; menuEl.class
 function openMenu(i){
   const s = inv[i];
   menuIdx = i; hideItemTip();
-  imTitle.innerHTML = itemName(s.id, s.plus) + catTag(s.id) + (s.n > 1 ? ' × ' + s.n : '');
+  imTitle.innerHTML = itemNameHTML(s.id, s.plus) + catTag(s.id) + (s.n > 1 ? ' × ' + s.n : '');
   if (isWeapon(s.id)) {
     const on = equip && equip.idx === i;
     imDesc.textContent = weaponDesc(s.id, s.plus) + '\n' +
@@ -348,7 +374,7 @@ function removeItem(i, n){
 function dropItem(i, n, px, py){
   const s = inv[i];
   if (!s) return;
-  const R = playRect();   // 지금 있는 맵(또는 던전) 안으로만 떨어뜨림
+  const R = playRect();   // 지금 있는 맵 안으로만 떨어뜨림
   const x = px === undefined ? player.x : Math.max(R.x + 20, Math.min(R.x + R.w - 20, px)),
         y = py === undefined ? player.y : Math.max(R.y + 20, Math.min(R.y + R.h - 20, py));
   const pile = ground.find(g => g.mine && g.id === s.id && g.plus === s.plus &&
@@ -376,10 +402,7 @@ function rollMaterialDrop(m){
   const rate = d.rate * (m.king && !m.boss ? (C.kingMul || 1) : 1);
   if (!(Math.random() < rate)) return false;
   spawnDrop(d.id, m.x, m.y);
-  const nm = itemDef(d.id).name;
-  toast('재료 드랍! ' + nm + ' (Z 로 줍기)'); callout('✦ ' + nm, itemDef(d.id).color || '#ffd27a');
-  play('levelup', .3);
-  return true;
+  return true;   // 드랍 알림 글자·소리는 없음 (바닥에 떨어진 아이템 반짝임만)
 }
 function pickGroundAt(wx, wy){
   let bi = -1, bd = 26 * 26;

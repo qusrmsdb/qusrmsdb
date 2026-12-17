@@ -21,14 +21,14 @@ const SKILL_DEFS = {
       '<path d="M5 42 H43" stroke="#ff8a6a" stroke-width="3" stroke-linecap="round"/>'),
     desc: '바라보는 방향으로 칼날이 앞줄부터 차례로 솟아올라 범위 안의 적을 벤다.',
     title: () => skillTitle(skillTier().lv),
-    cdLeft: () => skillCd, cdTotal: () => SKILL.cooldown, active: () => 0,
+    cdLeft: () => skillCd, cdTotal: () => skillTier().cooldown, active: () => 0,
     rows: () => {
       const t = skillTier(), nu = nextUpgrade();
       return [
-        ['재사용 대기', secTxt(SKILL.cooldown)],
+        ['재사용 대기', secTxt(t.cooldown)],
         ['피해', '공격력 × ' + t.coefficient + '  (≈ ' + fmt(atkPower() * t.coefficient) + ')'],
         ['범위', t.width + '×' + t.length + '칸 · 바라보는 방향'],
-        ['다음 강화', nu ? 'Lv ' + nu.level + ' → ' + nu.width + '×' + nu.length + '칸' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') : '최대 단계'],
+        ['다음 강화', nu ? 'Lv ' + nu.level + ' → ' + nu.width + '×' + nu.length + '칸' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') + (nu.cooldown != null && nu.cooldown !== t.cooldown ? ' · 쿨타임 ' + secTxt(nu.cooldown) : '') : '최대 단계'],
       ];
     },
   },
@@ -39,18 +39,18 @@ const SKILL_DEFS = {
       '</g><circle cx="24" cy="24" r="3.2" fill="#fff"/>'),
     desc: '쓴 자리에 붉은 검들이 사방으로 펼쳐져 빙글빙글 돌며, 지속시간 동안 범위 안의 적에게 계속 피해를 준다. 플레이어를 따라다니지 않는다.',
     title: () => stormTitle(stormTier().lv),
-    cdLeft: () => stormCd, cdTotal: () => STORM_BLADE.cooldown, active: () => stormLeft(),
+    cdLeft: () => stormCd, cdTotal: () => stormTier().cooldown, active: () => stormLeft(),
     rows: () => {
       const t = stormTier(), nu = nextStormUpgrade();
       return [
-        ['재사용 대기', secTxt(STORM_BLADE.cooldown) + ' (수동 사용)'],
+        ['재사용 대기', secTxt(t.cooldown) + ' (수동 사용)'],
         ['지속시간', secTxt(t.duration)],
         ['피해', '초당 공격력 × ' + t.coefficient + '  (≈ ' + fmt(atkPower() * t.coefficient) + ' / 초)'],
         ['범위', '반경 ' + t.radius + 'px (' + (Math.round(t.radius / CELL * 10) / 10) + '칸) · 소환한 자리 고정'],
         ['바깥 겹 검', t.blades + '자루'],
         ['회전 속도', t.spinSpeed + ' rad/초'],
         ['피해 횟수', '초당 ' + t.tickRate + '번'],
-        ['다음 강화', nu ? 'Lv ' + nu.level + ' → 반경 ' + nu.radius + 'px' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') : '최대 단계'],
+        ['다음 강화', nu ? 'Lv ' + nu.level + ' → 반경 ' + nu.radius + 'px' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') + (nu.cooldown != null && nu.cooldown !== t.cooldown ? ' · 쿨타임 ' + secTxt(nu.cooldown) : '') : '최대 단계'],
       ];
     },
   },

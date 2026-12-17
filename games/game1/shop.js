@@ -19,33 +19,44 @@ const btn = (act, arg, label, off, cls) =>
   '<button class="' + (cls || '') + '" data-act="' + act + '" data-arg="' + arg + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
 const empty = (text) => '<div class="empty">' + text + '</div>';
 
+// 조합 재료 목록: needs:[{id,count}] 또는 옛 방식 need/count 를 같은 모양으로
+const recipeNeeds = (r) => r.needs || [{ id: r.need, count: r.count }];
+
 const VIEWS = {
-  buy: () => Object.keys(WEAPONS).filter(id => !WEAPONS[id].rare).map(id => {
+  buy: () => Object.keys(WEAPONS).filter(id => !WEAPONS[id].noShop).map(id => {
     const w = WEAPONS[id], owned = countOf(id), lock = state.lvl < w.reqLevel;
-    return row(iconHTML(id), w.name + catTag(id) + (owned ? ' <small>(보유 ' + owned + ')</small>' : ''),
+    return row(iconHTML(id), itemNameHTML(id, 0) + catTag(id) + (owned ? ' <small>(보유 ' + owned + ')</small>' : ''),
       weaponDesc(id, 0) + (w.reqLevel > 1 ? ' · 필요 Lv ' + w.reqLevel : '') +
         (lock ? '<br><b style="color:#ff7a6a">Lv ' + w.reqLevel + ' 이상부터 구매 가능 (현재 Lv ' + state.lvl + ')</b>' : ''),
       btn('buy', id, lock ? '🔒 Lv ' + w.reqLevel : fmt(w.price) + ' G', lock || state.gold < w.price, 'primary'));
   }).join(''),
 
-  sell: () => inv.map((s, i) => s && row(iconHTML(s.id), itemName(s.id, s.plus) + catTag(s.id) + (s.n > 1 ? ' × ' + s.n : ''),
+  sell: () => inv.map((s, i) => s && row(iconHTML(s.id), itemNameHTML(s.id, s.plus) + catTag(s.id) + (s.n > 1 ? ' × ' + s.n : ''),
       '개당 ' + fmt(sellPrice(s.id, s.plus)) + ' G',
       btn('sell1', i, '1개 판매') + (s.n > 1 ? btn('sellAll', i, '전부', false, 'primary') : '')))
     .filter(Boolean).join('') || empty('팔 물건이 없어요.'),
 
   craft: () => RECIPES.map((r, k) => {
-    const have = countOf(r.need);
-    // 실제로 쓰일 재료(강화 낮은 것부터)를 미리 보여줌
+    const needs = recipeNeeds(r);
+    const enough = needs.every(n => countOf(n.id) >= n.count);
+    const lines = needs.map(n => {
+      const have = countOf(n.id), ok = have >= n.count;
+      return '<span style="color:' + (ok ? '#7fe8c4' : '#ff9a8a') + '">' + itemDef(n.id).name + ' ' + have + '/' + n.count + '</span>';
+    }).join(needs.length > 2 ? '<br>' : ' · ');
+    // 강화한 검이 재료로 쓰이는 경우 미리 경고 (강화 낮은 것부터 사용)
     const used = [];
-    let left = r.count;
-    inv.filter(s => s && s.id === r.need).sort((a, b) => a.plus - b.plus).forEach(s => {
-      const n = Math.min(left, s.n); if (n > 0) used.push(itemName(s.id, s.plus) + ' ' + n + '개'); left -= n;
+    needs.filter(n => isWeapon(n.id)).forEach(n => {
+      let left = n.count;
+      inv.filter(s => s && s.id === n.id).sort((a, b) => a.plus - b.plus).forEach(s => {
+        const c = Math.min(left, s.n); if (c > 0) used.push(itemName(s.id, s.plus) + ' ' + c + '개'); left -= c;
+      });
     });
-    const warn = used.some(u => u.includes('+')) && have >= r.count;
-    return row(iconHTML(r.result), itemDef(r.result).name,
-      itemDef(r.need).name + ' ' + have + '/' + r.count + ' · 수수료 ' + fmt(r.gold) + ' G' +
+    const warn = used.some(u => u.includes('+')) && enough;
+    return row(iconHTML(r.result), itemNameHTML(r.result, 0) + catTag(r.result),
+      lines + (r.gold ? (needs.length > 2 ? '<br>' : ' · ') + '수수료 ' + fmt(r.gold) + ' G' : '') +
+      '<br><small>' + (isWeapon(r.result) ? weaponDesc(r.result, 0) + ' · 필요 Lv ' + itemDef(r.result).reqLevel : itemDef(r.result).desc) + '</small>' +
       (warn ? '<br><b style="color:#ffb35a">강화한 검이 재료로 쓰임: ' + used.join(', ') + '</b>' : ''),
-      btn('craft', k, '조합', have < r.count || state.gold < r.gold, 'primary'));
+      btn('craft', k, '조합', !enough || state.gold < r.gold, 'primary'));
   }).join(''),
 
   enhance: () => {
@@ -53,7 +64,7 @@ const VIEWS = {
     inv.forEach((s, i) => { if (s && isWeapon(s.id)) targets.push([i, s]); });
     return targets.map(([i, s]) => {
       const max = s.plus >= ENHANCE.maxLevel, cost = enhCost(s.id, s.plus);
-      const name = itemName(s.id, s.plus) + catTag(s.id) + (equip && equip.idx === i ? ' <small>(장착 중)</small>' : '') + (s.n > 1 ? ' <small>× ' + s.n + '</small>' : '');
+      const name = itemNameHTML(s.id, s.plus) + catTag(s.id) + (equip && equip.idx === i ? ' <small>(장착 중)</small>' : '') + (s.n > 1 ? ' <small>× ' + s.n + '</small>' : '');
       const desc = max ? '최대 강화 · 공격력 +' + fmt(weaponAtk(s.id, s.plus)) :
         '공격력 ' + fmt(weaponAtk(s.id, s.plus)) + ' → ' + fmt(weaponAtk(s.id, s.plus + 1)) +
         '<br>성공 ' + Math.round(enhChance(s.plus) * 100) + '% · ' + fmt(cost) + ' G';
@@ -84,13 +95,15 @@ const ACTIONS = {
   sell1(i){ sellSlot(+i, 1); },
   sellAll(i){ if (inv[i]) sellSlot(+i, inv[i].n); },
   craft(k){
-    const r = RECIPES[k];
-    if (countOf(r.need) < r.count) return note('재료가 부족해.');
+    const r = RECIPES[k], needs = recipeNeeds(r);
+    if (!needs.every(n => countOf(n.id) >= n.count)) return note('재료가 부족해.');
     if (state.gold < r.gold) return note('골드가 부족해.');
     const list = copyInv();
-    let left = r.count;
-    list.map((s, i) => [s, i]).filter(([s]) => s && s.id === r.need).sort((a, b) => a[0].plus - b[0].plus)
-      .forEach(([s, i]) => { const n = Math.min(left, s.n); if (n > 0) { takeAt(list, i, n); left -= n; } });
+    needs.forEach(n => {
+      let left = n.count;
+      list.map((s, i) => [s, i]).filter(([s]) => s && s.id === n.id).sort((a, b) => a[0].plus - b[0].plus)
+        .forEach(([s, i]) => { const c = Math.min(left, s.n); if (c > 0) { takeAt(list, i, c); left -= c; } });
+    });
     if (addTo(list, r.result, 0, 1) > 0) return note('인벤토리가 가득 찼어.');
     commitInv(list); state.gold -= r.gold;
     note('조합 성공! ' + itemDef(r.result).name + ' 획득');
@@ -161,7 +174,7 @@ document.getElementById('closeBtn').addEventListener('click', closeShop);
 /* ---------- 귀환: 드워프 상점 앞으로 순간이동 (하단 UI '귀환' 버튼 / B 키) ----------
    리그 오브 레전드식 귀환: 누르면 RETURN_HOME.castTime(2초) 동안 '귀환 시전'(채널링)을 하고, 끝까지 버티면 순간이동한다.
    · 시전 중 이동 · Z 공격 · 스킬 사용 · 자동사냥 ON 을 하면 취소 (취소는 재사용 대기 없음). 버튼/B 를 다시 눌러도 취소.
-   · 던전 안이면 시전이 끝날 때 던전에서 나온 뒤 이동. 자동사냥은 시전을 시작할 때 OFF (깃발이 엉뚱한 곳에 남지 않도록).
+   · 자동사냥은 시전을 시작할 때 OFF (깃발이 엉뚱한 곳에 남지 않도록).
    · 재사용 대기 RETURN_HOME.cooldown 초는 '귀환이 끝난 뒤'부터 센다. 이미 상점 근처면 시전하지 않음.
    · 도착 위치 = 상점 앞마당(상점 중심에서 아래로 RETURN_HOME.offsetY).
    · 연출은 render-recall.js (recall · recallFx 를 읽어서 그림) */
@@ -181,7 +194,7 @@ function returnHome(){
   if (recall.on) { cancelRecall('귀환 취소'); return; }   // 시전 중에 다시 누르면 취소
   const now = performance.now();
   if (now < homeReadyAt) { toast('귀환 재사용 대기 ' + Math.ceil((homeReadyAt - now) / 1000) + '초'); return; }
-  if (!dungeon.on && shopDist() < SHOP_NEAR) { toast('이미 상점 근처에 있어요'); return; }
+  if (shopDist() < SHOP_NEAR) { toast('이미 상점 근처에 있어요'); return; }
   closeMenu();
   if (auto) setAuto(false);
   zAtk = false; input.active = false; input.dx = input.dy = 0;
@@ -191,8 +204,7 @@ function returnHome(){
 function finishRecall(){
   recall.on = false;
   recallFx.push({ x: player.x, y: player.y, kind: 'depart', age: 0 });
-  if (dungeon.on) leaveDungeon();                       // 던전 몬스터 정리 + 던전 상태 해제 (위치는 아래에서 덮어씀)
-  if (dungeon.field) fieldAbort('비연에게서 벗어났어요');   // 비연 현장 보스전 중 귀환하면 보스전 종료 (field.js)
+  if (duel.field) fieldAbort('비연에게서 벗어났어요');   // 비연 현장 보스전 중 귀환하면 보스전 종료 (field.js)
   if (auto) setAuto(false);
   zAtk = false; input.active = false; input.dx = input.dy = 0;
   player.x = SHOP.x; player.y = SHOP.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;

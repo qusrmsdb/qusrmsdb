@@ -6,8 +6,21 @@
 
 /* ---------- 스탯 ---------- */
 const isMax = () => state.lvl >= MAX_LEVEL;
-const expNeed = (lvl) => Math.max(1, Math.floor(EXP_NEED.custom ? EXP_NEED.custom(lvl)
-  : EXP_NEED.base * Math.pow(lvl, EXP_NEED.power) + EXP_NEED.flat * lvl));
+// 레벨 구간 배율 (config.js EXP_NEED.ranges / smooth) — ranges 는 from 이 작은 것부터. 없으면 1
+function expMult(lvl){
+  const R = EXP_NEED.ranges; if (!R || !R.length) return 1;
+  let i = 0; while (i + 1 < R.length && lvl >= R[i + 1].from) i++;
+  const a = R[i], b = R[i + 1];
+  if (!EXP_NEED.smooth || !b || lvl <= a.from) return a.mult;                  // 계단식 / 마지막 구간 / 첫 구간 이전
+  return a.mult + (b.mult - a.mult) * (lvl - a.from) / Math.max(1, b.from - a.from);   // 서서히 변화(직선으로 이음)
+}
+// 레벨업에 필요한 경험치: overrides(레벨별 직접 지정) > 공식(custom 또는 base·power·flat) × 구간 배율
+const expNeed = (lvl) => {
+  const o = EXP_NEED.overrides && EXP_NEED.overrides[lvl];
+  if (o > 0) return Math.max(1, Math.floor(o));
+  const raw = EXP_NEED.custom ? EXP_NEED.custom(lvl) : EXP_NEED.base * Math.pow(lvl, EXP_NEED.power) + EXP_NEED.flat * lvl;
+  return Math.max(1, Math.floor(raw * expMult(lvl)));
+};
 const weaponAtk = (id, plus) => Math.floor(WEAPONS[id].atk * Math.pow(ENHANCE.atkGrowth, plus));
 const weaponStat = (key) => equip ? WEAPONS[equip.id][key] : 0;
 const byLevel = (base, per) => base + per * (state.lvl - 1);
@@ -25,12 +38,15 @@ const killBonus = () => {
 };
 // 직업 배율(config.js CLASSES — 공격력 atk · 공격속도 spd · 이동속도 move)은 최종값에 곱한다
 const devOn = () => DEV_MODE.buttonEnabled && devMode;   // 개발자 모드 켜짐 (config.js DEV_MODE 값으로 고정)
+// 레벨당 공격력 배율(곱연산): config.js PLAYER_STATS.atkPerLevelMul ^ (레벨 - 1).  Lv.1 = ×1
+const atkLevelMul = (lvl) => Math.pow(PLAYER_STATS.atkPerLevelMul || 1, Math.max(0, (lvl == null ? state.lvl : lvl) - 1));
 const atkPower = () => devOn() ? Math.max(1, Math.floor(DEV_MODE.atk)) : Math.max(1, Math.floor(
-  (PLAYER_STATS.atkBase + killBonus() + (equip ? weaponAtk(equip.id, equip.plus) : 0)) * classDef().atk));
+  (PLAYER_STATS.atkBase + killBonus() + (equip ? weaponAtk(equip.id, equip.plus) : 0)) * classDef().atk * atkLevelMul()));
 const atkSpeed = () => devOn() ? Math.max(0.1, DEV_MODE.atkSpeed) : Math.max(0.1, Math.min(PLAYER_STATS.atkSpeedMax,
   (byLevel(PLAYER_STATS.atkSpeedBase, PLAYER_STATS.atkSpeedPerLevel) + weaponStat('atkSpeed')) * classDef().spd));
+const bootsSpeed = () => bootsIdx() >= 0 ? MISC_ITEMS.boots_leather.moveSpeed : 0;
 const moveSpeed = () => devOn() ? Math.max(0, DEV_MODE.moveSpeed) : Math.max(0, Math.min(PLAYER_STATS.moveSpeedMax,
-  (byLevel(PLAYER_STATS.moveSpeedBase, PLAYER_STATS.moveSpeedPerLevel) + weaponStat('moveSpeed')) * classDef().move));
+  (byLevel(PLAYER_STATS.moveSpeedBase, PLAYER_STATS.moveSpeedPerLevel) + weaponStat('moveSpeed') + bootsSpeed()) * classDef().move));
 const enhCost = (id, plus) => Math.floor(WEAPONS[id].enhCost * Math.pow(ENHANCE.costGrowth, plus));
 const enhChance = (plus) => Math.max(ENHANCE.minChance, ENHANCE.baseChance - ENHANCE.chanceDown * plus);
 const fmt = (n) => {

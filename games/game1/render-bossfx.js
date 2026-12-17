@@ -6,7 +6,7 @@
      boss.js 의 b.tele / biyeonFx / biyeonShots 를 읽음
    · 투창: 예고 'volley'(수리검 길마다 붉은 선 — 선 사이가 빈틈) · 날아가는 수리검(biyeonStars) 은 drawBiyeonFront 가 그림
    · 폭풍의 눈(필살기): drawBiyeonEyeFloor(바닥 소용돌이·회오리 기둥·투사체 예고 길 — main.js 가 바닥 구간에서 부름) · drawBiyeonEyeFront(날아가는 돌·나무 · 그로기 별·타이머 — drawBiyeonFront 가 부름). boss.js 의 b.eye · biyeonDebris 를 읽음
-   · 상승 기류: drawBiyeonStorm — 던전 방 테두리의 회오리 구역(예고 붉은 경고 줄무늬 → 폭풍 장판·회오리 기둥·솟는 입자·번개·빛의 벽이 밀려옴 → 영구 유지). 바닥 그리기 구간에서 부름 (boss.js b.up)
+   · 상승 기류: drawBiyeonStorm — 전투 구역 테두리의 회오리 구역(예고 붉은 경고 줄무늬 → 폭풍 장판·회오리 기둥·솟는 입자·번개·빛의 벽이 밀려옴 → 영구 유지). 바닥 그리기 구간에서 부름 (boss.js b.up)
    · 폭풍 공통 도구(번개 bfxBolt · 번쩍임 bfxFlash · 안개 덩어리 bfxPuff · 둘레 좌표 bfxPerim · 저사양 배율 bfxQ)는 상승 기류 구간 맨 위에 있음
    ============================================================== */
 "use strict";
@@ -177,7 +177,7 @@ function drawBiyeonStars(cx, cy){
    폭풍 공통 도구 (상승 기류 · 폭풍의 눈 공용) — 번개 · 안개 덩어리 · 둘레 좌표 · 번쩍임 타이밍
    ============================================================== */
 const bfxQ = () => (typeof lowSpec !== 'undefined' && lowSpec) ? .25 : 1;   // 저사양이면 입자·번개 개수를 줄임
-function bfxViewBox(){ const z = (typeof zoom === 'number' && zoom > 0) ? zoom : 1; return { w: vw / z, h: vh / z }; }   // 확대/축소를 반영한 화면 크기(월드 px) — 화면 밖 그리기 생략용
+function bfxViewBox(){ return { w: vw, h: vh }; }   // 그리기 구간에서는 vw/vh 가 이미 '확대 배율을 반영한 월드 단위 화면 크기'(main.js) — 예전엔 zoom 으로 한 번 더 나눠 확대 시 화면 안 이펙트가 잘려 보였음   // 확대/축소를 반영한 화면 크기(월드 px) — 화면 밖 그리기 생략용
 function bfxJag(x0, y0, x1, y1, amp, n, seed){   // 들쭉날쭉한 번개 경로 (bfxNoise 는 아래 눈 구간에 정의 — 실행 때 불러서 문제 없음)
   const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
   ctx.beginPath(); ctx.moveTo(x0, y0);
@@ -210,16 +210,16 @@ function bfxBlob(kind){   // 부드러운 원형 안개/구름 덩어리 (한 �
   return bfxSprites[kind] = c;
 }
 function bfxPuff(kind, x, y, r, a){ if (a <= .005) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(bfxBlob(kind), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
-function bfxPerim(u, d, X, Y, W, H){   // 방 테두리를 따라 u(px)만큼 간 지점에서 안쪽으로 d(px) 들어간 좌표
+function bfxPerim(u, d, X, Y, W, H, dy = d){   // 방 테두리를 따라 u(px)만큼 간 지점에서 안쪽으로 d(px) 들어간 좌표
   const per = 2 * (W + H); u = ((u % per) + per) % per;
-  if (u < W) return [X + u, Y + d];
+  if (u < W) return [X + u, Y + dy];
   u -= W; if (u < H) return [X + W - d, Y + u];
-  u -= H; if (u < W) return [X + W - u, Y + H - d];
+  u -= H; if (u < W) return [X + W - u, Y + H - dy];
   u -= W; return [X + d, Y + H - u];
 }
 
 /* ==============================================================
-   상승 기류: 던전 방 테두리 회오리 구역. 비연의 b.up(phase·inset)을 읽음. 즉사 구역 = 방 테두리에서 inset px 안쪽까지 (boss.js inStormZone 과 같은 범위)
+   상승 기류: 전투 구역 테두리 회오리 구역. 비연의 b.up(phase·inset)을 읽음. 즉사 구역 = 방 테두리에서 inset px 안쪽까지 (boss.js inStormZone 과 같은 범위)
    예고(warn) = 붉은 경고 줄무늬 · 솟아오르는 붉은 불씨 / 밀려옴(grow)·유지(on) = 어두운 폭풍 장판 + 흐르는 바람결 + 위로 솟는 상승 기류 입자
    + 번개 내리침 + 회오리 기둥 + 즉사선(안쪽 경계)의 빛의 벽
    ============================================================== */
@@ -243,67 +243,70 @@ function bfxTornado(x, y, S, t, ph){   // 회오리 기둥 한 개 (바닥 자�
 function drawBiyeonStorm(cx, cy){
   const b = biyeonCur(); if (!b || !b.up) return;
   const U = b.up, C = BIYEON_AI.updraft, R = bossRoom(), now = performance.now() / 1000, q = bfxQ(), vb = bfxViewBox();
-  const X = R.x - cx, Y = R.y - cy, W = R.w, H = R.h, per = 2 * (W + H), inset = U.phase === 'warn' ? C.inset : U.inset;
-  if (inset < 1) return;
-  const band = (d) => { ctx.beginPath(); ctx.rect(X, Y, W, H); ctx.rect(X + d, Y + d, W - d * 2, H - d * 2); };   // 테두리 띠 (바깥 사각형 − 안쪽 사각형)
+  const X = R.x - cx, Y = R.y - cy, W = R.w, H = R.h, per = 2 * (W + H), tx = U.phase === 'warn' ? C.insetX : U.ix, ty = U.phase === 'warn' ? C.insetY : U.iy, thick = Math.max(tx, ty);   // 좌우 · 상하 두께
+  if (thick < 1) return;
+  const band = () => { ctx.beginPath(); ctx.rect(X, Y, W, H); ctx.rect(X + tx, Y + ty, W - tx * 2, H - ty * 2); };
+  const ring = (f) => ctx.strokeRect(X + tx * f, Y + ty * f, W - tx * f * 2, H - ty * f * 2);   // 두께의 f 비율만큼 안쪽 사각형   // 테두리 띠 (바깥 사각형 − 안쪽 사각형)
   if (X > vb.w + 40 || Y > vb.h + 40 || X + W < -40 || Y + H < -40) return;   // 방이 화면 밖
   ctx.save();
 
   /* ── 예고: 앞으로 회오리가 될 자리 = 붉은 경고 줄무늬 (아직 안전). 시간이 갈수록 짙고 빠르게 깜빡이며 불씨가 솟음 ── */
   if (U.phase === 'warn') {
     const p = bClamp01(U.t / C.warn), blink = .5 + .5 * Math.sin(now * (6 + 14 * p));
-    band(inset); ctx.fillStyle = 'rgba(64,6,16,' + (.34 + .26 * p) + ')'; ctx.fill('evenodd');
-    ctx.save(); band(inset); ctx.clip('evenodd');
+    band(); ctx.fillStyle = 'rgba(64,6,16,' + (.34 + .26 * p) + ')'; ctx.fill('evenodd');
+    ctx.save(); band(); ctx.clip('evenodd');
     ctx.strokeStyle = 'rgba(255,84,64,' + (.14 + .22 * p * blink + .06) + ')'; ctx.lineWidth = 13;   // 흘러가는 대각선 경고 줄무늬
     const step = 38, off = (now * 46) % step; ctx.beginPath();
     for (let k = 0; k < W + H; k += step) { ctx.moveTo(X + k + off, Y); ctx.lineTo(X + k + off - H, Y + H); }
     ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';   // 안쪽으로 번져 오는 붉은 빛
-    for (let k = 0; k < 5; k++) { const d = inset * (1 - k / 5); ctx.strokeStyle = 'rgba(255,70,50,' + ((.05 + .1 * p) * (1 - k / 6) * (.6 + .4 * blink)) + ')'; ctx.lineWidth = inset / 5 + 1; ctx.strokeRect(X + d - inset / 10, Y + d - inset / 10, W - 2 * d + inset / 5, H - 2 * d + inset / 5); }
+    for (let k = 0; k < 5; k++) { ctx.strokeStyle = 'rgba(255,70,50,' + ((.05 + .1 * p) * (1 - k / 6) * (.6 + .4 * blink)) + ')'; ctx.lineWidth = thick / 5 + 1; ring(1 - k / 5 - .1); }
     ctx.restore();
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0, n = Math.round(24 * q); i < n; i++) {   // 아래에서 위로 솟는 붉은 불씨
-      const life = (now * (.4 + .5 * bfxNoise(i, 4)) + bfxNoise(i, 5)) % 1, pt = bfxPerim(bfxNoise(i, 2) * per, inset * (.1 + .8 * bfxNoise(i, 3)), X, Y, W, H), a = Math.sin(Math.PI * life) * (.3 + .6 * p);
+      const life = (now * (.4 + .5 * bfxNoise(i, 4)) + bfxNoise(i, 5)) % 1, pt = bfxPerim(bfxNoise(i, 2) * per, tx * (.1 + .8 * bfxNoise(i, 3)), X, Y, W, H, ty * (.1 + .8 * bfxNoise(i, 3))), a = Math.sin(Math.PI * life) * (.3 + .6 * p);
       ctx.fillStyle = 'rgba(255,' + (110 + 90 * bfxNoise(i, 6) | 0) + ',70,' + a + ')'; ctx.beginPath(); ctx.arc(pt[0] + Math.sin(now * 3 + i) * 4, pt[1] - life * 80, 1.4 + 1.8 * (1 - life), 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,190,160,' + (.55 + .4 * blink) + ')'; ctx.lineWidth = 3; ctx.setLineDash([22, 12]); ctx.lineDashOffset = -now * 60;
-    ctx.strokeRect(X + inset, Y + inset, W - inset * 2, H - inset * 2); ctx.setLineDash([]);
+    ring(1); ctx.setLineDash([]);
     ctx.restore(); return;
   }
 
   /* ── 폭풍 장판: 어둡고 푸른 바닥 + 안쪽(즉사선)으로 갈수록 밝아지는 청백색 빛 ── */
   const gr = U.phase === 'grow' ? 1 + 1.3 * (1 - bClamp01(U.t / C.grow)) : 1;   // 밀려오는 동안 빛이 더 강함
-  band(inset); ctx.fillStyle = 'rgba(5,10,32,.88)'; ctx.fill('evenodd');
-  ctx.save(); band(inset); ctx.clip('evenodd'); ctx.globalCompositeOperation = 'lighter';
+  band(); ctx.fillStyle = 'rgba(5,10,32,.88)'; ctx.fill('evenodd');
+  ctx.save(); band(); ctx.clip('evenodd'); ctx.globalCompositeOperation = 'lighter';
   const G = 5;
   for (let k = 0; k < G; k++) {   // 깊이별 빛 띠: 바깥(보랏빛) → 안쪽(청백색)
-    const d = inset * (k + .5) / G, f = Math.pow((k + .5) / G, 2), pul = .85 + .15 * Math.sin(now * 3 + k);
-    ctx.lineWidth = inset / G + 1; ctx.strokeStyle = k < 2 ? 'rgba(130,90,235,' + (.1 * pul) + ')' : 'rgba(70,170,255,' + ((.05 + .24 * f) * pul * gr) + ')';
-    ctx.strokeRect(X + d, Y + d, W - d * 2, H - d * 2);
+    const f = Math.pow((k + .5) / G, 2), pul = .85 + .15 * Math.sin(now * 3 + k);
+    ctx.lineWidth = thick / G + 1; ctx.strokeStyle = k < 2 ? 'rgba(130,90,235,' + (.1 * pul) + ')' : 'rgba(70,170,255,' + ((.05 + .24 * f) * pul * gr) + ')';
+    ring((k + .5) / G);
   }
   for (let k = 0; k < 6; k++) {   // 테두리를 따라 도는 바람결 (줄마다 속도·방향·색이 다름)
-    const d = inset * (k + .5) / 6, spd = (80 + k * 30) * (k % 2 ? -1 : 1);
+    const spd = (80 + k * 30) * (k % 2 ? -1 : 1);
     ctx.lineWidth = 1.6 + (k % 3) * 1.1; ctx.strokeStyle = k % 2 ? 'rgba(150,228,255,.3)' : 'rgba(215,190,255,.24)';
-    ctx.setLineDash([60 + k * 14, 36 + k * 10]); ctx.lineDashOffset = -now * spd; ctx.strokeRect(X + d, Y + d, W - d * 2, H - d * 2);
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.setLineDash([14, 150 + k * 20]); ctx.lineDashOffset = -now * spd * 1.7; ctx.strokeRect(X + d, Y + d, W - d * 2, H - d * 2);
+    ctx.setLineDash([60 + k * 14, 36 + k * 10]); ctx.lineDashOffset = -now * spd; ring((k + .5) / 6);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.setLineDash([14, 150 + k * 20]); ctx.lineDashOffset = -now * spd * 1.7; ring((k + .5) / 6);
   }
   ctx.setLineDash([]); ctx.restore();
 
   /* ── 회오리 기둥: 띠 안에 일정 간격, 깊이마다 한 줄 (둘째 줄부터는 엇갈리게). 화면 밖 기둥은 그리지 않음 ── */
-  const gap = 96, rows = Math.max(1, Math.round(inset / 66)), S = Math.min(1, .55 + inset / 200) * (inset < 60 ? inset / 60 : 1);
-  const vis = (x, y) => x > -70 && x < vb.w + 70 && y > -180 && y < vb.h + 70;
-  for (let r = 0; r < rows; r++) {
-    const d = inset * (r + .5) / rows, off = (r % 2) * gap / 2, fx0 = X + d, fx1 = X + W - d, fy0 = Y + d, fy1 = Y + H - d;
-    let i = 0;
-    for (let x = fx0 + off; x <= fx1; x += gap, i++) { if (vis(x, fy0)) bfxTornado(x, fy0, S, now, i * 1.7 + r); if (vis(x, fy1)) bfxTornado(x, fy1, S, now, i * 2.3 + r + 1); }
-    for (let y = fy0 + gap + off; y < fy1; y += gap, i++) { if (vis(fx0, y)) bfxTornado(fx0, y, S, now, i * 1.9 + r); if (vis(fx1, y)) bfxTornado(fx1, y, S, now, i * 1.1 + r + 2); }
+  const gap = 96, vis = (x, y) => x > -70 && x < vb.w + 70 && y > -180 && y < vb.h + 70;
+  const rowsOf = (t) => t < 1 ? 0 : Math.max(1, Math.round(t / 66)), sizeOf = (t) => Math.min(1, .55 + t / 200) * (t < 60 ? t / 60 : 1);
+  for (let r = 0, n = rowsOf(ty); r < n; r++) {   // 위·아래
+    const d = ty * (r + .5) / n; let i = 0;
+    for (let x = X + tx * .5 + (r % 2) * gap / 2; x <= X + W - tx * .5; x += gap, i++) { if (vis(x, Y + d)) bfxTornado(x, Y + d, sizeOf(ty), now, i * 1.7 + r); if (vis(x, Y + H - d)) bfxTornado(x, Y + H - d, sizeOf(ty), now, i * 2.3 + r + 1); }
+  }
+  for (let r = 0, n = rowsOf(tx); r < n; r++) {   // 왼쪽·오른쪽
+    const d = tx * (r + .5) / n; let i = 0;
+    for (let y = Y + ty + gap / 2 + (r % 2) * gap / 2; y < Y + H - ty; y += gap, i++) { if (vis(X + d, y)) bfxTornado(X + d, y, sizeOf(tx), now, i * 1.9 + r); if (vis(X + W - d, y)) bfxTornado(X + W - d, y, sizeOf(tx), now, i * 1.1 + r + 2); }
   }
 
   /* ── 상승 기류: 바닥에서 위로 솟구치는 빛줄기 입자 (띠 위로 넘쳐 올라감) ── */
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (let i = 0, n = Math.round(55 * q); i < n; i++) {
-    const life = (now * (.34 + .5 * bfxNoise(i, 4)) + bfxNoise(i, 5)) % 1, pt = bfxPerim(bfxNoise(i, 2) * per, inset * (.1 + .85 * bfxNoise(i, 3)), X, Y, W, H);
+    const life = (now * (.34 + .5 * bfxNoise(i, 4)) + bfxNoise(i, 5)) % 1, pt = bfxPerim(bfxNoise(i, 2) * per, tx * (.1 + .85 * bfxNoise(i, 3)), X, Y, W, H, ty * (.1 + .85 * bfxNoise(i, 3)));
     const px = pt[0] + Math.sin(now * 2.4 + i) * 5, py = pt[1] - life * (90 + 70 * bfxNoise(i, 7)), len = 9 + 20 * bfxNoise(i, 6), a = Math.sin(Math.PI * life) * .8;
     if (!vis(px, py)) continue;
     ctx.strokeStyle = i % 3 ? 'rgba(200,245,255,' + a + ')' : 'rgba(215,190,255,' + a + ')'; ctx.lineWidth = 1.2 + 1.4 * bfxNoise(i, 8);
@@ -314,14 +317,14 @@ function drawBiyeonStorm(cx, cy){
   /* ── 번개: 띠 위 무작위 지점에 내리침 (번쩍임 슬롯 몇 개) ── */
   for (let s = 0, n = q < 1 ? 1 : 3; s < n; s++) {
     const f = bfxFlash(now, 1.5, s + 20); if (f.k <= 0) continue;
-    const pt = bfxPerim(bfxNoise(f.seed, 9) * per, inset * (.2 + .6 * bfxNoise(f.seed, 3)), X, Y, W, H);
+    const pt = bfxPerim(bfxNoise(f.seed, 9) * per, tx * (.2 + .6 * bfxNoise(f.seed, 3)), X, Y, W, H, ty * (.2 + .6 * bfxNoise(f.seed, 3)));
     if (!vis(pt[0], pt[1])) continue;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; bfxPuff('mist', pt[0], pt[1], 70 * (.6 + .4 * f.k), .7 * f.k); ctx.restore();
     bfxBolt(pt[0] + (bfxNoise(f.seed, 5) - .5) * 70, pt[1] - 230, pt[0], pt[1], f.seed, f.k, 22);
   }
 
   /* ── 즉사선(안쪽 경계) = 빛의 벽: 넓은 푸른 빛 + 하늘색 + 흰 심, 에너지 알갱이가 빠르게 흐름 ── */
-  const pulse = .6 + .4 * Math.sin(now * 5), ix = X + inset, iy = Y + inset, iw = W - inset * 2, ih = H - inset * 2;
+  const pulse = .6 + .4 * Math.sin(now * 5), ix = X + tx, iy = Y + ty, iw = W - tx * 2, ih = H - ty * 2;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   ctx.shadowColor = 'rgba(120,210,255,.95)'; ctx.shadowBlur = 18;
   for (const [lw, col] of [[22 * gr, 'rgba(60,140,255,.10)'], [10 * gr, 'rgba(120,205,255,.24)'], [3.6, 'rgba(225,250,255,' + (.6 + .35 * pulse) + ')']]) { ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.strokeRect(ix, iy, iw, ih); }

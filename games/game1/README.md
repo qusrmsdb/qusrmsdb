@@ -10,7 +10,7 @@
 - **실행:** `index.html` 더블클릭. 서버·빌드 도구 없음. 순수 HTML + JS + CSS.
 - **구조:** 모듈(import)이 **아니다.** 모든 `.js`가 `<script>`로 순서대로 로드되며 **전역 변수·함수를 공유**한다.
   → 로드 순서가 중요하고, 이름이 겹치면 오류가 난다.
-- **게임 내용:** **맵 5개**(13차) × 맵마다 구역 3개 = 15구역(11×11 몬스터), 구역 중앙에 구역왕, 맵마다 위쪽에 드워프 상점(구매/판매/조합/강화) + 샌드백. 맵: ①초원의 숲(슬라임·멧돼지·늑대) ②고블린 동굴(고블린·스켈레톤·좀비) ③거대 나무 숲(리자드맨·오크·트롤) ④유적지(오우거·골렘·가고일) ⑤마왕성 입구(리치·데몬·드래곤). **각 맵 오른쪽 끝 포털(Z)로 다음 맵**, 2번 맵부터 왼쪽 끝 포털로 이전 맵.
+- **게임 내용:** **맵 5개**(13차) × 맵마다 구역 3개 = 15구역(11×11 몬스터), 구역 중앙에 구역왕, 맵마다 위쪽에 드워프 상점(구매/판매/조합/강화) + 샌드백. 맵: ①초원의 숲(슬라임·멧돼지·늑대) ②고블린 동굴(고블린·스켈레톤·좀비) ③고요한 해안가(거북이·리자드맨·바다뱀, 위쪽은 해안선과 바다) ④유적지(오우거·골렘·가고일) ⑤마왕성 입구(리치·데몬·드래곤). **비연의 수리검(레어장비·보라색)** 은 조합 탭에서 점액·가죽·발톱 각 20 + 부러진 수리검 3 으로 제작(장비 등급: `config.js WEAPON_GRADE`). **각 맵 오른쪽 끝 포털(Z)로 다음 맵**, 2번 맵부터 왼쪽 끝 포털로 이전 맵.
   자동 습득 스킬 2개 — **Rising Slash**(Lv10 습득, **Lv30·60·100에 범위 강화** → Lv.1~Lv.4, 플레이어가 바라보는 방향으로 발동), **Storm Blade**(Lv20 습득, 붉은 검이 사방으로 펼쳐져 빙글빙글 도는 연출, **Lv50·90·140에 범위(반경)·검 수 강화** → Lv.1~Lv.4, 발동한 자리에 고정). 자동 장착 인벤토리(**장비칸 6칸 + 가방 6x3**), 자동사냥, 구역 처치 시 공격력 영구 상승.
 - **Auto Attack ON/OFF (4차, 8차에 이름·조작 변경):** HUD `Auto Attack ON/OFF` 버튼(`#atkBtn`) 또는 **Space 키**로 토글. **ON**(기본) = 기존처럼 일반 공격 자동 + 확률로 스킬 자동 발동, 스킬 바는 **안 보임**. **OFF** = 일반 공격·확률 발동이 멈추고 **`Z` 키(누르고 있으면 공격 속도대로 계속)가 기본 공격**이 되며, **스킬 바(Q W E / A S D 6칸)** 가 나타나 `Q`=Rising Slash, `W`=Storm Blade 를 직접 사용(E A S D 는 빈 슬롯). 스킬 바에 **쿨다운 표시**, 슬롯에 **마우스를 올리면 상세 카드**(8차에 `상세` 버튼·전체 창 삭제)(재사용 대기·피해·범위·다음 강화 등). 슬롯 클릭/터치로도 사용. 자세한 규칙은 「7. 주의사항」.
 - **스킬 이펙트 ON/OFF:** HUD의 `이펙트 ON/OFF` 버튼. 끄면 Rising Slash·Storm Blade의 **화면 연출만** 생략(피해·소리·쿨타임은 그대로).
@@ -39,25 +39,28 @@
 | `README.md` | | 이 문서 (파일 지도 + 주의사항). 구조가 바뀌면 고칠 것 |
 | `CHANGELOG.md` · `BOSS_NOTES.md` | | **작업 기록**(일반 기능 / 비연 보스). 평소엔 안 열어도 됨. 새 작업 기록은 여기에 추가 |
 | `sounds/` | 약 0.85MB | **스킬 타격음 wav 20개**: `rising_slash/소리1~10.wav`, `storm_blade/소리1~10.wav` (44.1kHz 16bit mono) + `sound_preview.html`(게임 없이 들어 보는 페이지, 더블클릭) |
+| `sounds/biyeon/` | 약 5.5MB | **비연 소리 전부**: 효과음 23개 + `bgm.wav`(보스전 배경음악, 반복). 전부 임시 합성음 — 같은 이름으로 덮어쓰거나 `config.js BIYEON_SOUND` 의 `file` 이름만 바꾸면 교체됨. `preview.html` 로 들어 볼 수 있음 |
+| `tools/make_biyeon_sounds.py` | 15KB | 위 임시 소리 합성 스크립트 (`python3 tools/make_biyeon_sounds.py sounds/biyeon`) |
+| `tools/exp_table.js` | 2KB | 레벨별 필요 경험치 표 출력 (`node tools/exp_table.js 600 100`) — `EXP_NEED` 조정 후 확인용 |
+| `tools/verify/10_biyeon_sound.js` | 8KB | 비연 소리·배경음악·필요 경험치 설정 검증 (Playwright) |
 | `tools/make_sounds.py` | 12KB | 위 wav를 합성해 만드는 스크립트(numpy·scipy 필요, 외부 음원 없음). `python3 tools/make_sounds.py sounds` — 게임 실행에는 불필요, 소리를 고치거나 새로 만들 때만 사용 |
 | `tools/verify/*.js` | 약 30KB | **브라우저 자동 검증 스크립트 7개**(⑦ `7_eye_of_storm.js` = 비연 필살기 검증)(Playwright+Chromium): ①Storm 단계 경계값·실제 피해 반경·레벨업 알림·스탯 창 ②인벤토리 6칸·옛 7칸 저장 이전 ③단계별 렌더/비용 측정+스크린샷 ④자연 발동·이펙트 OFF·저장 호환 ⑤**Auto Attack ON/OFF·스킬 바·Q/W 사용·쿨다운·hover 카드·Space 토글·Z 기본공격·드래그 앤 드롭·모바일**(⚠ B6·B7·C1 은 옛 수치 기대값이라 원본에서도 실패 — 범위 단계 수치를 고칠 때 같이 정리). 게임 실행에는 불필요. 실행법은 각 파일 맨 위 주석(로컬 서버 `python3 -m http.server 8765` 후 `node tools/verify/1_tiers_damage_stats.js`, 5번은 `node tools/verify/5_autoattack_skillbar.js`). 수치/구조를 바꾼 뒤 회귀 확인용 — **`STORM_BLADE.upgrades`나 `INV_SIZE`를 바꾸면 ①②의 기대값(150/200/260/330, 6칸)도 같이 고칠 것** |
 
 ### 2-2. 설정 · 데이터 (맨 앞)
 | 파일 | 크기 | 역할 |
 |---|---|---|
-| `config.js` | 13KB | **게임 수치 전부.** 능력치, 최고레벨/경험치식, 무기(WEAPONS), 강화(ENHANCE), 조합(RECIPES), 처치 보너스(KILL_ATK), 스킬(**SKILL**=Rising Slash: 발동확률·계수·`facingSnap`·**`upgrades`(레벨별 범위 단계)** / **STORM_BLADE**: 발동확률·계수·지속·반경·검 수·**회전 속도 `spinSpeed`**·**초당 피해 횟수 `tickRate`**·**`upgrades`(레벨별 반경/검 수/`spinSpeed`/`tickRate` 단계)**), 구역별 체력/골드/경험치, 샌드백, 음량 기본값, **`SKILL_FX`**(스킬 이펙트 기본 ON/OFF, 꺼도 스킬 이름 글자 유지 여부), 인벤토리 칸 수(`INV_SIZE`=6), **`AUTO_ATTACK`**(자동공격 기본 ON/OFF · OFF 에서도 일반 공격 유지 옵션) · **`SKILL_BAR`**(슬롯 키 6개 + 슬롯별 스킬 id), **`STORM_BLADE.cooldown`**(수동 사용 재사용 대기 6초) |
+| `config.js` | 13KB | **게임 수치 전부.** 능력치, 최고레벨/경험치식(`EXP_NEED` + 구간 배율 `ranges`·`smooth`·레벨별 `overrides`), **비연 소리 `BIYEON_SOUND`**, 무기(WEAPONS), 강화(ENHANCE), 조합(RECIPES), 처치 보너스(KILL_ATK), 스킬(**SKILL**=Rising Slash: 발동확률·계수·`facingSnap`·**`upgrades`(레벨별 범위 단계)** / **STORM_BLADE**: 발동확률·계수·지속·반경·검 수·**회전 속도 `spinSpeed`**·**초당 피해 횟수 `tickRate`**·**`upgrades`(레벨별 반경/검 수/`spinSpeed`/`tickRate` 단계)**), 구역별 체력/골드/경험치, 샌드백, 음량 기본값, **`SKILL_FX`**(스킬 이펙트 기본 ON/OFF, 꺼도 스킬 이름 글자 유지 여부), 인벤토리 칸 수(`INV_SIZE`=6), **`AUTO_ATTACK`**(자동공격 기본 ON/OFF · OFF 에서도 일반 공격 유지 옵션) · **`SKILL_BAR`**(슬롯 키 6개 + 슬롯별 스킬 id), **`STORM_BLADE.cooldown`**(수동 사용 재사용 대기 6초) |
 
 ### 2-3. 게임 규칙 (로직)
 | 파일 | 크기 | 역할 |
 |---|---|---|
 | `save.js` | 2KB | 저장 키(`K` — `skillFx` `autoAtk` 포함), `state`(gold/lvl/exp/위치/처치수), `saveCore()`, `savePos()`, 헬퍼 `num` `put` |
-| `world.js` | 7KB | 구역 치수(CELL/BLOCK/GAP/ZONES), **맵 배치(13차): `MAP_COUNT` `MAP_W/H` `MAP_STRIDE` `mapRect(m)` `mapAt(x)` `mapNow()` `playRect()` `mapStart(m)` `mapNextPos/mapBackPos(m)` `shopPos/sandbagPos(m)`**, `SHOP`·`SANDBAG_POS`(지금 있는 맵의 것을 돌려주는 getter), `DG_MAP`·`DG_ROOM`(던전 맵), **`TYPES`(몬스터 15종)**, `monsters`(각각 `map` 번호 보유) 배치, `dummies`(맵마다 샌드백 1개), `targets`, 장식물 `props`, 저장 레이아웃 버전 `LAYOUT`(옛 `row15-v3-shop` 저장은 서 있던 구역의 맵 시작 지점으로 이전) |
-| `maps.js` | 2KB | **맵 포털(13차 신설)**: `MAP_PORTALS[m]`(다음/이전 포털 목록) `mapPortalsHere()` `travelMap(p)` `mapInteract()`(Z) `mapTapAt()`(터치). 설정은 `config.js` 의 `MAPS` `MAP_ZONES` `MAP_PORTAL`. `dungeon.js` 다음, `main.js` 앞에 로드 |
+| `skull.js` · `render-skull.js` | | **고블린 동굴 해골(18차)**: 처치 → 확률로 해골 소환 → Z 로 두들기면 머리 위 글자 + 브라우저 전체화면(`SKULL_REMAINS`). `bell.js` 와 같은 구조 |
+| `tools/necro_preview.html` | | 네크로맨서 그림만 크게 확인하는 미리보기(더블클릭). `render-necro.js` 를 고치고 새로고침 |
+| `necro.js` · `render-necro.js` | | **보스 네크로맨서(18차)**: 고블린 동굴 6구역 위쪽에 서 있는 보스(`NECROMANCER`). 일반 몬스터 목록에 들어 있고 `m.nec` 로 구분 |
 | `stats.js` | 2KB | 계산 함수: `atkPower` `atkSpeed` `moveSpeed` `expNeed` `killBonus` `weaponAtk` `enhCost` `enhChance` + 숫자 표기 `fmt` |
 | `canvas.js` | 2KB | `cv` `ctx` `vw` `vh`, 화면 크기 맞춤 `resize()`, 잔디 타일 `grassPattern` |
 | `runtime.js` | 1KB | 실행 중 값: `player`, 카메라 `camX/camY`, `floaters` `bursts` `sparks`, `auto`(자동사냥), `flag`, `autoTarget`, **`skillFx`**(스킬 이펙트 켜짐 여부), **`autoAtk`**(Auto Attack 켜짐 여부), **`zAtk`**(OFF 일 때 Z 누름 중) |
-| `dungeon.js` | 6KB | **비밀 던전 포털(10차)**: `dungeon` 상태, `dungeonKill`(처치 수 → 포털 생성), `spawnPortal`, `enterDungeon`/`leaveDungeon`, `dungeonInteract`(Z)/`dungeonTapAt`(터치), `updateDungeon`(포털 유지시간·제한시간·방 가두기), `dungeonZoneText`. 설정은 `config.js` 의 `SECRET_DUNGEON` |
-| `bell.js` · `render-bell.js` | 4KB | **비연의 종**: 초원의 숲(`SECRET_BOSS.zone` 이 속한 맵) 일반 몬스터·구역왕을 처치할 때마다 낮은 확률(`config.js BIYEON_BELL` `dropRate`/`kingRate`)로 그 맵 구역 안 무작위 자리에 종 소환(`spawnBell` `bellKill` — `combat.js` 가 처치 때 부름). 한 번에 하나, 울릴 때까지 유지. **Z**(터치는 탭)로 울리면(`bellInteract` `bellTapAt`) 종이 흔들리고 종소리 3번(WebAudio 합성 `bellStrike`) → `ringTime` 초 뒤 3구역 비밀 던전 포털을 탄 것과 똑같이 비연 현장 보스전 시작(`bellSummon` → `enterDungeon` → `field.js`). 3구역 포털은 그대로 병행. 그리기(`drawBell`)는 `render-bell.js`. 저장 안 함. `field.js` 다음, `main.js` 앞에 로드 |
 | `input.js` | 5KB | **방향키**(WASD 없음), 터치·마우스 조이스틱, **Z 상호작용 `interact()`**(상점 열기/닫기 → 바닥 아이템 줍기, 할 게 있었으면 `true`), **Auto Attack OFF 일 때 Z 로 할 게 없으면 `zAtk=true`(누르는 동안 기본 공격, `main.js` 가 읽음)**, **Space = `toggleAutoAtk()`**, **Auto Attack OFF 일 때 Q W E A S D → `useSkillSlot()`**(`SKILL_BAR.keys`, select/input 포커스 땐 무시), ESC(닫기). 마우스 클릭 상호작용 없음, 터치 기기만 탭 보조 |
 | `zoom.js` | 3KB | **화면 확대/축소(7차 신설, 50~300%).** 휠 · `+ − 0` 키 · 오른쪽 위 조절 바(`#zoomCtl`) · 터치 핀치. 범위·단계는 `config.js` 의 `ZOOM_VIEW`. 상태 `zoom`/`zoomTarget` 은 runtime.js, 적용은 main.js |
 | `hud.js` | 3KB | 레벨/경험치/골드 표시 `hud()`, 자동사냥 버튼(켜면 자동공격도 같이 켬), **Auto Attack 버튼 `#atkBtn`(`paintAtk` `setAutoAtk` `toggleAutoAtk` — 끄면 자동사냥도 같이 꺼짐)**, **스킬 이펙트 버튼 `#fxBtn`(`paintFx` `setSkillFx`)**, 알림 `toast()` |
@@ -67,13 +70,15 @@
 | `skills.js` | 9KB | **Rising Slash**(레벨 단계 `skillTierAt`/`skillTier`, 바라보는 방향 발동 `facingVec`→`castSkill`, 줄 판정 `skillRow`) · **Storm Blade**(단계 `stormTierAt`/`stormTier`/`stormTitle`/`nextStormUpgrade`, 소환 자리 고정, 발동 시점 단계를 `storm.tier`에 스냅샷) 발동/피해/갱신 `tryProcSkills`(**자동공격 ON 일 때만** 확률 발동) `updateSkill` `startStorm` `stormHit`, **수동 사용 `manualCast(id)`(+ Storm 쿨다운 `stormCd`)**. **`skillFx`가 꺼져 있으면** 칼 연출(`swords`)·타격 버스트·화면 흔들림을 만들지 않음(피해는 `pendingRows`/`stormHit`가 그대로 처리). 타격음은 `playSkillHit()` |
 | `skillbar.js` | 11KB | **스킬 바 UI(4차 신설).** `SKILL_DEFS`(스킬별 아이콘·설명·상세 행·쿨다운 getter), 6칸 슬롯 생성, `useSkillSlot(i)`(키/클릭/터치 → `manualCast`), `updateSkillBar()`(매 프레임 쿨다운 부채꼴·남은 초 갱신, 값이 바뀐 슬롯만 DOM 수정), `syncSkillBar()`(Auto Attack ON 이면 바·카드 숨김), 슬롯 hover 상세 카드 `skTip`(떠 있는 동안 0.1초마다 갱신). `상세` 버튼·전체 창은 8차에 삭제. 규칙은 `skills.js`, 여기는 표시·입력 연결만 |
 | `statpanel.js` | 5KB | "스탯" 버튼 창 `renderStats()` (스킬 행: Rising Slash/Storm Blade 현재 단계·범위·다음 강화 레벨) |
-| `render-dungeon.js` | 5KB | 던전 방 바닥 `drawDungeonRoom`, 포털(소용돌이+빛기둥) `drawPortals`, (화면 밖 포털 방향 화살표 `drawPortalHud` 는 14차에 삭제) |
 | `main.js` | 5KB | **매 프레임 루프 `frame()`**(이동→자동사냥→공격(**Auto Attack OFF 면 Z 누르는 동안만**)→스킬→스킬 바 갱신→그리기 호출) + 시작 코드. **항상 게임 로직 중 마지막에 로드** |
 
 ### 2-4. 소리
 | 파일 | 크기 | 역할 |
 |---|---|---|
 | `audio.js` | 28KB | 효과음 `play(이름, 음량)`, 오디오 잠금 해제 `unlock()`, 코드로 합성한 배경음악 `startBGM`, 소리 패널(음량 슬라이더). ⚠ **9~16행 `SND_DATA`는 base64 덩어리 — 열람/수정 금지**(효과음: `slash` `hit` `kill` `levelup`). 17행 이후만 보면 됨 |
+| `biyeonsound.js` | 7KB | **비연 소리.** `playBiyeon(이름, 배율)`(효과음, 파일 없으면 config `old` 로 대체) · `updateBiyeonSound(dt)`(main.js 가 매 프레임 — 보스전 동안 `sounds/biyeon/bgm.wav` 를 서서히 켜고 기본 배경음악은 `audio.js bgmDuck` 으로 줄임). 이름·음량·파일은 `config.js BIYEON_SOUND`. `skillsound.js` 다음에 로드 · **`stopBiyeonSounds()`**(비연전이 끝날 때 `field.js beginFieldOut` 이 부름 — 재생 중이던 비연 효과음·배경음악을 전부 즉시 멈추고, 하늘이 개는 동안 새 소리도 안 냄) · **`bsVol(이름)`**(로비 미리듣기에서 고른 소리별 음량 `localStorage biyeonVol` 이 `config.js` 의 `vol` 보다 우선) |
+| `lobby-sound.js` | 5KB | **로비 '비연 소리 미리듣기'.** 재생 크기 = 소리별 음량 × 소리 패널 효과음/배경음 값 → **게임 안과 같은 크기**. 소리마다 음량 슬라이더(저장 → 게임에도 적용) · `효과음/배경음` 마스터(게임 소리 패널과 같은 저장값) · `음량 초기화`. 목록은 `config.js BIYEON_PREVIEW.files` |
+| `render-field.js` | | 비연전 어둠·번개 + **비연전 내내 내리는 비**(`drawFieldRain`, 하늘이 어두워지면서 시작·개면서 그침. 설정 `config.js BIYEON_RAIN`) |
 | `skillsound.js` | 5KB | **스킬 타격음.** `playSkillHit(종류, 음량)`(종류 = `'risingSlash'` 또는 `'stormBlade'`), 고정 번호 `skillPick`(=소리1), `sounds/…/소리1.wav` 로딩(file://이면 `<audio>` 풀, http(s)이면 WebAudio 디코딩 병행). 파일을 못 읽으면 기존 `hit` 소리로 자동 대체. `audio.js` 다음에 로드 |
 
 ### 2-5. 그리기 (`render-*.js`) — 게임 규칙 없이 "모양"만 담당
@@ -86,6 +91,7 @@
 | `render-player.js` | 5KB | `drawPlayer` | 기사(망토·갑옷·투구·칼·휘두르기) |
 | `render-skills.js` | 5KB | `drawSkillFloor`(방향에 맞게 회전한 범위 예고) `drawSkillSword` `drawSandbag` | Rising Slash, 샌드백 모양 |
 | `render-storm.js` | 18KB | `drawStormFloor` `drawStorm` (+ 내부: `sbLayers` `sbOpen` `sbOmega` `sbGeom` `sbBuild` `sbBladeSub` `sbDrawSword` `sbDecor`) | **Storm Blade — 붉은 검이 사방으로 펼쳐지며 빙글빙글 도는 검의 바퀴.** 꽃처럼 펼쳐지지만 꽃은 아니고, Rising Slash 와 같은 붉은 직선 검이다. 외부 라이브러리 없이 캔버스 2D + 3D 투영(아래 「6-1」). 반경·검 수는 **`storm.tier`**(skills.js)에서 읽음 |
+| `render-bosshud.js` | 6KB | `drawBossHud` `BOSS_HUD` `bossPortraitCanvas` | **비연전 상단 보스 체력바**: 화면 위 가로로 긴 바 + 비연 얼굴 초상화(biyeonArt 로 한 번만 구움) + 이름·숫자·잔상·상승 기류 체력선. 비연전이 시작되면(현장 보스전은 등장 연출 끝난 뒤) 내려오고 끝나면 사라짐. 크기·위치는 `BOSS_HUD`. main.js 가 호출 |
 | `render-fx.js` | 2KB | `drawEffects` `drawFloaters` | 타격 버스트·스파크, 떠오르는 숫자(데미지/골드/알림) |
 | `render-recall.js` | 6KB | `drawRecallFloor`(발밑 마법진) `drawRecallFront`(빛기둥·입자·시전 바) `drawRecallFx`(출발/도착 잔광) | 귀환 2초 시전 연출 (14차). `shop.js` 의 `recall`·`recallFx` 를 읽음 |
 | `render-ui.js` | 1KB | `drawJoystick` `vignette` | 조이스틱, 화면 가장자리 어둡게 (마지막에 로드) |
@@ -105,7 +111,7 @@
 | **새 구역/몬스터 추가** | `config.js`, `world.js`, `render-ground.js`, `render-monsters.js` | 아래 「3-1」 체크리스트 참고 |
 | **몬스터 처치 보상/리스폰 변경** | `combat.js`, `config.js` | `damageMonster()`. 리스폰 시간(일반 2초/왕 10초)이 코드에 직접 박혀 있음 |
 | **구역 처치 보너스(공격력 영구 상승)** | `config.js`(`KILL_ATK`), `stats.js`(`killBonus`) | 표시는 `statpanel.js` |
-| **레벨업/경험치 공식** | `config.js`(`EXP_NEED`), `stats.js`(`expNeed`), `combat.js`(레벨업 루프) | |
+| **레벨업/경험치 공식** | `config.js`(`EXP_NEED`), `stats.js`(`expNeed` `expMult`), `combat.js`(레벨업 루프) | 레벨 구간별 배율 `ranges`(+`smooth`), 특정 레벨만 직접 지정 `overrides`. 표 확인: `node tools/exp_table.js` |
 | **새 스킬 추가** | `config.js`, `skills.js`, `render-skills.js`(또는 새 `render-*.js` + `index.html`), `main.js`, `combat.js`, `statpanel.js`, **`skillbar.js`** | 아래 「3-2」 체크리스트 참고 (`audio.js`는 새 효과음이 필요할 때) |
 | **Auto Attack ON/OFF 동작·기본값·Z 기본공격·Space 토글 변경** | `config.js`(`AUTO_ATTACK`), `hud.js`(`setAutoAtk` `toggleAutoAtk`), `input.js`(Z `zAtk`·Space), `main.js`(일반 공격 조건 `zNow`), `skills.js`(`tryProcSkills` 첫 줄 `if (!autoAtk) return`) | OFF 에서도 일반 공격을 유지하고 싶으면 `AUTO_ATTACK.offKeepsBasicAttack = true` 한 줄 |
 | **스킬 바 키/슬롯 배치·모양·상세 문구 변경** | `config.js`(`SKILL_BAR`), `skillbar.js`(`SKILL_DEFS`), `style.css`(「8」), `index.html`(`#skillBar`) | 키는 `KeyboardEvent.code` 문자열. 슬롯 수를 바꾸면 `keys`·`slots` 길이를 같게 하고 `style.css`의 `--ksz` 폭 계산(`/6`)·`#skSlots` 열 수도 고칠 것 |
@@ -135,7 +141,6 @@
 | **저장 항목 추가** | `save.js`(`K`, `state`, `saveCore`), 그 값을 쓰는 파일 | 기존 저장과 호환되게 기본값 필수 |
 | **저장 데이터 초기화/맵 구조 변경 시 위치 리셋** | `world.js`(`LAYOUT` 문자열 변경) | 바꾸면 플레이어 위치가 시작점으로 돌아감 |
 | **맵 이름·분위기(바닥 색)·장식물·맵 수 변경** | `config.js`(`MAPS` `MAP_ZONES` `MAP_PORTAL`), `world.js`, `maps.js` | `MAPS.length × MAP_ZONES` 는 `ZONES`(15)와 같아야 함. 이전 맵 포털을 없애려면 `MAP_PORTAL.backPortal=false`. 맵 크기는 `world.js`(`GRID_X` `MAP_PAD_R`) |
-| **맵 포털 모양/위치/이동 규칙** | `maps.js`(`MAP_PORTALS` `travelMap`), `world.js`(`mapNextPos` `mapBackPos`), `render-dungeon.js`(`drawPortals`) | 도착 자리는 포털에서 100px 떨어짐(도착하자마자 다시 타지 않게) |
 | **새 `.js` 파일 추가** | `index.html` | 아래 「4. 로드 순서」에 맞는 자리에 `<script>` 추가 |
 
 ### 3-1. 새 구역/몬스터 추가 체크리스트
@@ -178,13 +183,12 @@
 <script src="combat.js"></script>
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
-<script src="dungeon.js"></script>   <!-- 비밀 던전 포털 -->
-<script src="maps.js"></script>   <!-- 맵 포털 (world.js · dungeon.js 뒤, main.js 앞) -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · shop.js(sheet) · statpanel.js(statPanel) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 <!-- 소리 -->
 <script src="audio.js"></script>
 <script src="skillsound.js"></script>   <!-- audio.js 의 play/AC/sfxVol 을 쓰므로 반드시 audio.js 다음 -->
+<script src="biyeonsound.js"></script>   <!-- 비연 소리 (config.js BIYEON_SOUND) — audio.js 다음 -->
 <!-- 그리기 -->
 <script src="render-util.js"></script>
 <script src="render-ground.js"></script>
@@ -307,7 +311,21 @@
 
 | 파일 | 내용 | 언제 여나 |
 |---|---|---|
-| `CHANGELOG.md` | 1~15차 일반 기능 작업 기록(스킬 · 인벤토리 · 자동공격 · 맵 · 던전 · 로비 등) | 옛 기능이 왜 이렇게 만들어졌는지 확인할 때, 새 기록을 **추가**할 때 |
-| `BOSS_NOTES.md` | 비연(비밀 던전 보스) 체력 · 공격 패턴 ①~⑥ · 폭풍의 눈 · 쿨타임 바 · 스킬명 · **현장 보스전(전투 구역 = 초원의 숲 전체 · 스킬 크기 배율)** 기록 | 비연/보스 관련 작업을 할 때 (`boss.js` · `render-bossfx.js` · `render-boss.js` · `field.js` · `config.js BIYEON_AI` · `BIYEON_FIELD`) |
 
 > 새 기록 규칙: 일반 기능 → `CHANGELOG.md` 맨 아래에 추가 · 비연 관련 → `BOSS_NOTES.md` 맨 아래에 추가. README 본문(1~8장)은 구조가 바뀔 때만 고칩니다.
+
+## 화면 밖 알림 · 소리 미리듣기 (v8)
+- render-offscreen.js: 종(bell)·해골(skull)이 화면 밖이면 방향 화살표+거리, 다른 맵이면 상단 안내. main.js 에서 drawBossHud 뒤에 호출.
+- sounds/*/preview.html: 폴더별 미리듣기+볼륨(브라우저에만 저장, 게임 음량은 config.js). 소리 파일을 추가하면 목록은 자동 갱신되지 않음.
+- v9: 하단 정보창에 이동속도 추가(index.html, hud.js). Ctrl 단독 입력으로 개발자 모드 토글(hud.js).
+- v10: 폭풍의 눈은 돌만 발사(boss.js, treeChance 미사용). 종소리 1회(bell.js). 가죽신발 boots_leather 추가(멧돼지 가죽 10개, 보유 시 이속 +20, stats.js bootsSpeed).
+
+- v11: 비연전은 종(bell.js) → field.js startFieldBoss 로만 시작. 상태 객체는 duel(field.js). 맵 포털 그리기는 render-portal.js. 맵별 BGM 켜기/끄기 SOUND_FILES.bgm.on. 신발은 장비칸에서만 장착.
+- v12: 상승 기류 두께를 updraft.insetX/insetY 로 분리. eye.interval → eye.rockInterval.
+- v13: 등장 2번째 번개는 thunder_wipe.wav (thunder.wav 를 겹쳐 키운 파일 — thunder.wav 를 바꿔도 자동 반영 안 됨).
+- v14: v11에서 사라진 PORTAL_NEAR 를 maps.js 에 복원 (Z 기본공격·맵 포털 오류 수정).
+
+> **config.js 분할(14차):** 88KB 였던 `config.js` 를 `config.js`(능력치·무기·강화·조합·스킬) · `config-world.js`(구역 몬스터·구역왕·플레이어 HP) · `config-boss.js`(비연·해골·진주·네크로맨서) · `config-map.js`(맵·지상·데스나이트·샌드백·소리 기본값·줌) · `config-items.js`(인벤토리·귀환·사망/부활·재료) · `config-sound.js`(네크로맨서 소리) 로 나눴습니다. 내용은 그대로, `index.html` 에서 이 순서대로 로드합니다. 아래 표/주석의 `config.js XXX` 는 해당 `config-*.js` 안에 있습니다.
+
+> **render 파일 분할(14차):** `render-monsters.js`(85KB)는 `render-monsters.js`(그림 도구 `MONSTER_KIT` · `MONSTER_ART` 상자 · `drawMonster`/`drawMonsterBase` · `ART_TOP`/`ART_SHADOW`) + 맵별 그림 5개 `render-monsters-forest/cave/coast/ruins/demon.js` 로, `render-necro.js`(99KB)는 `render-necro-art.js`(본체 그림) · `render-necro.js`(게임에 그리기·수확) · `render-necro-fx.js`(손아귀·영혼 흡수) · `render-necro-ult.js`(영혼 대폭발) 로 나눴습니다. 새 몬스터 그림은 해당 맵 파일에 `art.키 = (R, t, now, ph, fine) => {...}` 형태로 추가하고, `index.html` 로드 순서(`render-monsters.js` → `render-monsters-*.js`, `render-necro-art.js` → `render-necro.js` → `-fx` → `-ult`)는 바꾸지 마세요. 또 `index.html` 에서 `render-offscreen.js` 가 3번 중복 로드되던 것을 1번으로 정리했습니다.
+> 쓰이지 않던 옛 파일 `render.js`(42KB)는 삭제했습니다. 파일 안의 "render.js에서 분리됨" 주석은 옛 기록일 뿐입니다.

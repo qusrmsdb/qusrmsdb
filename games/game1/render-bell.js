@@ -6,7 +6,7 @@
 "use strict";
 
 function drawBell(cx, cy){
-  if (!bell || dungeon.on || mapNow() !== bell.map) return;
+  if (!bell || mapNow() !== bell.map) return;
   const x = bell.x - cx, y = bell.y - cy;
   if (x < -140 || x > vw + 140 || y < -220 || y > vh + 120) return;
   const C = BIYEON_BELL, t = performance.now() / 1000;

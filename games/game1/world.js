@@ -21,21 +21,24 @@ const MAP_PAD_R = 300;           // 마지막 구역 → 맵 오른쪽 끝 (여�
 const MAP_W = GRID_X + MAP_ZONES * BLOCK + (MAP_ZONES - 1) * GAP + MAP_PAD_R;
 const MAP_H = GRID_Y + BLOCK + MARGIN;
 const MAP_STRIDE = MAP_W + 800;  // 맵 시작 x 간격 — 맵들은 한 좌표계에 멀리 떨어져 놓이고, 화면은 지금 맵만 보여 준다(main.js 가 맵 밖을 가림)
-const mapRect = (m) => ({ x: m * MAP_STRIDE, y: 0, w: MAP_W, h: MAP_H });   // m 번째 맵(0부터)의 영역
-/* 비밀 던전 방 — 맵들 오른쪽에 따로 떨어진 '던전 맵'(번호 MAP_COUNT). 평소엔 비어 있고, 던전에 들어가면 이 방 안에만 머문다 */
-const DG_MAP = { x: MAP_COUNT * MAP_STRIDE, y: 0, w: BLOCK + 400, h: 750 + 400 };
-const DG_ROOM = { x: DG_MAP.x + 200, y: 200, w: BLOCK, h: 750 };
-const WORLD = { w: DG_MAP.x + DG_MAP.w, h: Math.max(MAP_H, DG_MAP.h) };
+const seaH = (m) => (MAPS[m] && MAPS[m].sea) || 0;   // 해안가 맵의 바다 높이 (맵이 위로 그만큼 늘어남)
+const mapRect = (m) => ({ x: m * MAP_STRIDE, y: -seaH(m), w: MAP_W, h: MAP_H + seaH(m) });   // m 번째 맵(0부터)의 영역
+const WORLD = { w: (MAP_COUNT - 1) * MAP_STRIDE + MAP_W, h: MAP_H };
 
-/* 지금 어느 맵에 있는지 — x 좌표만으로 정해진다 (0 ~ MAP_COUNT-1 = 일반 맵, MAP_COUNT = 비밀 던전) */
+/* 지금 어느 맵에 있는지 — x 좌표만으로 정해진다 (0 ~ MAP_COUNT-1 = 일반 맵, MAP_COUNT = 맵 밖) */
 const mapAt = (x) => Math.max(0, Math.min(MAP_COUNT, Math.floor(x / MAP_STRIDE)));
 const mapNow = () => mapAt(player.x);                                      // player 는 runtime.js (호출 시점에만 읽음)
-const playRect = () => { const m = mapNow(); return m >= MAP_COUNT ? DG_MAP : mapRect(m); };   // 플레이어가 움직일 수 있는 영역 · 카메라 범위
+/* 지상 맵: 일반 맵들 오른쪽 바깥에 따로 놓임 (surface.js) */
+const SURFACE_AREA = { x: MAP_COUNT * MAP_STRIDE + 3000, y: 0, w: 2200, h: 1500 };
+const inSurface = () => player.x >= SURFACE_AREA.x;
+const playRect = () => inSurface() ? SURFACE_AREA : mapRect(Math.min(mapNow(), MAP_COUNT - 1));   // 플레이어가 움직일 수 있는 영역
+const shoreY = (x) => 34 + Math.sin(x / 260) * 18 + Math.sin(x / 97) * 7;   // 해안선(Shoreline) 높이 — 이 위는 바다
+const seaSpot = (m) => ({ x: m * MAP_STRIDE + GRID_X + BLOCK * 1.5 + GAP, y: -270 });   // 깊은 바다 중심 (레비아탄 예정 자리)
 
 /* 상점 · 샌드백 — 맵마다 하나씩 (맵 안에서 같은 자리). SHOP · SANDBAG_POS 는 '지금 있는 맵'의 것을 돌려주는 값이라 기존 코드는 그대로 쓴다 */
 const shopPos = (m) => ({ x: m * MAP_STRIDE + GRID_X + BLOCK / 2, y: GRID_Y - 170 });
 const sandbagPos = (m) => { const s = shopPos(m); return { x: s.x + SANDBAG.offsetX, y: s.y + SANDBAG.offsetY }; };
-const curShopMap = () => Math.min(mapNow(), MAP_COUNT - 1);   // 던전 안이면 마지막 맵 상점(어차피 아주 멀어서 닿지 않음)
+const curShopMap = () => inSurface() ? 1 : Math.min(mapNow(), MAP_COUNT - 1);   // 지상에서 귀환하면 고블린 동굴 상점   // 맵 밖이면 마지막 맵 상점(어차피 아주 멀어서 닿지 않음)
 const SHOP = { get x(){ return shopPos(curShopMap()).x; }, get y(){ return shopPos(curShopMap()).y; } };
 const SHOP_NEAR = 110, SHOP_LEAVE = 170;
 const SANDBAG_POS = { get x(){ return sandbagPos(curShopMap()).x; }, get y(){ return sandbagPos(curShopMap()).y; } };
@@ -57,7 +60,7 @@ const mapStart = (m) => ({ x: m * MAP_STRIDE + 190, y: GRID_Y + BLOCK / 2 });   
 }
 
 /* 몬스터 순서 = 구역 순서 (위에서부터 1구역 ~ 15구역). 순서를 바꾸면 config.js 의 ZONE_HP · ZONE_GOLD · ZONE_EXP · KILL_ATK.cap ·
-   KING_RESPAWN · KING_DROP.items · SECRET_DUNGEON.killsNeeded 와 render-ground.js 의 THEME 도 같은 순서로 맞출 것 */
+   KING_RESPAWN · KING_DROP.items 와 render-ground.js 의 THEME 도 같은 순서로 맞출 것 */
 const TYPES = [
   {key:'slime',     name:'슬라임',     r:15, body:'#2f5a52', dark:'#14302b', eye:'#9dffd9'},
   {key:'boar',      name:'멧돼지',     r:14, body:'#4a3326', dark:'#241610', eye:'#ff4a2a'},
@@ -65,9 +68,9 @@ const TYPES = [
   {key:'goblin',    name:'고블린',     r:15, body:'#4a5a2a', dark:'#22290f', eye:'#ffd23a'},
   {key:'skeleton',  name:'스켈레톤',   r:16, body:'#b9b4a2', dark:'#5a564a', eye:'#ff3b3b'},
   {key:'zombie',    name:'좀비',       r:17, body:'#5f7a4a', dark:'#232d1a', eye:'#e6f0a0'},
-  {key:'lizardman', name:'리자드맨',   r:18, body:'#3f8a54', dark:'#14301c', eye:'#ffb02a'},
-  {key:'orc',       name:'오크',       r:19, body:'#5a3a2a', dark:'#2a160c', eye:'#ff9a2a'},
-  {key:'troll',     name:'트롤',       r:21, body:'#54496a', dark:'#251f35', eye:'#c9a0ff'},
+  {key:'turtle',    name:'거북이',     r:18, body:'#4f7d55', dark:'#1e3426', eye:'#ffe27a'},
+  {key:'lizardman', name:'리자드맨',   r:19, body:'#2f8f86', dark:'#103a3a', eye:'#ffb02a'},
+  {key:'seaserpent',name:'바다뱀',     r:21, body:'#3566a8', dark:'#152a4e', eye:'#ff5a7a'},
   {key:'ogre',      name:'오우거',     r:22, body:'#8c7a4c', dark:'#3a2f18', eye:'#ff5a3a'},
   {key:'golem',     name:'골렘',       r:23, body:'#5b5d58', dark:'#2a2c28', eye:'#ff7a2a'},
   {key:'gargoyle',  name:'가고일',     r:24, body:'#44474f', dark:'#1b1d22', eye:'#ff2a2a'},
@@ -135,11 +138,13 @@ for (let m = 0; m < MAP_COUNT; m++) {
     guard++;
     const x = R.x + 40 + rnd() * (R.w - 80), y = R.y + 40 + rnd() * (R.h - 80);
     if (inGrid(m, x, y)) continue;
+    if (seaH(m) && y < shoreY(x) + 30) continue;   // 바다에는 장식을 두지 않음
     if (Math.abs(x - sp.x) < 150 && y > sp.y - 120 && y < GRID_Y) continue;
     if (SANDBAG.enabled && Math.hypot(x - sb.x, y - sb.y) < 70) continue;
     if (Math.hypot(x - np.x, y - np.y) < 110 || Math.hypot(x - bp.x, y - bp.y) < 110) continue;   // 포털 주변은 비움
     let k = rnd() < .3 ? 'rock' : (rnd() < .55 ? 'bush' : 'tuft');
-    if (!kinds.includes(k)) k = kinds[0];
+    if (seaH(m)) k = kinds[Math.floor(rnd() * kinds.length)];
+    else if (!kinds.includes(k)) k = kinds[0];
     props.push({ x, y, s: 0.6 + rnd() * 1.5, k });
     n++;
   }

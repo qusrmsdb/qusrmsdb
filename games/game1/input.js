@@ -1,7 +1,7 @@
 /* ==============================================================
    input.js — 입력 (키보드 · 조이스틱 · 터치)
    이동: 방향키 / 터치·마우스 조이스틱 (WASD 이동은 없음).
-   상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기 · 비밀 던전 포털 · 맵 포털). 터치 기기만 탭 보조 허용.
+   상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기 · 맵 포털). 터치 기기만 탭 보조 허용.
    Z 기본공격: 자동사냥 ON/OFF 와 상관없이, 상호작용할 게 없으면 Z(누르고 있으면 계속)가 기본 공격이 된다 — 사거리 안에 적이 없으면 허공 공격 (main.js 가 zAtk 를 읽음).
    Space: 자동사냥 ON/OFF 토글 (예전 '자동사냥' 과 'Auto Attack' 을 하나로 합침).
    B: 귀환 (2초 시전 — shop.js returnHome, 키는 config.js RETURN_HOME.key). I: 가방(6x3) 열기/닫기 (inventory.js toggleBag, 키는 config.js BAG_KEY).
@@ -27,7 +27,8 @@ function interact(repeat){
   const r = pickGroundNear(player.x, player.y, PICK_RANGE, true);
   if (r === 'picked') return true;
   if (!repeat && bellInteract()) return true;       // 비연의 종 울리기 (bell.js)
-  if (!repeat && dungeonInteract()) return true;   // 비밀 던전 포털 들어가기 / 나오기 (dungeon.js)
+  if (!repeat && pearlInteract()) return true;      // 고요한 해안가 진주 만지기 (pearl.js)
+  if (!repeat && skullInteract()) return true;      // 고블린 동굴 해골 두들기기 (skull.js)
   if (!repeat && mapInteract()) return true;        // 맵 포털(다음/이전 맵) 타기 (maps.js)
   if (!repeat && shopDist() < SHOP_NEAR) { openShop(); return true; }
   if (r === 'full') { say('인벤토리가 가득 찼어요'); return true; }
@@ -91,7 +92,8 @@ function ptDown(e){
     const wx = p.clientX / zoom + camX, wy = p.clientY / zoom + camY;   // 화면 좌표 → 월드 좌표 (확대 배율 반영)
     pickGroundAt(wx, wy);
     if (bellTapAt(wx, wy)) { e.preventDefault(); return; }      // 터치: 비연의 종을 탭해서 울리기 (bell.js)
-    if (dungeonTapAt(wx, wy)) { e.preventDefault(); return; }   // 터치: 포털을 탭해서 들어가기/나오기
+    if (pearlTapAt(wx, wy)) { e.preventDefault(); return; }     // 터치: 진주 (pearl.js)
+    if (skullTapAt(wx, wy)) { e.preventDefault(); return; }     // 터치: 해골을 탭해서 두들기기 (skull.js)
     if (mapTapAt(wx, wy)) { e.preventDefault(); return; }       // 터치: 맵 포털을 탭해서 맵 이동 (maps.js)
     if (Math.abs(wx - SHOP.x) < 80 && wy > SHOP.y - 80 && wy < SHOP.y + 40) {
       if (shopDist() < SHOP_NEAR) { e.preventDefault(); openShop(); return; }

@@ -48,7 +48,7 @@ function saveCore(){
   put(K.kills, JSON.stringify(state.kills)); put(K.kingKills, JSON.stringify(state.kingKills));
 }
 function savePos(){
-  const p = (typeof dungeon !== 'undefined' && dungeon.on && dungeon.ret) ? dungeon.ret : player;   // 던전 안이면 들어온 포털 위치를 저장
+  const p = player;
   put(K.px, Math.round(p.x)); put(K.py, Math.round(p.y));
 }
 window.addEventListener('pagehide', savePos);

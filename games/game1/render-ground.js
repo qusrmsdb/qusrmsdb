@@ -13,9 +13,9 @@ const THEME = [
   {n:'고블린 소굴',c:'rgba(34,32,12,.58)',a:'rgba(200,190,60,'},   // 4  고블린
   {n:'망자의 묘지',c:'rgba(28,30,40,.62)',a:'rgba(150,170,220,'},  // 5  스켈레톤
   {n:'역병의 마을',c:'rgba(30,38,18,.62)',a:'rgba(150,190,80,'},   // 6  좀비
-  {n:'비늘 사원',c:'rgba(12,40,26,.6)',a:'rgba(70,200,120,'},      // 7  리자드맨
-  {n:'핏빛 황무지',c:'rgba(50,16,12,.6)',a:'rgba(220,90,50,'},     // 8  오크
-  {n:'무너진 폐허',c:'rgba(34,28,46,.6)',a:'rgba(170,130,230,'},   // 9  트롤
+  {n:'거북 모래톱',c:'rgba(60,80,40,.4)',a:'rgba(80,150,80,'},    // 7  거북이
+  {n:'리자드맨 갯바위',c:'rgba(20,70,66,.45)',a:'rgba(30,140,140,'}, // 8  리자드맨
+  {n:'바다뱀 여울',c:'rgba(16,44,80,.5)',a:'rgba(40,110,190,'},    // 9  바다뱀
   {n:'식인 고개',c:'rgba(46,34,18,.6)',a:'rgba(200,150,90,'},      // 10 오우거
   {n:'골렘 광산',c:'rgba(36,34,30,.62)',a:'rgba(210,170,100,'},    // 11 골렘
   {n:'저주받은 첨탑',c:'rgba(20,16,30,.68)',a:'rgba(230,60,70,'},  // 12 가고일
@@ -23,6 +23,7 @@ const THEME = [
   {n:'불타는 지옥문',c:'rgba(56,8,24,.68)',a:'rgba(255,50,110,'},  // 14 데몬
   {n:'화산 용둥지',c:'rgba(70,16,6,.66)',a:'rgba(255,130,30,'}];   // 15 드래곤
 function drawGround(cx, cy){
+  if (inSurface()) { drawSurfaceGround(cx, cy); return; }
   ctx.save();
   ctx.translate(-cx % 180, -cy % 180);
   ctx.fillStyle = grassPattern;
@@ -33,12 +34,13 @@ function drawGround(cx, cy){
   for (let m = 0; m < MAP_COUNT; m++) {
     const R = mapRect(m), x = R.x - cx, y = R.y - cy;
     if (x > vw || x + R.w < 0 || y > vh || y + R.h < 0) continue;
+    if (MAPS[m].sea) drawCoast(m, cx, cy);
     if (MAPS[m].tint) { ctx.fillStyle = MAPS[m].tint; ctx.fillRect(x, y, R.w, R.h); }
     ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 10; ctx.strokeRect(x + 5, y + 5, R.w - 10, R.h - 10);
     const title = (m + 1) + '번 맵 · ' + MAPS[m].name;
     ctx.font = '700 30px Hahmlet, serif'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(20,12,16,.75)'; ctx.strokeText(title, x + GRID_X, y + 90);
-    ctx.fillStyle = '#fff3d0'; ctx.fillText(title, x + GRID_X, y + 90);
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(20,12,16,.75)'; ctx.strokeText(title, x + GRID_X, 90 - cy);
+    ctx.fillStyle = '#fff3d0'; ctx.fillText(title, x + GRID_X, 90 - cy);
   }
 
   for (let i = 0; i < ZONES; i++) {
@@ -63,7 +65,8 @@ function drawGround(cx, cy){
   for (const p of props) {
     const sx = p.x - cx, sy = p.y - cy;
     if (sx < -50 || sx > vw + 50 || sy < -50 || sy > vh + 50) continue;
-    if (p.k === 'rock') {
+    if (['pebble','shell','starfish','driftwood','reed'].includes(p.k)) drawCoastProp(p, sx, sy);
+    else if (p.k === 'rock') {
       ctx.fillStyle = 'rgba(112,114,106,.95)';
       ctx.beginPath(); ctx.ellipse(sx, sy, 6.4*p.s, 4.6*p.s, 0, 0, 6.3); ctx.fill();
       ctx.fillStyle = 'rgba(190,192,182,.8)';
@@ -125,13 +128,14 @@ function drawGroundItems(cx, cy){
     const sx = it.x - cx, sy = it.y - cy;
     if (sx < -30 || sx > vw + 30 || sy < -30 || sy > vh + 30) continue;
     const bob = Math.sin(now / 300 + it.x) * 1.8;
-    const mat = !isWeapon(it.id) && MISC_ITEMS[it.id].art && MAT_ART[MISC_ITEMS[it.id].art] ? MISC_ITEMS[it.id] : null;   // 재료 아이템: 그림 + 재료 색 빛
+    const wArt = isWeapon(it.id) && WEAPON_ART[WEAPONS[it.id].art] ? WEAPON_ART[WEAPONS[it.id].art] : null;   // 그림이 있는 장비(비연의 수리검)
+    const mat = wArt ? { color: WEAPONS[it.id].color, layers: wArt } : !isWeapon(it.id) && MISC_ITEMS[it.id].art && MAT_ART[MISC_ITEMS[it.id].art] ? { color: MISC_ITEMS[it.id].color, layers: MAT_ART[MISC_ITEMS[it.id].art] } : null;   // 재료 아이템·그림 장비: 그림 + 고유 색 빛
     const gl = ctx.createRadialGradient(sx, sy, 1, sx, sy, mat ? 26 : 20);
     if (mat) { gl.addColorStop(0, matGlow(mat.color, .55 + .2 * Math.sin(now / 260 + it.x))); gl.addColorStop(1, matGlow(mat.color, 0)); }
     else { gl.addColorStop(0, 'rgba(255,225,120,.6)'); gl.addColorStop(1, 'rgba(255,225,120,0)'); }
     ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx, sy, mat ? 26 : 20, 0, 6.3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(sx, sy + 8, 7, 2.6, 0, 0, 6.3); ctx.fill();
-    if (isWeapon(it.id)) {
+    if (isWeapon(it.id) && !wArt) {
       ctx.save();
       ctx.translate(sx - 7, sy + 7 + bob); ctx.rotate(Math.PI / 4);
       ctx.fillStyle = '#6b4a2a'; ctx.fillRect(-1.6, -2, 3.2, 6);
@@ -142,7 +146,7 @@ function drawGroundItems(cx, cy){
       ctx.restore();
     } else if (mat) {
       ctx.save(); ctx.translate(sx - 11, sy - 12 + bob); ctx.scale(.7, .7);   // 32x32 벡터 그림을 약 22px 로
-      for (const l of MAT_ART[mat.art]) {
+      for (const l of mat.layers) {
         const P = new Path2D(l.d); ctx.globalAlpha = 1;
         if (l.fill !== 'none') { ctx.globalAlpha = l.fo != null ? l.fo : 1; ctx.fillStyle = l.fill; ctx.fill(P); }
         if (l.stroke) { ctx.globalAlpha = l.so != null ? l.so : 1; ctx.strokeStyle = l.stroke; ctx.lineWidth = l.sw || 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(l.dash ? l.dash.split(' ').map(Number) : []); ctx.stroke(P); }

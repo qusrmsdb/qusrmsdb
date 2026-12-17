@@ -13,11 +13,12 @@ const DIRS = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
 const callout = (txt, col, dy) => (skillFx || SKILL_FX.keepCalloutOnOff) && floaters.push({ x: player.x, y: player.y - PLAYER_R - 28 - (dy || 0), txt, life: 1.1, size: 16, col });   // dy: 말풍선끼리 안 겹치게 위로 띄울 px
 
 /* ---- Rising Slash 단계(Lv.1 → Lv.2 …): 레벨에 따라 범위가 커짐 ---- */
-// 주어진 플레이어 레벨에서의 단계 {lv, width, length, coefficient}
+// 주어진 플레이어 레벨에서의 단계 {lv, width, length, coefficient, cooldown}
 function skillTierAt(plv){
-  let t = { lv: 1, width: SKILL.width, length: SKILL.length, coefficient: SKILL.coefficient };
+  let t = { lv: 1, width: SKILL.width, length: SKILL.length, coefficient: SKILL.coefficient, cooldown: SKILL.cooldown };
   for (const u of SKILL.upgrades || []) {
-    if (plv >= u.level) t = { lv: t.lv + 1, width: u.width, length: u.length, coefficient: u.coefficient != null ? u.coefficient : t.coefficient };
+    if (plv >= u.level) t = { lv: t.lv + 1, width: u.width, length: u.length, coefficient: u.coefficient != null ? u.coefficient : t.coefficient,
+      cooldown: u.cooldown != null ? Math.max(0, u.cooldown) : t.cooldown };
   }
   return t;
 }
@@ -26,14 +27,15 @@ const skillTitle = (lv) => SKILL.name + ' Lv.' + lv;                 // 예) Ris
 const nextUpgrade = () => (SKILL.upgrades || []).find(u => state.lvl < u.level) || null;
 
 /* ---- Storm Blade 단계(Lv.1 → Lv.2 …): 레벨에 따라 범위(반경)·검 수가 커짐 ---- */
-// 주어진 플레이어 레벨에서의 단계 {lv, radius, blades, coefficient, duration, spinSpeed, tickRate}. upgrades 에서 생략한 값은 앞 단계 값을 이어받음
+// 주어진 플레이어 레벨에서의 단계 {lv, radius, blades, coefficient, duration, spinSpeed, tickRate, cooldown}. upgrades 에서 생략한 값은 앞 단계 값을 이어받음
 function stormTierAt(plv){
   let t = { lv: 1, radius: STORM_BLADE.radius, blades: STORM_BLADE.blades, coefficient: STORM_BLADE.coefficient, duration: STORM_BLADE.duration,
-    spinSpeed: STORM_BLADE.spinSpeed, tickRate: STORM_BLADE.tickRate };
+    spinSpeed: STORM_BLADE.spinSpeed, tickRate: STORM_BLADE.tickRate, cooldown: STORM_BLADE.cooldown };
   for (const u of STORM_BLADE.upgrades || []) {
     if (plv >= u.level) t = { lv: t.lv + 1, radius: u.radius != null ? u.radius : t.radius, blades: u.blades != null ? u.blades : t.blades,
       coefficient: u.coefficient != null ? u.coefficient : t.coefficient, duration: u.duration != null ? u.duration : t.duration,
-      spinSpeed: u.spinSpeed != null ? u.spinSpeed : t.spinSpeed, tickRate: u.tickRate != null ? Math.max(1, u.tickRate) : t.tickRate };
+      spinSpeed: u.spinSpeed != null ? u.spinSpeed : t.spinSpeed, tickRate: u.tickRate != null ? Math.max(1, u.tickRate) : t.tickRate,
+      cooldown: u.cooldown != null ? Math.max(0, u.cooldown) : t.cooldown };
   }
   return t;
 }
@@ -57,7 +59,7 @@ function skillRow(m, ox, oy, f, tier){
 }
 function castSkill(f){
   const ox = player.x, oy = player.y, tier = skillTier(), ang = Math.atan2(f.y, f.x);
-  skillCd = SKILL.cooldown;
+  skillCd = tier.cooldown;
   player.swing = .22;
   for (let r = 0; r < tier.length; r++) {
     pendingRows.push({ row: r, ox, oy, f, tier, t: -r * ROW_DELAY, power: atkPower() });
@@ -81,7 +83,7 @@ function tryProcSkills(){
 
 /* ---- 수동 사용 (자동공격 OFF · 스킬 바 Q W E A S D) ----
    반환: 'ok' 시전됨 / 'cooldown' 재사용 대기 중 / 'locked' 아직 미습득 / 'auto' 자동공격 ON 이라 수동 사용 불가
-   Rising Slash 쿨다운 = skillCd(SKILL.cooldown, 자동 발동과 공유), Storm Blade 쿨다운 = stormCd(STORM_BLADE.cooldown, 수동 전용) */
+   Rising Slash 쿨다운 = skillCd(단계별 cooldown, 자동 발동과 공유), Storm Blade 쿨다운 = stormCd(단계별 cooldown, 수동 전용) */
 let stormCd = 0;
 function manualCast(id){
   if (pdeath.on) return 'dead';       // 쓰러져 있는 동안은 스킬 사용 불가 (playerhp.js)
@@ -95,7 +97,7 @@ function manualCast(id){
   if (id === 'stormBlade') {
     if (!hasSkill(STORM_BLADE)) return 'locked';
     if (stormCd > 0) return 'cooldown';
-    startStorm(); stormCd = STORM_BLADE.cooldown;
+    startStorm(); stormCd = stormTier().cooldown;
     return 'ok';
   }
   return 'locked';
@@ -167,7 +169,7 @@ function updateSkill(dt){
       damageMonster(m, Math.max(1, Math.round(p.power * p.tier.coefficient * (0.9 + Math.random()*0.2))));
     }
     if (skillFx) shake = Math.max(shake, hit ? 9 : 5);
-    playSkillHit('risingSlash', .6);   // 기본 타격음('slash') 대신 스킬 타격음(sounds/skills/rising_slash.wav) — 맞히든 못 맞히든 줄마다 재생
+    playSkillHit('risingSlash', .6);   // 기본 타격음('slash') 대신 스킬 타격음(sounds/skills/rising_slash.mp3) — 맞히든 못 맞히든 줄마다 재생
   }
   for (let i = swords.length - 1; i >= 0; i--) {
     const s = swords[i];

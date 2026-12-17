@@ -37,6 +37,7 @@
         <div><dt>골드</dt><dd class="goldv"><b id="goldNum">0</b></dd></div>
         <div><dt>공격력</dt><dd id="atkNum">-</dd></div>
         <div><dt>공격속도</dt><dd id="spdNum">-</dd></div>
+        <div><dt>이동속도</dt><dd id="movNum">-</dd></div>
       </dl>
     </section>
 
@@ -59,7 +60,7 @@
         <button id="sndBtn">소리</button>
         <button id="fxBtn">이펙트 ON</button>
         <button id="lowBtn" title="모바일이 느릴 때: 해상도·프레임·효과를 줄입니다">저사양 OFF</button>
-        <button id="devBtn" title="켜면 config.js DEV_MODE 의 공격력·공격속도·이동속도로 고정">개발자 OFF</button>
+        <button id="devBtn" title="켜면 config.js DEV_MODE 의 공격력·공격속도·이동속도로 고정 (단축키 Ctrl)">개발자 OFF</button>
         <button id="lobbyBtn" title="저장하고 캐릭터 선택 화면으로">로비</button>
       </div>
     </section>
@@ -156,7 +157,13 @@
 </main>
 
 <script src="config.js"></script>
+<script src="config-world.js"></script>
+<script src="config-boss.js"></script>
+<script src="config-map.js"></script>
+<script src="config-items.js"></script>
+<script src="config-sound.js"></script>
 <script src="lobby.js"></script>   <!-- 캐릭터 목록·저장 키(CK)·ACTIVE·로비 화면. config.js 다음, save.js 보다 먼저 -->
+<script src="lobby-sound.js"></script>   <!-- 로비 비연 소리 미리듣기 (config.js BIYEON_PREVIEW 의 enabled 로 켜고 끔). lobby.js 다음 -->
 
 <script src="save.js"></script>
 <script src="world.js"></script>
@@ -173,32 +180,58 @@
 <script src="combat.js"></script>
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
-<script src="dungeon.js"></script>   <!-- 비밀 던전 포털 (world.js · combat.js · hud.js 뒤, main.js 앞) -->
-<script src="maps.js"></script>   <!-- 맵 포털(맵 사이 이동) (world.js · dungeon.js 뒤, main.js 앞) -->
-<script src="boss.js"></script>   <!-- 비연 공격 패턴 (config.js BIYEON_AI · playerhp.js · dungeon.js 뒤, main.js 앞) -->
-<script src="field.js"></script>   <!-- 비연 현장 보스전: 3구역 포털 → 초원의 숲에서 출현 (config.js BIYEON_FIELD · dungeon.js · boss.js 뒤, main.js 앞) -->
-<script src="bell.js"></script>   <!-- 비연의 종: 초원의 숲 몬스터 처치 → 종 소환 → 울리면 비연 출현 (config.js BIYEON_BELL · dungeon.js · field.js 뒤, main.js 앞) -->
+<script src="maps.js"></script>   <!-- 맵 포털(맵 사이 이동) (world.js · field.js 뒤, main.js 앞) -->
+<script src="boss.js"></script>   <!-- 비연 공격 패턴 (config.js BIYEON_AI · playerhp.js · field.js 뒤, main.js 앞) -->
+<script src="field.js"></script>   <!-- 비연 현장 보스전: 3구역 포털 → 초원의 숲에서 출현 (config.js BIYEON_FIELD · field.js · boss.js 뒤, main.js 앞) -->
+<script src="bell.js"></script>   <!-- 비연의 종: 초원의 숲 몬스터 처치 → 종 소환 → 울리면 비연 출현 (config.js BIYEON_BELL · field.js · field.js 뒤, main.js 앞) -->
+<script src="skull.js"></script>   <!-- 고블린 동굴 해골: 처치 → 해골 소환 → Z 로 두들기면 전체화면 장면 (config.js SKULL_REMAINS · bell.js 뒤, main.js 앞) -->
+<script src="pearl.js"></script>   <!-- 고요한 해안가 진주 (config.js SEA_PEARL) -->
+<script src="necro.js"></script>   <!-- 보스 네크로맨서: 고블린 동굴 6구역 위쪽에 배치 (config.js NECROMANCER · world.js 뒤, main.js 앞) -->
+<script src="necro-night.js"></script>   <!-- 맵 이동 시 소멸 · 밤 · 가장자리 손아귀 -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · statpanel.js(statPanel) · shop.js(sheet) 뒤, main.js 앞 -->
 <script src="main.js"></script>
 
-<script src="audio.js"></script>
+<script src="audio.js"></script>   <!-- 기본 효과음·배경음악: sounds/combat · system · bgm 파일 (config.js SOUND_FILES) -->
 <script src="skillsound.js"></script>
+<script src="biyeonsound.js"></script>   <!-- 비연 소리: sounds/biyeon/ 효과음 + 보스전 배경음악 (config.js BIYEON_SOUND · audio.js · skillsound.js 다음) -->
+<script src="necrosound.js"></script>   <!-- 네크로맨서 소리: sounds/necromancer/ 효과음 + 배경음악 (config.js NECRO_SOUND · biyeonsound.js 다음) -->
 
 
 <script src="render-util.js"></script>
+<script src="render-coast.js"></script>   <!-- 해안가 맵: 모래사장 · 해안선 · 바다 -->
 <script src="render-ground.js"></script>
+<script src="render-DeathKnight.js"></script>
+<script src="render-DeathKnight-side.js"></script>   <!-- 데스나이트 이동용 그림 (위 그림을 뒤집음) -->
+<script src="render-DeathKnight-walk.js"></script>   <!-- 데스나이트 걷기 모션 (render-DeathKnight.js 다음, deathknight.js 앞) -->
+<script src="render-DeathKnight-attack.js"></script>   <!-- 데스나이트 내리치기 모션 (render-DeathKnight.js 다음, deathknight.js 앞) -->
+<script src="deathknight.js"></script>   <!-- 데스나이트 임시 배치 (config.js DEATH_KNIGHT) -->
+<script src="surface.js"></script>   <!-- 지상 맵 「붉은 달의 폐허」 (config.js SURFACE) -->
 <script src="render-shop.js"></script>
-<script src="render-monsters.js"></script>
+<script src="render-monsters.js"></script>   <!-- 몬스터 그림 도구(MONSTER_KIT) · MONSTER_ART · drawMonster. 아래 render-monsters-*.js 보다 먼저 -->
+<script src="render-monsters-forest.js"></script>
+<script src="render-monsters-cave.js"></script>
+<script src="render-monsters-coast.js"></script>
+<script src="render-monsters-ruins.js"></script>
+<script src="render-monsters-demon.js"></script>
 <script src="render-player.js"></script>
 <script src="render-skills.js"></script>
 <script src="render-storm.js"></script>
-<script src="render-dungeon.js"></script>
-<script src="render-boss.js"></script>   <!-- 비밀 던전 보스 비연 그리기 -->
+<script src="render-portal.js"></script>
+<script src="render-boss.js"></script>   <!-- 보스 비연 그리기 -->
 <script src="render-bossfx.js"></script>   <!-- 비연 공격 예고·이펙트 (boss.js 의 biyeonShots · biyeonFx 를 읽음) -->
-<script src="render-field.js"></script>   <!-- 현장 보스전 어둠·번개 연출 (field.js 의 dungeon.field 를 읽음) -->
+<script src="render-bossfx2.js"></script>   <!-- 상승 기류·폭풍의 눈 추가 이펙트 + 번개 공용 도구 (config.js BIYEON_FX · render-bossfx.js 다음) -->
+<script src="render-field.js"></script>   <!-- 현장 보스전 어둠·번개 연출 (field.js 의 duel.field 를 읽음) -->
+<script src="render-bosshud.js"></script>   <!-- 비연전 상단 보스 체력바 + 초상화 (render-boss.js 의 biyeonArt 사용, main.js 가 drawBossHud 호출) -->
 <script src="render-bell.js"></script>   <!-- 비연의 종 그리기 (bell.js 의 bell 을 읽음) -->
+<script src="render-skull.js"></script>   <!-- 해골 그리기 (skull.js 의 skull 을 읽음) -->
+<script src="render-pearl.js"></script>
+<script src="render-necro-art.js"></script>   <!-- 네크로맨서 본체 그림 (render-monsters.js 의 ART_TOP 뒤) -->
+<script src="render-necro.js"></script>   <!-- 네크로맨서 게임에 그리기 · 수확 -->
+<script src="render-necro-fx.js"></script>   <!-- 손아귀 · 영혼 흡수 -->
+<script src="render-necro-ult.js"></script>   <!-- 영혼 대폭발 -->
 <script src="render-fx.js"></script>
 <script src="render-recall.js"></script>   <!-- 귀환 시전 연출 (shop.js 의 recall · recallFx 를 읽음) -->
+<script src="render-offscreen.js"></script>
 <script src="render-ui.js"></script>
 </body>
 </html>

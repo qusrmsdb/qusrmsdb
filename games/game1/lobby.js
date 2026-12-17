@@ -100,7 +100,7 @@ if (IN_LOBBY) document.addEventListener('DOMContentLoaded', () => {
     return { lvl: Math.max(1, Math.floor(n('lvl', 1))), gold: n('gold', 0) };
   };
   const say = (t) => { msgEl.textContent = t || ''; };
-  const modalOpen = () => !createEl.hidden || !confirmEl.hidden;
+  const modalOpen = () => !createEl.hidden || !confirmEl.hidden || !!document.querySelector('#lbSound:not([hidden])');   // (#lbSound = lobby-sound.js 소리 미리듣기 창)
 
   /* ----- 목록 그리기 ----- */
   function render(){

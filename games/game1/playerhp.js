@@ -39,19 +39,19 @@ function startPlayerDeath(){
   for (const k in keys) keys[k] = false;
   lockTarget = null; player.swing = 0;
   if (auto) setAuto(false);
+  if (typeof necroVanish === 'function') necroVanish();   // 네크로맨서와 싸우다 쓰러지면 네크로맨서도 소멸 (necro.js)
   shake = Math.max(shake, 14); play('hit', .7);
   toast('쓰러졌어요…');
 }
 
 /* 암전이 가장 어두운 순간에 호출: 비연전을 끝내고 1번 맵(초원의 숲) 드워프 상점 앞으로 옮겨 HP 가득 부활 */
 function respawnPlayer(){
-  if (dungeon.field) fieldAbort('쓰러졌어요… 비연이 물러났어요');   // 비연 현장 보스전 종료 · 몬스터 다시 등장 (field.js)
-  else if (dungeon.on) leaveDungeon();                                // (SECRET_BOSS.inField=false 일 때) 던전에서 나옴
+  if (duel.field) fieldAbort('쓰러졌어요… 비연이 물러났어요');   // 비연 현장 보스전 종료 · 몬스터 다시 등장 (field.js)
   healPlayer(playerHp.max);
   const s = shopPos(PLAYER_DEATH.respawnMap);
   player.x = s.x; player.y = s.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;
   zAtk = false; input.active = false; input.dx = input.dy = 0;
-  resetMove(); savePos();                                             // 카메라 즉시 이동 · 고정 대상 해제 (dungeon.js)
+  resetMove(); savePos();                                             // 카메라 즉시 이동 · 고정 대상 해제 (field.js)
   pdeath.x = player.x; pdeath.y = player.y;
   recallFx.push({ x: player.x, y: player.y, kind: 'arrive', age: 0 });
   addBurst(player.x, player.y, 1.6);

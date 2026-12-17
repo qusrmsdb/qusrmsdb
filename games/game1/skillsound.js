@@ -1,8 +1,8 @@
 /* ==============================================================
    skillsound.js — 스킬 타격음 (audio.js 다음에 로드)
-   Rising Slash · Storm Blade 가 적을 맞힐 때 나는 소리를 sounds/ 폴더의 wav 로 재생한다.
-   · 스킬마다 sounds/skills/ 폴더의 wav 한 개: Rising Slash = sounds/skills/rising_slash.wav, Storm Blade = sounds/skills/storm_blade.wav.
-   · 소리를 바꾸려면 그 wav 파일을 같은 이름으로 교체하면 된다 (새 스킬은 SKILL_SOUND 에 file 만 추가).
+   Rising Slash · Storm Blade 가 적을 맞힐 때 나는 소리를 sounds/ 폴더의 mp3 로 재생한다.
+   · 스킬마다 sounds/skills/ 폴더의 mp3 한 개: Rising Slash = sounds/skills/rising_slash.mp3, Storm Blade = sounds/skills/storm_blade.mp3.
+   · 소리를 바꾸려면 그 mp3 파일을 같은 이름으로 교체하면 된다 (새 스킬은 SKILL_SOUND 에 file 만 추가).
    · 파일을 못 불러오면(없거나 막힘) 자동으로 기존 hit 소리로 대신 낸다 → 게임은 항상 소리가 난다.
    · 재생 방식은 audio.js 와 같다: AudioContext 로 디코딩이 되면(서버 주소로 열었을 때) WebAudio,
      아니면(index.html 더블클릭 = file://) <audio> 요소 풀. 음량은 효과음 슬라이더(sfxVol)를 따른다.
@@ -10,8 +10,8 @@
 "use strict";
 
 const SKILL_SOUND = {
-  risingSlash: { file: 'sounds/skills/rising_slash.wav', gap: 70,  pool: 5 },   // gap: 같은 소리 재생 최소 간격(ms)
-  stormBlade:  { file: 'sounds/skills/storm_blade.wav',  gap: 140, pool: 4 },   // Storm Blade 는 초당 20번 맞아서 간격을 넓게
+  risingSlash: { file: 'sounds/skills/rising_slash.mp3', gap: 70,  pool: 5 },   // gap: 같은 소리 재생 최소 간격(ms)
+  stormBlade:  { file: 'sounds/skills/storm_blade.mp3',  gap: 140, pool: 4 },   // Storm Blade 는 초당 20번 맞아서 간격을 넓게
 };
 const skillPick = { risingSlash: 1, stormBlade: 1 };   // (내부 키 번호 — 파일이 하나뿐이라 항상 1)
 
