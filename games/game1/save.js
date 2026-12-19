@@ -5,10 +5,10 @@
 "use strict";
 
 /* ---------- 저장 ----------
-   캐릭터별 항목(gold lvl exp px py layout inv equip kills kingKills)은 CK() 로 키 앞에 캐릭터 id 가 붙는다 (lobby.js).
+   캐릭터별 항목(gold lvl exp px py layout inv equip kills kingKills bossKills)은 CK() 로 키 앞에 캐릭터 id 가 붙는다 (lobby.js).
    설정 항목(skillFx autoMode zoom 과 audio.js 의 sfxVol bgmVol)은 모든 캐릭터가 공유하므로 id 가 안 붙는다. */
 const K = {gold:CK('gold'), lvl:CK('lvl'), exp:CK('exp'), px:CK('px'), py:CK('py'), layout:CK('layout'), inv:CK('inv'), equip:CK('equip'),
-  kills:CK('kills'), kingKills:CK('kingKills'),
+  kills:CK('kills'), kingKills:CK('kingKills'), bossKills:CK('bossKills'),
   skillFx:'skillFx',                                 // 스킬 이펙트 ON/OFF (공유 설정)
   autoMode:'autoMode',                              // 자동사냥(=Auto Attack) ON(1)/OFF(0) (공유 설정, 11차에 둘을 하나로 합침)
   lowSpec:'lowSpec',                                // 저사양 모드 ON(1)/OFF(0) (공유 설정, config.js LOW_SPEC)
@@ -33,6 +33,13 @@ function loadKills(key){
   return cntArr(a);
 }
 
+/* 지역 보스 처치 수 불러오기 — { 보스id: 횟수 }. 목록(config-boss.js BOSSES)에 없는 id 는 버리고, 새 보스는 0 으로 채운다 */
+function loadBossKills(key){
+  const o = loadJSON(key) || {}, out = {};
+  for (const b of BOSSES) out[b.id] = Math.max(0, Math.floor(Number(o[b.id]) || 0));
+  return out;
+}
+
 const state = {
   gold: num(K.gold, 0),
   lvl: Math.min(MAX_LEVEL, Math.max(1, Math.floor(num(K.lvl, 1)))),
@@ -41,11 +48,13 @@ const state = {
   py: num(K.py, 0),
   kills: loadKills(K.kills),          // 구역별 일반 몬스터 처치 수
   kingKills: loadKills(K.kingKills),  // 구역별 구역왕 처치 수
+  bossKills: loadBossKills(K.bossKills),  // 지역 보스별 처치 수 { biyeon: 0, necromancer: 0 } (boss.js)
 };
 
 function saveCore(){
   put(K.gold, state.gold); put(K.lvl, state.lvl); put(K.exp, state.exp);
   put(K.kills, JSON.stringify(state.kills)); put(K.kingKills, JSON.stringify(state.kingKills));
+  put(K.bossKills, JSON.stringify(state.bossKills));
 }
 function savePos(){
   const p = player;

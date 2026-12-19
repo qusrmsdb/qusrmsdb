@@ -59,9 +59,9 @@ const OUT = process.env.OUT_DIR || '.';
 
   // ── 4. 투사체 피해: 날아가는 돌/나무를 플레이어 위에 두면 피해(돌 1칸, 나무 2칸), 맞으면 사라짐
   const hit = await page.evaluate(() => {
-    bossPl.inv = 0; biyeonDebris.length = 0; const out = {};
+    biyeonPl.inv = 0; biyeonDebris.length = 0; const out = {};
     for (const k of ['rock', 'tree']) {
-      bossPl.inv = 0; const hp0 = playerHp.cur;
+      biyeonPl.inv = 0; const hp0 = playerHp.cur;
       biyeonDebris.push({ k, state: 'fly', x: player.x - 30, y: player.y, px: player.x - 30, py: player.y, sx: 0, sy: 0, ang: 0, jit: 0, w: 1, dist: 0, t: .1, rot: 0, seed: 3 });
       out[k] = { hp: hp0 };
     }
@@ -70,12 +70,12 @@ const OUT = process.env.OUT_DIR || '.';
   await page.waitForTimeout(250);
   r = await page.evaluate(() => ({ hp: playerHp.cur, left: biyeonDebris.filter(x => x.state === 'fly').length }));
   ok('4a 돌·나무가 맞으면 피해(1+2=3칸, 피격 무적 0.15초 때문에 둘 다 맞으려면 시차) — 최소 1칸 이상 감소', 60 - r.hp >= 1, JSON.stringify(r));
-  await page.evaluate(() => { bossPl.inv = 0; biyeonDebris.length = 0; const hp0 = playerHp.cur; window.__hp = hp0; biyeonDebris.push({ k: 'tree', state: 'fly', x: player.x - 30, y: player.y, px: player.x - 30, py: player.y, sx: 0, sy: 0, ang: 0, jit: 0, w: 1, dist: 0, t: .1, rot: 0, seed: 3 }); });
+  await page.evaluate(() => { biyeonPl.inv = 0; biyeonDebris.length = 0; const hp0 = playerHp.cur; window.__hp = hp0; biyeonDebris.push({ k: 'tree', state: 'fly', x: player.x - 30, y: player.y, px: player.x - 30, py: player.y, sx: 0, sy: 0, ang: 0, jit: 0, w: 1, dist: 0, t: .1, rot: 0, seed: 3 }); });
   await page.waitForTimeout(120);
   r = await page.evaluate(() => ({ lost: __hp - playerHp.cur, left: biyeonDebris.length }));
   ok('4b 나무 한 개 = 2칸 피해, 맞으면 사라짐', r.lost === 2 && r.left === 0, JSON.stringify(r));
   // 예고 길 위에서 비켜 서 있으면 피해 없음: 플레이어에서 멀리 떨어진 곳으로 날아가는 투사체
-  await page.evaluate(() => { bossPl.inv = 0; biyeonDebris.length = 0; window.__hp = playerHp.cur; biyeonDebris.push({ k: 'rock', state: 'fly', x: player.x - 200, y: player.y + 120, px: player.x - 200, py: player.y + 120, sx: 0, sy: 0, ang: 0, jit: 0, w: 1, dist: 0, t: .1, rot: 0, seed: 5 }); });
+  await page.evaluate(() => { biyeonPl.inv = 0; biyeonDebris.length = 0; window.__hp = playerHp.cur; biyeonDebris.push({ k: 'rock', state: 'fly', x: player.x - 200, y: player.y + 120, px: player.x - 200, py: player.y + 120, sx: 0, sy: 0, ang: 0, jit: 0, w: 1, dist: 0, t: .1, rot: 0, seed: 5 }); });
   await page.waitForTimeout(900);
   r = await page.evaluate(() => __hp - playerHp.cur);
   ok('4c 비켜 있으면 무피해', r === 0, 'lost=' + r);

@@ -15,7 +15,7 @@ const CHARS_KEY = 'chars';          // 캐릭터 목록 JSON  [{id, name, cls, m
 const ACTIVE_KEY = 'activeChar';    // sessionStorage: 지금 플레이 중인 캐릭터 id
 const LAST_KEY = 'lastChar';        // 로비에서 마지막으로 고른 캐릭터 id (선택 표시 복원용)
 // 캐릭터별로 따로 저장되는 항목 (save.js 의 K 와 같은 이름). 삭제 시에는 'id:' 로 시작하는 키를 전부 지운다
-const CHAR_DATA_KEYS = ['gold', 'lvl', 'exp', 'px', 'py', 'layout', 'inv', 'equip', 'kills', 'kingKills'];
+const CHAR_DATA_KEYS = ['gold', 'lvl', 'exp', 'px', 'py', 'layout', 'inv', 'equip', 'kills', 'kingKills', 'bossKills'];
 
 /* ---------- 캐릭터 목록 읽기/쓰기 ---------- */
 const loadChars = () => {

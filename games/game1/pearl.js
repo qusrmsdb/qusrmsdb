@@ -1,6 +1,6 @@
 /* ==============================================================
    pearl.js — 고요한 해안가의 진주 (몬스터 처치 → 확률로 진주 → Z 로 만지면 진주 위쪽에 리자드맨이 소환되어 걸어옴)
-   · 종(bell.js)·해골(skull.js)과 같은 방식: 진주는 한 번에 하나, 상태는 저장하지 않음. 그리기는 render-pearl.js, 수치는 config.js SEA_PEARL
+   · 종(bell.js)·해골(skull.js)과 같은 방식: 진주는 한 번에 하나, 상태는 저장하지 않음. 그리기는 render-pearl.js, 수치는 config-map.js SEA_PEARL
    · 불려 온 리자드맨(pearl.lizard)은 monsters/targets 에 넣지 않으므로 공격·자동사냥 대상이 아님
    · 호출 위치: combat.js(pearlKill) · input.js(pearlInteract / pearlTapAt) · main.js(updatePearl · drawPearl · drawPearlLizard)
    ============================================================== */
@@ -19,7 +19,7 @@ function spawnPearl(){
 
 function pearlKill(m){
   const C = SEA_PEARL;
-  if (!C.enabled || m.temp || m.boss || m.nec || m.map !== C.map) return;
+  if (!C.enabled || m.temp || m.bossId || m.map !== C.map) return;
   if (pearl || duel.field) return;
   if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnPearl();
 }

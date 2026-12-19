@@ -705,3 +705,64 @@ html.lobby #lobby::after{
 .lbs-rv input{flex:1;min-width:0;accent-color:#d9b45a}
 .lbs-rv b{width:34px;text-align:right;font-weight:600;font-size:12px;color:var(--gold)}
 @media (max-width:520px){.lbs-row{flex-wrap:wrap}.lbs-info{flex-basis:calc(100% - 60px)}.lbs-rv{order:5;flex:1 1 100%;width:auto}.lbs-time{order:4}}
+
+/* ==========================================================================
+   13. 지역 보스 — 하단 정보창 칸(#bossRow) + 창(#bossPanel). 내용은 bossui.js 가 채운다
+   ========================================================================== */
+.bossmini{display:flex;justify-content:center;gap:3px;min-width:0}
+.bm{flex:0 0 auto;display:block;width:22px;height:14px;border-radius:2px;overflow:hidden;background:#0a0508;border:1px solid rgba(154,116,48,.75)}
+.bm img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.bm:not(.on){border-color:rgba(138,106,47,.35)}
+.bm:not(.on) img{filter:grayscale(1) brightness(.4)}   /* 아직 못 잡은 보스는 어둡게 */
+.bossbox.pulse{animation:bosspulse 1.1s ease-out}
+@keyframes bosspulse{0%{background:rgba(214,162,74,.55);box-shadow:0 0 12px rgba(214,162,74,.7)}100%{background:transparent;box-shadow:none}}
+
+#bossPanel .bsum{display:flex;justify-content:space-between;gap:10px;margin:12px 0 10px;padding-bottom:8px;border-bottom:1px dashed rgba(168,48,40,.35);font-size:13px;color:rgba(217,207,196,.72)}
+#bossPanel .bsum b{color:var(--gold);font-weight:600}
+.bcard{display:flex;align-items:center;gap:12px;padding:8px;margin-bottom:8px;border:1px solid rgba(138,106,47,.35);border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.25))}
+.bcard.on{border-color:rgba(214,162,74,.7);box-shadow:inset 0 0 12px rgba(214,162,74,.08)}
+.bpt{flex:0 0 auto;width:112px;aspect-ratio:1.6/1;border-radius:6px;overflow:hidden;background:#0a0508;border:2px solid #9a7430;box-shadow:0 0 0 1px #000}
+.bcard:not(.on) .bpt{border-color:rgba(138,106,47,.4)}
+.bpt img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.bcard:not(.on) .bpt img{filter:grayscale(1) brightness(.4)}
+.bin{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bin b{font-family:Hahmlet,serif;font-weight:400;font-size:17px;letter-spacing:.08em;color:var(--gold)}
+.bcard:not(.on) .bin b{color:rgba(217,207,196,.6)}
+.bin span{font-size:12px;color:rgba(217,207,196,.6)}
+.bk{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums}
+.bk b{display:block;font-size:22px;font-weight:600;line-height:1.1;color:var(--gold)}
+.bk small{font-size:11px;color:rgba(217,207,196,.55)}
+@media (max-width:420px){.bpt{width:88px}.bin b{font-size:15px}}
+
+
+/* ===== 지역 보스 박스: 가방 · 귀환 버튼 아래 (#bossRow, bossui.js) ===== */
+.bossbox{
+  width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:4px 5px;cursor:pointer;
+  border:1px solid rgba(154,116,48,.75);border-radius:4px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.35));box-shadow:inset 0 0 8px rgba(0,0,0,.6)
+}
+.bossbox:hover,.bossbox:focus-visible{border-color:rgba(214,162,74,.95);outline:none}
+.bossbox:active{transform:translateY(1px)}
+.bossbox .bb-hd{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-family:Hahmlet,serif;font-size:11.5px;letter-spacing:.03em;color:rgba(217,207,196,.75);white-space:nowrap}
+.bossbox .bb-hd b{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ===== 지역 보스 창: 기본 창의 2배 크기 (가로 480→960px · 높이 660→1320px, 작은 화면에서는 화면 안에 맞춤) ===== */
+#bossPanel .card{width:min(100%,960px);max-height:min(94vh,1320px)}
+#bossPanel .card .hd{padding:24px 28px}
+#bossPanel .card .hd h2{font-size:34px}
+#bossPanel .card .hd button{font-size:26px;padding:10px 22px}
+#bossPanel .card .bd{padding:8px 28px 32px}
+#bossPanel .bsum{font-size:26px;margin:24px 0 20px;padding-bottom:16px}
+#bossPanel .bcard{gap:24px;padding:16px;margin-bottom:16px;border-radius:12px}
+#bossPanel .bpt{width:224px;border-radius:12px;border-width:4px}
+#bossPanel .bin{gap:6px}
+#bossPanel .bin b{font-size:34px}
+#bossPanel .bin span{font-size:24px}
+#bossPanel .bk b{font-size:44px}
+#bossPanel .bk small{font-size:22px}
+@media (max-width:700px){
+  #bossPanel .card .hd{padding:16px 18px}#bossPanel .card .hd h2{font-size:26px}#bossPanel .card .hd button{font-size:18px;padding:8px 16px}
+  #bossPanel .card .bd{padding:6px 16px 22px}#bossPanel .bsum{font-size:19px}
+  #bossPanel .bcard{gap:14px;padding:12px}#bossPanel .bpt{width:150px}
+  #bossPanel .bin b{font-size:24px}#bossPanel .bin span{font-size:16px}#bossPanel .bk b{font-size:30px}#bossPanel .bk small{font-size:15px}
+}

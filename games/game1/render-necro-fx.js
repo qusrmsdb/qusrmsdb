@@ -1,24 +1,10 @@
 /* ==============================================================
-   render-necro-fx.js — 네크로맨서 새 공격 패턴 그리기 (손아귀 · 영혼 흡수)
-   (render-necro.js 를 쪼갠 파일 · render-necro.js 다음에 로드)
+   render-necro-fx.js — 네크로맨서 스킬 그리기(장송의 일격 부채꼴 · 속박 사슬) + 어두운 손(drawNecroHand · necro-night.js 가장자리 손이 씀) · 빛나는 눈
+   (render-necro.js 를 쪼갠 파일 · render-necro.js 다음에 로드. 상태는 necro.js — necroAtk · necroBind · player.rootT)
    ============================================================== */
 "use strict";
 
-/* ==============================================================
-   새 공격 패턴 그리기 — 상태는 necro.js (necroGrip · necroSouls · player.rootT)
-   ============================================================== */
-const NECRO_PFOOT = PLAYER_R * .8;   // 플레이어 몸 중심에서 발 밑까지(장판을 발 밑에 그림 — 판정 중심은 그대로 몸 중심)
-
-/* 시전 고리 (본체 그림 안 · 그림 중심 좌표계, 발 밑 y = 82) */
-function necroCastFx(A, T){
-  const grip = A.phase === 'grip', col = grip ? '176,120,255' : '106,255,154';
-  const p = 1 + .05 * Math.sin(T * 10), k = necroEase(A.t / .5);
-  ctx.save();
-  ctx.fillStyle = 'rgba(' + col + ',' + .22 * k + ')'; ctx.beginPath(); ctx.ellipse(0, 82, 118 * p, 25 * p, 0, 0, 6.3); ctx.fill();
-  ctx.strokeStyle = 'rgba(' + col + ',' + .95 * k + ')'; ctx.lineWidth = 3; ctx.setLineDash([16, 14]); ctx.lineDashOffset = -T * 80;
-  ctx.beginPath(); ctx.ellipse(0, 82, 118 * p, 25 * p, 0, 0, 6.3); ctx.stroke();
-  ctx.restore();
-}
+const NECRO_PFOOT = PLAYER_R * .8;   // 플레이어 몸 중심에서 발 밑까지(사슬 문양을 발 밑에 그림 — 판정 중심은 그대로 몸 중심)
 
 /* 어두운 손 하나. (x, y) = 땅에서 솟는 지점, len = 팔+손 전체 길이, lean = 기울기(rad), curl = 0(활짝) ~ 1(움켜쥠) */
 function drawNecroHand(x, y, len, lean, curl, alpha, T, ph){
@@ -65,125 +51,7 @@ function drawNecroHand(x, y, len, lean, curl, alpha, T, ph){
   ctx.restore();
 }
 
-/* 손아귀 장판의 손들 (한 번에 11개). front=false 면 안쪽 중심보다 위(먼 쪽), true 면 아래(가까운 쪽)만 그림 */
-const NECRO_HANDS = Array.from({ length: 20 }, (_, i) => ({ a: i * 2.39996 + .3, rr: .2 + .76 * Math.sqrt((i + .5) / 20), sz: .7 + (i * 37 % 11) / 18, ph: i * 1.7, dl: (i % 5) * .07 }));
-function necroGripHands(ox, oy, front){
-  const g = necroGrip, G = NECROMANCER.grip, R = G.radius, T = performance.now() / 1000;
-  let curl = 0, alpha = 1, clamp = 0;
-  if (g.st === 'wind') { alpha = .9; curl = Math.max(0, (g.t - (G.windup - .3)) / .3) * .3; }
-  else if (g.st === 'snap') { curl = necroEase(g.t / G.snap); clamp = curl; }
-  else { curl = 1; clamp = 1; }
-  const sink = g.st === 'fade' ? 1 - necroEase(g.t / G.fade) : 1;
-  for (const h of NECRO_HANDS) {
-    if ((Math.sin(h.a) >= 0) !== front) continue;
-    const grow = g.st === 'wind' ? necroEase((g.t - h.dl) / (G.windup * .7)) : 1;
-    const rr = R * h.rr * (1 - .4 * clamp);   // 움켜쥘 때 가운데로 모임
-    const shake = g.st === 'hold' ? Math.sin(T * 45 + h.ph) * 1.3 : 0;
-    const x = ox + Math.cos(h.a) * rr + shake, y = oy + Math.sin(h.a) * rr;
-    const lean = -Math.cos(h.a) * .3 * (h.rr > .5 ? 1 : .35) * (1 - .5 * clamp) + Math.sin(T * 2.2 + h.ph) * .05;
-    drawNecroHand(x, y, R * .6 * h.sz * grow * sink * (lowSpec && h.ph % 3.4 > 2 ? 0 : 1), lean, curl, alpha, T, h.ph);
-  }
-}
-
-/* 바닥 층: 손아귀 장판(원 · 어둠 · 먼 쪽 손) · 영혼 흡수의 깨어날 무덤 예고 · 망자 제한 시간 고리 */
-function drawNecroPatternFloor(cx, cy){
-  const cm = mapNow(); if (cm !== necromancer.map) return;
-  const T = performance.now() / 1000;
-  const g = necroGrip;
-  if (g.st) {
-    const G = NECROMANCER.grip, R = G.radius, sx = g.x - cx, sy = g.y - cy + NECRO_PFOOT;
-    if (sx > -R - 40 && sx < vw + R + 40 && sy > -R - 40 && sy < vh + R + 40) {
-      const wind = g.st === 'wind', locked = !(wind && g.t < G.track), fade = g.st === 'fade' ? 1 - necroEase(g.t / G.fade) : 1;
-      ctx.save(); ctx.globalAlpha = fade; ctx.translate(sx, sy);
-      if (lowSpec) ctx.fillStyle = 'rgba(24,6,44,.7)';
-      else { const gr = ctx.createRadialGradient(0, 0, R * .1, 0, 0, R); gr.addColorStop(0, 'rgba(4,0,10,.92)'); gr.addColorStop(.7, 'rgba(30,8,56,.7)'); gr.addColorStop(1, 'rgba(60,20,110,.35)'); ctx.fillStyle = gr; }
-      ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.3); ctx.fill();
-      if (wind) { ctx.fillStyle = 'rgba(150,60,255,.3)'; ctx.beginPath(); ctx.arc(0, 0, R * Math.min(1, g.t / G.windup), 0, 6.3); ctx.fill(); }   // 차오르는 안쪽 원 = 곧 움켜쥠
-      const warn = locked && wind ? .65 + .35 * Math.sin(T * 16) : 1;
-      ctx.strokeStyle = wind ? (locked ? 'rgba(255,90,200,' + warn + ')' : 'rgba(176,130,255,.9)') : 'rgba(140,80,230,.9)';
-      ctx.lineWidth = locked ? 4 : 3; ctx.setLineDash(locked ? [] : [14, 10]); ctx.lineDashOffset = -T * 60;
-      ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
-      ctx.restore();
-      necroGripDeco(sx, sy, R, fade, T);
-      necroGripHands(sx, sy, false);   // 먼 쪽 손 (플레이어 뒤)
-    }
-  }
-  const S = NECROMANCER.soul;
-  for (const o of necroSouls) {
-    const sx = o.x - cx, sy = o.y - cy;
-    if (sx < -120 || sx > vw + 120 || sy < -120 || sy > vh + 120) continue;
-    const gx = sx, gy = sy + o.r * .75, rx = o.r * 1.7, ry = o.r * .95;
-    if (o.st === 'omen') {   // 곧 깨어날 무덤: 초록 고리가 차오름
-      const k = Math.min(1, o.age / o.delay), pul = .6 + .4 * Math.sin(T * 11);
-      ctx.save();
-      ctx.fillStyle = 'rgba(106,255,154,' + .26 * k + ')'; ctx.beginPath(); ctx.ellipse(gx, gy, rx * k, ry * k, 0, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = 'rgba(106,255,154,' + (.45 + .45 * pul) + ')'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -T * 40;
-      ctx.beginPath(); ctx.ellipse(gx, gy, rx, ry, 0, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(190,255,215,' + .5 * pul + ')'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(gx - rx * .6, gy); ctx.lineTo(gx + rx * .6, gy); ctx.moveTo(gx, gy - ry * .6); ctx.lineTo(gx, gy + ry * .6); ctx.stroke();
-      ctx.restore();
-    } else if (o.st === 'rise' || o.st === 'idle') {   // 제한 시간 고리: 줄어들며 초록 → 노랑 → 빨강
-      const left = Math.max(0, 1 - o.age / S.life), warn = left < .3;
-      const col = left > .55 ? '106,255,154' : left > .3 ? '255,215,90' : '255,70,60';
-      const pulse = warn ? .55 + .45 * Math.sin(T * 18) : 1;
-      ctx.save();
-      if (!lowSpec) { const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, rx * 1.2); gr.addColorStop(0, 'rgba(' + col + ',.28)'); gr.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(gx, gy, rx * 1.3, ry * 1.3, 0, 0, 6.3); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(' + col + ',.25)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(gx, gy, rx, ry, 0, 0, 6.3); ctx.stroke();
-      ctx.strokeStyle = 'rgba(' + col + ',' + pulse + ')'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.ellipse(gx, gy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + 6.2832 * left); ctx.stroke();
-      ctx.restore();
-    }
-  }
-}
-
-/* 손아귀 바닥 장식: 균열 · 회전 문양 · 보라 불길 · 떠오르는 원혼 */
-function necroGripDeco(x, y, R, fade, T){
-  const g = necroGrip;
-  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = fade; ctx.lineJoin = 'round';
-  for (let i = 0; i < 11; i++) {   // 갈라진 땅 (틈에서 보라빛)
-    const a = i * .5712 + .2;
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    for (let j = 1; j <= 5; j++) { const r = R * j / 5 * (1 + (i % 3) * .07), q = a + Math.sin(i * 7 + j * 4) * .16; ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); }
-    ctx.strokeStyle = '#050008'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = 'rgba(190,100,255,' + (.45 + .35 * Math.sin(T * 6 + i)) + ')'; ctx.lineWidth = 1.3; ctx.stroke();
-  }
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [r, dash, sp, col] of [[1.08, [5, 13], 50, '190,110,255'], [.8, [28, 10], -80, '255,80,200'], [.45, [9, 7], 100, '120,255,170']]) {
-    ctx.setLineDash(dash); ctx.lineDashOffset = T * sp; ctx.strokeStyle = 'rgba(' + col + ',.75)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, R * r, 0, 6.3); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  for (let i = 0, n = lowSpec ? 8 : 28; i < n; i++) {   // 테두리 불길
-    const a = i / n * 6.2832, fx = Math.cos(a) * R, fy = Math.sin(a) * R, h = 14 + 16 * Math.abs(Math.sin(T * 7 + i * 2.1));
-    ctx.fillStyle = 'rgba(140,60,255,.45)'; ctx.beginPath(); ctx.moveTo(fx - 6, fy); ctx.quadraticCurveTo(fx - 4, fy - h * .6, fx + Math.sin(T * 9 + i) * 5, fy - h); ctx.quadraticCurveTo(fx + 6, fy - h * .5, fx + 6, fy); ctx.fill();
-  }
-  for (let i = 0, n = lowSpec ? 3 : 9; i < n; i++) {   // 원혼
-    const p = (T * .7 + i * .31) % 1, a = i * 2.4, wx = Math.cos(a) * R * .7 + Math.sin(T * 3 + i) * 9, wy = Math.sin(a) * R * .7 - p * 80, al = Math.sin(p * Math.PI);
-    ctx.fillStyle = 'rgba(160,255,200,' + .55 * al + ')'; ctx.beginPath(); ctx.arc(wx, wy, 6, 0, 6.3); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(wx - 5, wy + 2); ctx.lineTo(wx + Math.sin(T * 8 + i) * 4, wy + 22); ctx.lineTo(wx + 5, wy + 2); ctx.fill();
-    ctx.fillStyle = 'rgba(10,0,20,' + al + ')'; ctx.fillRect(wx - 3.5, wy - 2, 2.5, 3); ctx.fillRect(wx + 1, wy - 2, 2.5, 3);
-  }
-  if (g.st === 'snap') {   // 움켜쥐는 순간의 충격파
-    const q = Math.min(1, g.t / NECROMANCER.grip.snap);
-    ctx.strokeStyle = 'rgba(235,210,255,' + (1 - q) + ')'; ctx.lineWidth = 9 * (1 - q) + 1; ctx.beginPath(); ctx.arc(0, 0, R * (.3 + q), 0, 6.3); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/* 속박 중: 플레이어를 휘감는 원혼의 사슬 */
-function necroGripBind(x, y){
-  if (player.rootT <= 0 || !necroGrip.hit) return;
-  const T = performance.now() / 1000;
-  ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 3; i++) {
-    ctx.setLineDash([10, 4]); ctx.lineDashOffset = -T * 70 * (i % 2 ? -1 : 1);
-    ctx.strokeStyle = i === 1 ? 'rgba(130,255,180,.8)' : 'rgba(190,120,255,.9)'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.ellipse(0, -8 - i * 11, 22 - i * 2, 7, Math.sin(T * 3 + i) * .3, 0, 6.3); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/* 네크로맨서의 빛나는 눈 — 밤 어둠 위에 그림 (왼눈 초록 · 오른눈 빨강) */
+/* 네크로맨서의 빛나는 눈 — 밤 어둠 위에 그림 (왼눈은 안대로 가려져 있어 오른눈 빨강만) */
 function drawNecroEyes(cx, cy){
   const m = necromancer;
   if (!monsters.includes(m) || m.dead || mapNow() !== m.map || !m.eyeW) return;
@@ -191,6 +59,7 @@ function drawNecroEyes(cx, cy){
   if (a <= .02) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   m.eyeW.forEach(([wx, wy], i) => {
+    if (!i) return;   // 왼눈(초록)은 안대
     const x = wx - cx, y = wy - cy, c = i ? '255,45,45' : '60,255,140';
     const gr = ctx.createRadialGradient(x, y, 0, x, y, 9 * k);   // 눈동자만 은은하게
     gr.addColorStop(0, 'rgba(' + c + ',' + .7 * a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
@@ -200,64 +69,175 @@ function drawNecroEyes(cx, cy){
   ctx.restore();
 }
 
-/* 앞 층(플레이어 뒤에 그려서 위에 덮임): 가까운 쪽 손 + 속박 남은 시간 바 */
-function drawNecroGripFront(cx, cy){
-  const g = necroGrip, G = NECROMANCER.grip; if (!g.st) return;
-  const sx = g.x - cx, sy = g.y - cy + NECRO_PFOOT;
-  necroGripHands(sx, sy, true);
-  necroGripBind(sx, sy);
-  if (player.rootT > 0) {   // 플레이어 발 아래: 속박이 풀리기까지 남은 시간
-    const w = 44, x = player.x - cx - w / 2, y = player.y - cy + PLAYER_R * 2.1, k = player.rootT / G.rootTime;
+/* ==============================================================
+   ① 장송의 일격 — 바닥 부채꼴(예고 → 내려찍는 번쩍임)
+   ② 속박 — 바닥 문양(예고) · 사슬(뒤쪽은 바닥 층 · 앞쪽은 플레이어 앞 층) · 연타 안내 바
+   ============================================================== */
+function drawNecroSkillFloor(cx, cy){
+  const m = necromancer; if (mapNow() !== m.map || !monsters.includes(m)) return;
+  const T = performance.now() / 1000, A = necroAtk;
+  if (A.phase === 'strike') {
+    const S = NECROMANCER.strike, sx = m.x - cx, sy = m.y - cy, a0 = A.aim - S.arc / 2, a1 = A.aim + S.arc / 2, R = S.reach, t = A.t;
     ctx.save();
-    ctx.fillStyle = 'rgba(10,4,20,.85)'; ctx.fillRect(x - 2, y - 2, w + 4, 9);
-    ctx.fillStyle = '#b58cff'; ctx.fillRect(x, y, w * k, 5);
-    ctx.strokeStyle = 'rgba(214,190,255,.9)'; ctx.lineWidth = 1; ctx.strokeRect(x - 1.5, y - 1.5, w + 3, 8);
-    ctx.restore();
-  }
-}
-
-/* 깨어난 망자 한 마리 (정지) — 묻혀 있던 몬스터의 모습 그대로, 땅에서 올라옴 · 초록 기운 · 흡수될 때는 위로 흩어짐 */
-function drawNecroSoul(o, cx, cy){
-  const S = NECROMANCER.soul, R = o.r, sx = o.x - cx, sy = o.y - cy, now = performance.now(), T = now / 1000;
-  const rise = o.st === 'rise' ? necroEase(o.age / S.rise) : 1;
-  // 흡수당하거나 처치되면 몸이 땅속으로 가라앉음 (몸 그림이 투명도를 자주 되돌려서 페이드 대신 가라앉힘)
-  const sink = o.st === 'drain' ? necroEase(o.age / (S.drain * .7)) : o.st === 'dying' ? necroEase(o.age / .45) : 0;
-  const hit = now - o.hitAt < 140 ? (Math.random() - .5) * 4 : 0;   // 맞은 순간 부들부들
-  ctx.save();
-  ctx.beginPath(); ctx.rect(sx - R * 4, sy - R * 8, R * 8, R * 8 + R * .95); ctx.clip();   // 발 밑 선 아래는 땅 속
-  if (!lowSpec && o.st !== 'dying') {
-    const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, R * 2.4); gr.addColorStop(0, 'rgba(120,255,170,' + .3 * (1 - sink) + ')'); gr.addColorStop(1, 'rgba(120,255,170,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, R * 2.4, 0, 6.3); ctx.fill();
-  }
-  drawMonsterBase({ x: o.x + hit, y: o.y + (1 - rise + sink) * R * 2.6, r: R, t: o.t, wob: o.wob, hp: o.hp, maxHp: o.maxHp, king: false }, cx, cy);
-  ctx.restore();
-  if (o.st === 'idle' && o.age > S.life - 1.2) {   // 마지막 1.2초: 머리 위 경고
-    ctx.save(); ctx.font = '800 16px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,0,0,.85)';
-    const wy = sy - R * 2.6 - 6 + Math.sin(T * 14) * 2; ctx.strokeText('!', sx, wy); ctx.fillStyle = '#ff5a4a'; ctx.fillText('!', sx, wy);
-    ctx.restore();
-  }
-}
-
-/* 영혼 흡수: 망자에게서 빠져나온 초록 영혼이 곡선을 그리며 네크로맨서에게 날아감 (몬스터 위에 그림) */
-function drawNecroSoulWisps(cx, cy){
-  if (mapNow() !== necromancer.map) return;
-  const S = NECROMANCER.soul, m = necromancer, ex = m.x, ey = m.y - m.r * NECRO_FOOT;
-  for (const o of necroSouls) {
-    if (o.st !== 'drain') continue;
-    const pos = k => {   // 시작 → 끝 곡선 (가운데가 위로 휨)
-      const e = necroEase(k), x0 = o.x, y0 = o.y - o.r * .5, mx = (x0 + ex) / 2, my = Math.min(y0, ey) - 90;
-      return [(1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * mx + e * e * ex, (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * my + e * e * ey];
-    };
-    const k = Math.min(1, o.age / S.drain);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = lowSpec ? 3 : 9; i >= 0; i--) {   // 꼬리
-      const kk = Math.max(0, k - i * .028), [wx, wy] = pos(kk), f = 1 - i / (lowSpec ? 3 : 9);
-      ctx.fillStyle = 'rgba(110,255,160,' + .45 * f + ')'; ctx.beginPath(); ctx.arc(wx - cx, wy - cy, 3 + 7 * f, 0, 6.3); ctx.fill();
+    if (t < S.windup) {
+      const k = t / S.windup, locked = t >= S.aimLock, warn = locked ? .65 + .35 * Math.sin(T * 18) : 1;
+      ctx.fillStyle = 'rgba(150,50,230,' + (.08 + .14 * k) + ')'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, R, a0, a1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(220,90,255,' + (.18 + .22 * k) + ')'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, R * k, a0, a1); ctx.closePath(); ctx.fill();   // 차오르는 안쪽 부채꼴 = 곧 내려찍음
+      ctx.strokeStyle = locked ? 'rgba(255,90,200,' + warn + ')' : 'rgba(190,140,255,.9)'; ctx.lineWidth = locked ? 3.5 : 2.5;
+      ctx.setLineDash(locked ? [] : [12, 8]); ctx.lineDashOffset = -T * 50;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, R, a0, a1); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      const q = 1 - (t - S.windup) / (S.swing + .3);   // 내려찍은 뒤 잠깐 번쩍임
+      if (q > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(230,170,255,' + .45 * q + ')'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, R, a0, a1); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,235,255,' + .9 * q + ')'; ctx.lineWidth = 9 * q + 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(sx, sy, R * .92, a0 + .06, a1 - .06); ctx.stroke();
+      }
     }
-    const [hx, hy] = pos(k);
-    ctx.fillStyle = 'rgba(230,255,240,.95)'; ctx.beginPath(); ctx.arc(hx - cx, hy - cy, 5, 0, 6.3); ctx.fill();
     ctx.restore();
+  }
+  if (A.phase === 'hex') {   // 저주 시전: 발 밑 고리(쇠약 = 보라 · 부패 = 연두) + 끝나기 직전 저주 구슬이 플레이어에게 날아감
+    const C = NECROMANCER[A.kind], col = A.kind === 'weak' ? '176,100,255' : '150,220,70', k = m.r / 46, sx = m.x - cx, sy = m.y - cy;
+    const e = necroEase(A.t / .5), p = 1 + .05 * Math.sin(T * 10);
+    ctx.save();
+    ctx.fillStyle = 'rgba(' + col + ',' + .2 * e + ')'; ctx.beginPath(); ctx.ellipse(sx, sy, 118 * k * p, 25 * k * p, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + col + ',' + .95 * e + ')'; ctx.lineWidth = 3; ctx.setLineDash([16, 14]); ctx.lineDashOffset = -T * 80;
+    ctx.beginPath(); ctx.ellipse(sx, sy, 118 * k * p, 25 * k * p, 0, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+    const u = (A.t - (C.cast - .55)) / .55;   // 0 → 1: 구슬이 날아가는 중
+    if (u > 0 && u < 1) {
+      const x0 = sx, y0 = sy - m.r * NECRO_FOOT, x1 = player.x - cx, y1 = player.y - cy, q = necroEase(u);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) {   // 꼬리
+        const w = Math.max(0, q - i * .05), x = x0 + (x1 - x0) * w, y = y0 + (y1 - y0) * w - Math.sin(w * Math.PI) * 50;
+        ctx.fillStyle = 'rgba(' + col + ',' + (.7 - i * .11) + ')'; ctx.beginPath(); ctx.arc(x, y, 9 - i * 1.2, 0, 6.3); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  const g = necroBind, B = NECROMANCER.bind;
+  if (g.st) {
+    const sx = g.x - cx, sy = g.y - cy + NECRO_PFOOT, R = B.radius;
+    if (sx > -R - 40 && sx < vw + R + 40 && sy > -R - 40 && sy < vh + R + 40) {
+      if (g.st === 'omen') {   // 예고 문양: 처음엔 따라오다(점선) 고정(실선 · 깜빡임) — 차오르는 안쪽 원 = 곧 사슬이 솟음
+        const locked = g.t >= B.track, k = Math.min(1, g.t / Math.max(.01, B.omen)), warn = locked ? .65 + .35 * Math.sin(T * 18) : 1;
+        ctx.save(); ctx.translate(sx, sy);
+        ctx.fillStyle = 'rgba(30,10,56,.55)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgba(150,60,255,.3)'; ctx.beginPath(); ctx.arc(0, 0, R * k, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = locked ? 'rgba(255,90,200,' + warn + ')' : 'rgba(176,130,255,.9)'; ctx.lineWidth = locked ? 4 : 3;
+        ctx.setLineDash(locked ? [] : [14, 10]); ctx.lineDashOffset = -T * 60; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(200,160,255,.7)'; ctx.lineWidth = 2;   // 사슬 문양: 회전하는 고리 8개
+        for (let i = 0; i < 8; i++) { const a = i * .7854 + T * .8; ctx.beginPath(); ctx.ellipse(Math.cos(a) * R * .62, Math.sin(a) * R * .62, 8, 5, a, 0, 6.3); ctx.stroke(); }
+        ctx.restore();
+      } else if (g.st === 'hold' || g.st === 'miss' || g.st === 'break') {
+        const f = g.st === 'hold' ? 1 : 1 - necroEase(g.t / .45);
+        ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = f;   // 땅에 남은 균열 문양
+        ctx.fillStyle = 'rgba(20,6,40,.6)'; ctx.beginPath(); ctx.ellipse(0, 0, R * .8, R * .5, 0, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = 'rgba(176,130,255,.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 0, R * .8, R * .5, 0, 0, 6.3); ctx.stroke();
+        ctx.restore();
+      }
+      necroChains(sx, sy, false);   // 먼 쪽 사슬(플레이어 뒤)
+    }
   }
 }
 
+/* 사슬 8가닥. front=false 면 먼 쪽(위쪽) 가닥, true 면 가까운 쪽(아래쪽) 가닥만 그림. (sx, sy) = 플레이어 발 밑 */
+function necroChains(sx, sy, front){
+  const g = necroBind; if (!g.st || g.st === 'omen') return;
+  const B = NECROMANCER.bind, T = performance.now() / 1000;
+  let k = 1, alpha = 1;
+  if (g.st === 'hold') k = necroEase(g.t / .22);
+  else if (g.st === 'miss') k = g.t < .2 ? necroEase(g.t / .2) : 1 - necroEase((g.t - .2) / .25);
+  else if (g.st === 'break') { k = 1 + g.t * 1.6; alpha = 1 - necroEase(g.t / .45); }   // 부서지며 바깥으로 흩어짐
+  if (alpha <= .01 || k <= .01) return;
+  const crack = g.st === 'hold' ? Math.min(1, g.prog / B.need) : 0, jit = performance.now() - (g.shakeAt || -1e9) < 120 ? 3 : 0;
+  const N = 8, hs = [.15, .55, 1.0, 1.45], R0 = PLAYER_R * 2.7 * k;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round';
+  for (let i = 0; i < N; i++) {
+    const a = i * 6.2832 / N + .3, near = Math.sin(a) >= 0;
+    if (near !== front) continue;
+    const ax = sx + Math.cos(a) * R0, ay = sy + Math.sin(a) * R0 * .5;                                   // 땅에서 솟는 자리
+    const wa = a + .9, rr = PLAYER_R * 1.05, bh = PLAYER_R * hs[i % 4];
+    const ex = sx + Math.cos(wa) * rr + (jit ? (Math.random() - .5) * jit : 0), ey = sy - bh + Math.sin(wa) * rr * .45;   // 몸을 감싸는 자리
+    const qx = (ax + ex) / 2 + Math.cos(a) * 10, qy = Math.min(ay, ey) - 18 * k;                          // 위로 휘는 곡선
+    const L = 9;
+    for (let j = 0; j <= L; j++) {
+      const u = j / L * Math.min(1, k), v = 1 - u;
+      const x = v * v * ax + 2 * v * u * qx + u * u * ex, y = v * v * ay + 2 * v * u * qy + u * u * ey;
+      const dx = 2 * v * (qx - ax) + 2 * u * (ex - qx), dy = 2 * v * (qy - ay) + 2 * u * (ey - qy), ang = Math.atan2(dy, dx);
+      const broken = crack > .5 && (i * 3 + j) % 7 === 0 && Math.sin(T * 14 + i * 2 + j) > 0;            // 연타할수록 고리가 깜빡이며 금이 감
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillStyle = broken ? '#8a7aa8' : '#2c2438'; ctx.strokeStyle = crack > .66 ? '#ffd0f0' : '#b58cff'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); if (j % 2) ctx.ellipse(0, 0, 6.5, 3.2, 0, 0, 6.3); else ctx.ellipse(0, 0, 3.2, 5.2, 0, 0, 6.3);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 
+/* 앞 층(플레이어 뒤에 그려서 위에 덮임): 가까운 쪽 사슬 + 풀려나기 진행 바 */
+function drawNecroBindFront(cx, cy){
+  const g = necroBind, B = NECROMANCER.bind; if (!g.st || g.st === 'omen') return;
+  const sx = g.x - cx, sy = g.y - cy + NECRO_PFOOT;
+  necroChains(sx, sy, true);
+  if (g.st !== 'hold' || player.rootT <= 0) return;
+  const w = 56, x = player.x - cx - w / 2, y = player.y - cy + PLAYER_R * 2.1, k = Math.min(1, g.prog / B.need), tk = player.rootT / B.maxTime, T = performance.now() / 1000;
+  const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,4,20,.88)'; ctx.fillRect(x - 2, y - 2, w + 4, 11);
+  ctx.fillStyle = k > .66 ? '#ffd0f0' : '#b58cff'; ctx.fillRect(x, y, w * k, 7);
+  ctx.strokeStyle = 'rgba(214,190,255,.95)'; ctx.lineWidth = 1; ctx.strokeRect(x - 1.5, y - 1.5, w + 3, 10);
+  ctx.fillStyle = 'rgba(10,4,20,.88)'; ctx.fillRect(x - 2, y + 11, w + 4, 5);   // 남은 시간(줄어들면 사슬이 조임)
+  ctx.fillStyle = tk < .3 ? '#ff6a7a' : '#8a60c8'; ctx.fillRect(x, y + 12, w * tk, 3);
+  ctx.font = '700 12px Hahmlet, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(10,6,16,.9)';
+  const txt = (touch ? '조이스틱 흔들기!' : '방향키 연타!') + ' ' + g.prog + '/' + B.need, ty = y - 8 - Math.abs(Math.sin(T * 10)) * 2;
+  ctx.strokeText(txt, player.x - cx, ty); ctx.fillStyle = '#f0e4ff'; ctx.fillText(txt, player.x - cx, ty);
+  ctx.restore();
+}
+
+/* ==============================================================
+   쇠약 · 부패 저주 — 플레이어에게 남는 표시(지속 시간이 없으니 걸려 있는 내내 보임)
+   · drawNecroCurseAura : 플레이어 몸/발 주변 (월드 · y 정렬 층)   · drawNecroCurseIcons : 하단 UI 바로 위(화면 왼쪽 아래) 상태 아이콘 (화면 좌표)
+   ============================================================== */
+function drawNecroCurseAura(cx, cy){
+  if (!player.curseWeak && !player.curseRot) return;
+  const T = performance.now() / 1000, sx = player.x - cx, sy = player.y - cy, fy = sy + NECRO_PFOOT;
+  ctx.save();
+  if (player.curseWeak) {   // 쇠약: 발 밑 보라 고리 + 머리 위에서 몸으로 빨려 내려오는 어두운 기운
+    ctx.strokeStyle = 'rgba(176,110,255,.75)'; ctx.lineWidth = 2; ctx.setLineDash([9, 7]); ctx.lineDashOffset = T * 40;
+    ctx.beginPath(); ctx.ellipse(sx, fy, 26, 9, 0, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 3; i++) {
+      const ph = (T * .9 + i / 3) % 1, x = sx + (i - 1) * 9, y = sy - PLAYER_R * 2.3 + ph * PLAYER_R * 2.5, a = Math.sin(ph * Math.PI);
+      ctx.strokeStyle = 'rgba(196,150,255,' + .8 * a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 3); ctx.lineTo(x, y + 2); ctx.lineTo(x + 4, y - 3); ctx.stroke();
+    }
+  }
+  if (player.curseRot) {   // 부패: 발 밑 연두 안개 + 몸에서 올라오는 거품 · 피해 순간 번쩍임
+    const fl = Math.max(0, 1 - (performance.now() - (player.rotFlash || -1e9)) / 350);
+    ctx.fillStyle = 'rgba(120,190,50,' + (.14 + .2 * fl) + ')'; ctx.beginPath(); ctx.ellipse(sx, fy, 24, 8, 0, 0, 6.3); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const ph = (T * .6 + i * .25) % 1, x = sx + Math.sin(T * 2 + i * 3) * 10, y = fy - 2 - ph * PLAYER_R * 2.8;
+      ctx.fillStyle = 'rgba(170,235,90,' + .75 * (1 - ph) + ')'; ctx.beginPath(); ctx.arc(x, y, 2.2 + (i % 2), 0, 6.3); ctx.fill();
+    }
+    if (fl > 0) { ctx.strokeStyle = 'rgba(190,255,110,' + fl + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, fy, 24 + 10 * (1 - fl), 8 + 4 * (1 - fl), 0, 0, 6.3); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+function drawNecroCurseIcons(){
+  if (!player.curseWeak && !player.curseRot) return;
+  const list = [];
+  if (player.curseWeak) list.push({ ch: '쇠', col: '176,110,255', name: '쇠약', desc: '공격력 -' + Math.round((1 - NECROMANCER.weak.mul) * 100) + '%' });
+  if (player.curseRot) list.push({ ch: '부', col: '150,220,70', name: '부패', desc: '지속 피해' });
+  const sx0 = 14, y = vh - (typeof uiH === 'number' ? uiH : 140) - 34 - 12;   // 하단 UI(#bottomUI) 윗선에서 12px 위
+  let x = sx0;
+  ctx.save(); ctx.textBaseline = 'middle';
+  for (const it of list) {
+    ctx.fillStyle = 'rgba(12,6,20,.88)'; ctx.fillRect(x, y, 34, 34);
+    ctx.strokeStyle = 'rgba(' + it.col + ',.95)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, 32, 32);
+    ctx.font = '700 20px Hahmlet, serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgb(' + it.col + ')'; ctx.fillText(it.ch, x + 17, y + 18);
+    ctx.font = '600 12px Hahmlet, serif'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,6,16,.9)';
+    const t = it.name + ' · ' + it.desc; ctx.strokeText(t, x + 40, y + 17); ctx.fillStyle = '#efe6ff'; ctx.fillText(t, x + 40, y + 17);
+    x += 40 + ctx.measureText(t).width + 14;
+  }
+  ctx.restore();
+}

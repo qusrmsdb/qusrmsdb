@@ -47,6 +47,11 @@
         <button id="bagBtn" type="button" title="가방 열기/닫기 (I)">가방</button>
         <button id="homeBtn" type="button" title="드워프 상점으로 귀환 (B) — 2초 동안 가만히 있어야 해요">귀환</button>
       </div>
+      <!-- 지역 보스 박스: 가방 · 귀환 버튼 바로 아래. 누르면 지역 보스 창이 열림 (bossui.js) -->
+      <div id="bossRow" class="bossbox" role="button" tabindex="0" title="지역 보스 — 눌러서 자세히 보기">
+        <div class="bb-hd"><span>지역 보스</span><b id="bossNum">0</b></div>
+        <span id="bossMini" class="bossmini"></span>
+      </div>
     </section>
 
     <section class="bu-cmd">
@@ -107,6 +112,14 @@
   </div>
 </div>
 
+<!-- 지역 보스 창: 가방 아래 「지역 보스」 박스를 누르면 열림. 내용은 bossui.js 가 채운다 -->
+<div class="modal" id="bossPanel">
+  <div class="card">
+    <div class="hd"><h2>지역 보스</h2><button id="bossClose">닫기</button></div>
+    <div class="bd" id="bossBody"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast">LEVEL UP</div>
 
 <!-- 캐릭터 로비: 캐릭터를 고르지 않은 상태에서만 보임(html.lobby). 내용은 lobby.js 가 채운다 -->
@@ -158,8 +171,10 @@
 
 <script src="config.js"></script>
 <script src="config-world.js"></script>
-<script src="config-boss.js"></script>
 <script src="config-map.js"></script>
+<script src="config-biyeon.js"></script>   <!-- 보스 비연 설정 (config-world.js · config-map.js 다음) -->
+<script src="config-necro.js"></script>   <!-- 보스 네크로맨서 + 해골 설정 -->
+<script src="config-boss.js"></script>   <!-- ★ 보스 전체 목록 BOSSES (위 보스 설정 뒤에 로드) -->
 <script src="config-items.js"></script>
 <script src="config-sound.js"></script>
 <script src="lobby.js"></script>   <!-- 캐릭터 목록·저장 키(CK)·ACTIVE·로비 화면. config.js 다음, save.js 보다 먼저 -->
@@ -181,14 +196,16 @@
 <script src="skills.js"></script>
 <script src="statpanel.js"></script>
 <script src="maps.js"></script>   <!-- 맵 포털(맵 사이 이동) (world.js · field.js 뒤, main.js 앞) -->
-<script src="boss.js"></script>   <!-- 비연 공격 패턴 (config.js BIYEON_AI · playerhp.js · field.js 뒤, main.js 앞) -->
-<script src="field.js"></script>   <!-- 비연 현장 보스전: 3구역 포털 → 초원의 숲에서 출현 (config.js BIYEON_FIELD · field.js · boss.js 뒤, main.js 앞) -->
+<script src="boss.js"></script>   <!-- ★ 지역 보스 공통: 목록 · 처치 수 기록 (config-boss.js BOSSES · save.js state.bossKills) -->
+<script src="biyeon.js"></script>   <!-- 비연 공격 패턴 (config-biyeon.js BIYEON_AI · playerhp.js · field.js 뒤, main.js 앞) -->
+<script src="field.js"></script>   <!-- 비연 현장 보스전: 3구역 포털 → 초원의 숲에서 출현 (config-biyeon.js BIYEON_FIELD · biyeon.js 뒤, main.js 앞) -->
 <script src="bell.js"></script>   <!-- 비연의 종: 초원의 숲 몬스터 처치 → 종 소환 → 울리면 비연 출현 (config.js BIYEON_BELL · field.js · field.js 뒤, main.js 앞) -->
 <script src="skull.js"></script>   <!-- 고블린 동굴 해골: 처치 → 해골 소환 → Z 로 두들기면 전체화면 장면 (config.js SKULL_REMAINS · bell.js 뒤, main.js 앞) -->
 <script src="pearl.js"></script>   <!-- 고요한 해안가 진주 (config.js SEA_PEARL) -->
 <script src="necro.js"></script>   <!-- 보스 네크로맨서: 고블린 동굴 6구역 위쪽에 배치 (config.js NECROMANCER · world.js 뒤, main.js 앞) -->
 <script src="necro-night.js"></script>   <!-- 맵 이동 시 소멸 · 밤 · 가장자리 손아귀 -->
 <script src="skillbar.js"></script>   <!-- skills.js(manualCast) · statpanel.js(statPanel) · shop.js(sheet) 뒤, main.js 앞 -->
+<script src="bossui.js"></script>   <!-- 하단 「지역 보스」 칸 + 창 (boss.js · statpanel.js 뒤, main.js 앞) -->
 <script src="main.js"></script>
 
 <script src="audio.js"></script>   <!-- 기본 효과음·배경음악: sounds/combat · system · bgm 파일 (config.js SOUND_FILES) -->
@@ -205,7 +222,10 @@
 <script src="render-DeathKnight-walk.js"></script>   <!-- 데스나이트 걷기 모션 (render-DeathKnight.js 다음, deathknight.js 앞) -->
 <script src="render-DeathKnight-attack.js"></script>   <!-- 데스나이트 내리치기 모션 (render-DeathKnight.js 다음, deathknight.js 앞) -->
 <script src="deathknight.js"></script>   <!-- 데스나이트 임시 배치 (config.js DEATH_KNIGHT) -->
-<script src="surface.js"></script>   <!-- 지상 맵 「붉은 달의 폐허」 (config.js SURFACE) -->
+<script src="render-DarkRanger.js"></script>   <!-- 다크레인저 그림 (DarkRanger.createSprite) -->
+<script src="render-DarkRanger-run.js"></script>   <!-- 다크레인저 달리기 모션 (render-DarkRanger.js 다음, darkranger.js 앞) -->
+<script src="darkranger.js"></script>   <!-- 다크레인저: 데스나이트 옆에 임시 배치 (config-map.js DARK_RANGER · deathknight.js 다음) -->
+<script src="surface.js"></script>   <!-- 지상 맵 「스틱스 강」 (config.js SURFACE) -->
 <script src="render-shop.js"></script>
 <script src="render-monsters.js"></script>   <!-- 몬스터 그림 도구(MONSTER_KIT) · MONSTER_ART · drawMonster. 아래 render-monsters-*.js 보다 먼저 -->
 <script src="render-monsters-forest.js"></script>
@@ -217,18 +237,21 @@
 <script src="render-skills.js"></script>
 <script src="render-storm.js"></script>
 <script src="render-portal.js"></script>
-<script src="render-boss.js"></script>   <!-- 보스 비연 그리기 -->
-<script src="render-bossfx.js"></script>   <!-- 비연 공격 예고·이펙트 (boss.js 의 biyeonShots · biyeonFx 를 읽음) -->
-<script src="render-bossfx2.js"></script>   <!-- 상승 기류·폭풍의 눈 추가 이펙트 + 번개 공용 도구 (config.js BIYEON_FX · render-bossfx.js 다음) -->
+<script src="render-biyeon.js"></script>   <!-- 보스 비연 그리기 -->
+<script src="render-biyeon-fx.js"></script>   <!-- 비연 공격 예고·이펙트 (biyeon.js 의 biyeonShots · biyeonFx 를 읽음) -->
+<script src="render-biyeon-fx2.js"></script>   <!-- 상승 기류·폭풍의 눈 추가 이펙트 + 번개 공용 도구 (config-biyeon.js BIYEON_FX · render-biyeon-fx.js 다음) -->
+<script src="render-biyeon-fx3.js"></script>   <!-- 폭풍의 눈: 허리케인 나선 + 용오름 기둥 (config-biyeon.js BIYEON_FX.eye.hurricane · render-biyeon-fx2.js 다음) -->
+<script src="render-biyeon-fx-ellipse.js"></script>   <!-- 상승 기류 타원 구역 그리기 (config-biyeon.js BIYEON_AI.updraft.shape · render-biyeon-fx3.js 다음) -->
 <script src="render-field.js"></script>   <!-- 현장 보스전 어둠·번개 연출 (field.js 의 duel.field 를 읽음) -->
-<script src="render-bosshud.js"></script>   <!-- 비연전 상단 보스 체력바 + 초상화 (render-boss.js 의 biyeonArt 사용, main.js 가 drawBossHud 호출) -->
+<script src="render-bosshud.js"></script>   <!-- ★ 보스전 상단 체력바 + 초상화 — 보스 전체 (render-biyeon.js 의 biyeonArt · render-necro-art.js 사용, main.js 가 drawBossHud 호출) -->
 <script src="render-bell.js"></script>   <!-- 비연의 종 그리기 (bell.js 의 bell 을 읽음) -->
 <script src="render-skull.js"></script>   <!-- 해골 그리기 (skull.js 의 skull 을 읽음) -->
 <script src="render-pearl.js"></script>
 <script src="render-necro-art.js"></script>   <!-- 네크로맨서 본체 그림 (render-monsters.js 의 ART_TOP 뒤) -->
-<script src="render-necro.js"></script>   <!-- 네크로맨서 게임에 그리기 · 수확 -->
+<script src="render-necro.js"></script>   <!-- 네크로맨서 게임에 그리기 -->
+<script src="render-necro-cutin.js"></script>   <!-- 헬 게이트 스킬 컷인 (체력바 아래 · config-necro.js NECROMANCER.hellgate.cutin) -->
+<script src="render-necro-hellgate.js"></script>   <!-- 헬 게이트 마법진 그리기 (necro.js 의 hellGate · config-necro.js NECROMANCER.hellgate) -->
 <script src="render-necro-fx.js"></script>   <!-- 손아귀 · 영혼 흡수 -->
-<script src="render-necro-ult.js"></script>   <!-- 영혼 대폭발 -->
 <script src="render-fx.js"></script>
 <script src="render-recall.js"></script>   <!-- 귀환 시전 연출 (shop.js 의 recall · recallFx 를 읽음) -->
 <script src="render-offscreen.js"></script>

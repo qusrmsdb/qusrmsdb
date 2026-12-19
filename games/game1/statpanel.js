@@ -27,7 +27,7 @@ function renderStats(){
 
   h += '<h3>전투 능력치</h3>';
   h += srow('공격력', fmt(atkPower()),
-    '(기본 ' + fd(PLAYER_STATS.atkBase) + ' + 장비 ' + fd(wa) + ' + 처치 보너스 ' + fd(kb) + ')' + (classDef().atk !== 1 ? ' × 직업 ' + classDef().atk : '') +
+    '(기본 ' + fd(PLAYER_STATS.atkBase) + ' + 장비 ' + fd(wa) + ' + 처치 보너스 ' + fd(kb) + ')' + (classDef().atk !== 1 ? ' × 직업 ' + classDef().atk : '') + (curseMul() !== 1 ? ' × 쇠약 저주 ' + curseMul() : '') +
     (PLAYER_STATS.atkPerLevelMul && PLAYER_STATS.atkPerLevelMul !== 1 ? ' × 레벨 보너스 ' + (atkLevelMul() >= 1e4 ? fmt(atkLevelMul()) : atkLevelMul().toFixed(2)) + ' (레벨당 +' + +((PLAYER_STATS.atkPerLevelMul - 1) * 100).toFixed(2) + '%)' : ''));
   h += srow('공격속도', atkSpeed().toFixed(2) + ' / 초',
     '기본 ' + PLAYER_STATS.atkSpeedBase.toFixed(2) + ' + 레벨 ' + spdLv.toFixed(2) + ' + 무기 ' + spdW.toFixed(2) +
@@ -74,7 +74,7 @@ function openStats(){
   clearInterval(statTimer); statTimer = setInterval(renderStats, 300);
 }
 function closeStats(){ statPanel.classList.remove('show'); clearInterval(statTimer); }
-function closePanels(){ closeStats(); closeSound(); closeBag(); }
+function closePanels(){ closeStats(); closeSound(); closeBag(); if (typeof closeBossPanel === 'function') closeBossPanel(); }
 statBtn.addEventListener('click', e => { e.stopPropagation(); unlock(); openStats(); });
 document.getElementById('statClose').addEventListener('click', closeStats);
 statPanel.addEventListener('click', e => { if (e.target === statPanel) closeStats(); });

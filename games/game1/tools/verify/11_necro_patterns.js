@@ -1,11 +1,11 @@
-// 네크로맨서 새 패턴(망령의 손아귀 · 영혼 흡수) 검증 (Playwright). 게임 폴더에서 `python3 -m http.server 8765` 후: node tools/verify/11_necro_patterns.js
+// 네크로맨서 검증 (Playwright): 상시 무적 삭제 · 새 스킬(장송의 일격 · 속박) 동작.
+// 게임 폴더에서 `python3 -m http.server 8765` 후: node tools/verify/11_necro_patterns.js
 const { chromium } = require(process.env.PW_MODULE || 'playwright');
-const OUT = process.env.OUT_DIR || '.';
 (async () => {
   const browser = await chromium.launch();
   const res = []; const ok = (n, c, x = '') => res.push((c ? 'PASS ' : 'FAIL ') + n + (x ? '  ' + x : ''));
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 760 } })).newPage();
-  const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });   // 없는 효과음 파일(404)은 무시 — 옛 소리로 대체됨
   await page.addInitScript(() => { localStorage.setItem('chars', JSON.stringify([{ id: 't1', name: '테스터', cls: 'knight', made: 1 }])); sessionStorage.setItem('activeChar', 't1'); });
   await page.goto(process.env.GAME_URL || 'http://localhost:8765/index.html'); await page.waitForTimeout(500);
   const wait = ms => page.waitForTimeout(ms), ev = (f, a) => page.evaluate(f, a);
@@ -16,87 +16,90 @@ const OUT = process.env.OUT_DIR || '.';
     necroSummon(); NECROMANCER.speed = 0;
   });
   await wait(300);
-  let r = await ev(() => ({ n: monsters.includes(necromancer), g: graves.length, t: graves.every(g => g.t), map: mapNow() === necromancer.map }));
-  ok('0 소환: 네크로맨서 등장 · 무덤 생김(몬스터 종류 기억)', r.n && r.g > 50 && r.t && r.map, JSON.stringify(r));
-  await ev(() => { necroAtk.phase = null; necroAtk.cd = 999; necroAtk.t = 0; });   // 등장 연출 건너뜀 · 자동 패턴 정지(수동으로 시작)
+  let r = await ev(() => ({ n: monsters.includes(necromancer), g: graves.length, map: mapNow() === necromancer.map, inv: necromancer.invincible, cfg: 'invincible' in NECROMANCER }));
+  ok('0 소환: 등장 · 무덤 · 무적 아님', r.n && r.g > 50 && r.map && !r.inv && !r.cfg, JSON.stringify(r));
+  r = await ev(() => { const h0 = necromancer.hp; damageMonster(necromancer, 1000); const d = h0 - necromancer.hp; necromancer.hp = necromancer.maxHp; return d; });
+  ok('1 피해가 들어감(무적 아님)', r === 1000, String(r));
 
-  // ── 패턴 선택기
-  r = await ev(() => { const c = { reap: 0, grip: 0, soul: 0 }; necroAtk.soulCd = 0; necroAtk.last = ''; for (let i = 0; i < 600; i++) c[necroPick()]++;
-    player.rootT = 1; const rooted = new Set(); for (let i = 0; i < 100; i++) rooted.add(necroPick()); player.rootT = 0; return { c, rooted: [...rooted] }; });
-  ok('1a 선택기: 세 패턴 모두 나옴', r.c.reap > 0 && r.c.grip > 0 && r.c.soul > 0, JSON.stringify(r.c));
-  ok('1b 속박 중엔 수확·손아귀 안 나옴(연속기 방지)', r.rooted.every(k => k === 'soul'), JSON.stringify(r.rooted));
+  // 등장 연출이 끝날 때까지
+  await wait(4700);
+  r = await ev(() => ({ phase: necroAtk.phase }));
+  ok('2 등장 연출 끝남', r.phase === null, JSON.stringify(r));
+  await ev(() => { necroAtk.weakCd = 999; necroAtk.rotCd = 999; });   // 쇠약 · 부패는 아래 11a~d 에서 따로 검증 (앞 테스트에 끼어들지 않게)
 
-  // ── 망령의 손아귀: 가만히 서 있으면 속박
-  await ev(() => { necroStart('grip'); });
-  await wait(250);
-  await page.screenshot({ path: OUT + '/necro_grip_wind.png' });
-  await wait(1250);   // windup 1.35 직후
-  r = await ev(() => ({ st: necroGrip.st, hit: necroGrip.hit, root: player.rootT, hp: playerHp.cur }));
-  ok('2a 가만히 있으면 속박(이동 불가) · 피해 없음', r.hit && r.root > 0 && r.hp === 60, JSON.stringify(r));
-  await page.screenshot({ path: OUT + '/necro_grip_hold.png' });
-  const p0 = await ev(() => [player.x, player.y]);
-  await page.keyboard.down('ArrowRight'); await wait(500); await page.keyboard.up('ArrowRight');
-  await ev(() => { input.active = true; input.dx = 80; input.dy = 0; }); await wait(300); await ev(() => { input.dx = input.dy = 0; input.active = false; });
-  const p1 = await ev(() => [player.x, player.y]);
-  ok('2b 속박 중 방향키·조이스틱 이동 안 됨', Math.abs(p1[0] - p0[0]) < .5 && Math.abs(p1[1] - p0[1]) < .5, JSON.stringify([p0, p1]));
-  await ev(() => { player.rootT = .05; });
-  await wait(300);
-  r = await ev(() => ({ imm: player.rootImmune > 0 })); ok('2c 풀린 뒤 면역 시간', r.imm);
+  // ① 장송의 일격 — 범위 밖에서는 안 씀
+  await ev(() => { necroAtk.cd = 0; necroAtk.strikeCd = 0; necroAtk.bindCd = 999; player.x = necromancer.x + 400; player.y = necromancer.y; });
+  await wait(400);
+  r = await ev(() => necroAtk.phase);
+  ok('3 range 밖(400px)에서는 일격을 안 씀', r === null, String(r));
+
+  // 다가오면 발동 → 조준 고정 뒤 옆으로 피하면 안 맞음
+  await ev(() => { necroAtk.cd = 0; player.x = necromancer.x + 120; player.y = necromancer.y; });
+  await wait(150);
+  r = await ev(() => necroAtk.phase);
+  ok('4 range 안(120px)으로 다가오면 장송의 일격 발동', r === 'strike', String(r));
+  await wait(550);   // aimLock(.55) 지남
+  await ev(() => { player.x = necromancer.x - 120; });   // 반대편(부채꼴 밖)
+  await wait(900);
+  r = await ev(() => playerHp.cur);
+  ok('5 방향 고정 뒤 부채꼴 밖으로 피하면 피해 없음', r === 60, String(r));
+
+  // 부채꼴 안에서 맞으면 피해
+  await ev(() => { necroAtk.phase = null; necroAtk.cd = 0; necroAtk.strikeCd = 0; player.x = necromancer.x + 120; player.y = necromancer.y; });
+  await wait(1900);
+  r = await ev(() => ({ hp: playerHp.cur, phase: necroAtk.phase }));
+  ok('6 부채꼴 안에서 맞으면 HP 1칸 감소', r.hp === 59, JSON.stringify(r));
+
+  // ② 속박 — 즉시 묶임 → 방향키 연타로 해제
+  await ev(() => { playerHp.cur = 60; paintHp(); necroAtk.phase = null; necroAtk.cd = 0; necroAtk.strikeCd = 999; necroAtk.bindCd = 0; player.x = necromancer.x + 400; player.y = necromancer.y; });
+  await wait(1100);   // 예고(.6) 뒤 사슬이 솟음
+  r = await ev(() => ({ st: necroBind.st, root: player.rootT, phase: necroAtk.phase }));
+  ok('7 속박: 예고 후 즉시 묶임(rootT > 0)', r.st === 'hold' && r.root > 0, JSON.stringify(r));
+  const p0 = await ev(() => ({ x: player.x, y: player.y }));
   await page.keyboard.down('ArrowRight'); await wait(400); await page.keyboard.up('ArrowRight');
-  const p2 = await ev(() => player.x); ok('2d 풀린 뒤 다시 이동 가능', p2 - p1[0] > 20, 'dx=' + (p2 - p1[0]).toFixed(0));
+  r = await ev(p => ({ moved: Math.hypot(player.x - p.x, player.y - p.y) }), p0);
+  ok('8 묶인 동안 이동 불가', r.moved < 1, JSON.stringify(r));
+  for (let i = 0; i < 16; i++) { await page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await wait(30); }
+  r = await ev(() => ({ root: player.rootT, imm: player.rootImmune, hp: playerHp.cur, st: necroBind.st }));
+  ok('9 방향키 연타(need)로 해제 · 피해 없음 · 면역 시작', r.root === 0 && r.imm > 0 && r.hp === 60 && r.st === 'break', JSON.stringify(r));
+  await wait(1900);
+  r = await ev(() => player.rootImmune);
+  ok('10 면역 시간 지나면 다시 걸릴 수 있음', r === 0, String(r));
 
-  // ── 손아귀: 고정 뒤 비켜서면 피함
-  await ev(() => { player.rootImmune = 0; necroAtk.phase = null; necroGrip.st = null; necroStart('grip'); });
-  await wait(800);   // 따라오는 구간(0.55초)이 끝나 고정된 뒤
-  const gx = await ev(() => necroGrip.x);
-  await ev(() => { player.x += 200; }); await wait(700);
-  r = await ev(() => ({ fixed: Math.abs(necroGrip.x - 0) > 0, hit: necroGrip.hit, root: player.rootT, gx: necroGrip.x }));
-  ok('3 고정된 장판에서 벗어나면 피함', !r.hit && r.root === 0 && Math.abs(r.gx - gx) < 1, JSON.stringify(r));
-  await wait(1200); await ev(() => { necroAtk.phase = null; });
+  // 시간 초과 → 사슬이 조여 피해
+  await ev(() => { NECROMANCER.bind.maxTime = .5; necroAtk.phase = null; necroAtk.cd = 0; necroAtk.bindCd = 0; necroBind.st = null; player.x = necromancer.x + 400; player.y = necromancer.y; });
+  await wait(2200);
+  r = await ev(() => ({ root: player.rootT, hp: playerHp.cur }));
+  ok('11 못 풀면 시간 초과 → 풀리고 HP 1칸 감소', r.root === 0 && r.hp === 59, JSON.stringify(r));
 
-  // ── 영혼 흡수
-  await ev(() => { necroAtk.soulCd = 0; necroAtk.phase = null; necroSouls.length = 0; necroStart('soul'); });
-  await wait(300);
-  await page.screenshot({ path: OUT + '/necro_soul_omen.png' });
-  r = await ev(() => { const z = zoom;
-    return necroSouls.map(s => ({ sx: (s.x - camX) * z, sy: (s.y - camY) * z, d: Math.hypot(s.x - player.x, s.y - player.y), own: s.own, st: s.st, vw, vh, uiH })); });
-  ok('4a 망자 3마리 예고 · 전부 화면 안(하단 UI 제외) · 거리 범위', r.length === 3 && r.every(s => s.sx > 0 && s.sx < s.vw && s.sy > 0 && s.sy < s.vh - s.uiH && s.d >= 90 && s.d <= 520), JSON.stringify(r.map(s => [Math.round(s.sx), Math.round(s.sy), Math.round(s.d), s.own])));
-  ok('4b 기존 무덤에서 깨어남', r.every(s => !s.own));
-  await wait(2000);
-  r = await ev(() => ({ n: necroSouls.filter(s => targets.includes(s)).length, inMon: monsters.some(m => m.soul) }));
-  ok('4c 깨어난 망자는 targets 에만(monsters 아님)', r.n === 3 && !r.inMon, JSON.stringify(r));
-  await page.screenshot({ path: OUT + '/necro_soul_idle.png' });
+  // ③ 쇠약 — 공격력 50% 감소, 지속 시간 없음
+  await ev(() => { necroAtk.phase = null; necroAtk.cd = 0; necroAtk.strikeCd = 999; necroAtk.bindCd = 999; necroAtk.rotCd = 999; necroAtk.weakCd = 0; player.x = necromancer.x + 400; player.y = necromancer.y; window.__atk0 = atkPower(); });
+  await wait(1900);
+  r = await ev(() => ({ w: player.curseWeak, a0: window.__atk0, a1: atkPower() }));
+  ok('11a 쇠약: 저주가 걸리고 공격력이 절반으로', r.w && r.a1 === Math.max(1, Math.floor(r.a0 * .5)), JSON.stringify(r));
+  await wait(7000);
+  r = await ev(() => ({ w: player.curseWeak, a1: atkPower(), ph: necroAtk.phase }));
+  ok('11b 쇠약: 7초가 지나도 안 풀림(지속 시간 없음) · 다시 걸지 않음', r.w && r.ph === null, JSON.stringify(r));
 
-  // 두 번 때려 처치 → 흡수 안 됨
-  r = await ev(() => { const s = necroSouls[0]; player.x = s.x - 20; player.y = s.y; lockTarget = null; const hp0 = necromancer.hp;
-    attackNearest(); const mid = s.hp; atkTimer = 0; lockTarget = s; attackNearest();
-    return { mid, dead: s.dead, st: s.st, inT: targets.includes(s) }; });
-  ok('4d 기본공격 2번에 처치 · targets 에서 제거', r.mid === 1 && r.dead && r.st === 'dying' && !r.inT, JSON.stringify(r));
-
-  // 제한 시간 초과 → 흡수 → 회복 (무적 해제 상태로)
-  await ev(() => { necromancer.invincible = false; necromancer.hp = necromancer.maxHp * .5; player.x += 0; });
-  await page.screenshot({ path: OUT + '/necro_soul_expire.png' });
-  await wait(2400);
-  await page.screenshot({ path: OUT + '/necro_soul_wisp.png' });
+  // ④ 부패 — 지속 피해, 체력 1칸 밑으로 안 내려감
+  await ev(() => { NECROMANCER.rot.interval = .4; playerHp.cur = 4; paintHp(); necroAtk.phase = null; necroAtk.cd = 0; necroAtk.rotCd = 0; });
+  await wait(1900);
+  r = await ev(() => ({ rot: player.curseRot, hp: playerHp.cur }));
+  ok('11c 부패: 저주가 걸리고 지속 피해로 HP 감소', r.rot && r.hp < 4, JSON.stringify(r));
   await wait(3500);
-  r = await ev(() => ({ ratio: necromancer.hp / necromancer.maxHp, left: necroSouls.length }));
-  ok('4e 못 잡은 망자 2마리 흡수 → 체력 +10% (50% → 60%)', Math.abs(r.ratio - .6) < .005 && r.left === 0, JSON.stringify(r));
+  r = await ev(() => ({ rot: player.curseRot, hp: playerHp.cur, dead: pdeath.on }));
+  ok('11d 부패: HP 가 1칸에서 멈춤(죽지 않음) · 계속 걸려 있음', r.rot && r.hp === 1 && !r.dead, JSON.stringify(r));
 
-  // 자동사냥이 망자를 우선
-  await ev(() => { necromancer.invincible = true; necroAtk.soulCd = 0; necroAtk.phase = null; setAuto(true); flag = { x: player.x, y: player.y }; necroStart('soul'); });
-  await wait(2600);
-  r = await ev(() => ({ soul: !!(lockTarget && lockTarget.soul) })); ok('5 자동사냥이 망자를 우선 대상으로 삼음', r.soul);
-  await ev(() => setAuto(false));
+  // 처치 → 스킬 상태 정리
+  await ev(() => { NECROMANCER.bind.maxTime = 5; necroAtk.bindCd = 0; necroAtk.cd = 0; necroAtk.phase = null; necroBind.st = null; player.rootImmune = 0; });
+  await wait(1100);
+  r = await ev(() => { const bound = player.rootT > 0; necromancer.hp = 500; damageMonster(necromancer, 99999); return { bound, alive: monsters.includes(necromancer), root: player.rootT, st: necroBind.st }; });
+  ok('12 묶인 채 처치 → 소멸 · 속박 해제', r.bound && !r.alive && r.root === 0 && r.st === null, JSON.stringify(r));
+  r = await ev(() => ({ w: player.curseWeak, rot: player.curseRot, a: atkPower(), a0: window.__atk0 }));
+  ok('12b 처치하면 쇠약 · 부패도 해제(공격력 복구)', !r.w && !r.rot && r.a === r.a0, JSON.stringify(r));
+  await wait(300);
+  ok('13 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
 
-  // ── 정리: 플레이어 사망/처치 시 패턴 해제
-  await ev(() => { necroClear(); necroAtk.phase = null; necroAtk.soulCd = 0; necroStart('soul'); player.rootT = 2; necroGrip.st = 'hold'; necromancer.invincible = false; damageMonster(necromancer, 1e18); });
-  r = await ev(() => ({ souls: necroSouls.length, root: player.rootT, grip: necroGrip.st, tl: targets.some(t => t.soul) }));
-  ok('6 네크로맨서 처치 → 속박·망자 전부 해제', r.souls === 0 && r.root === 0 && !r.grip && !r.tl, JSON.stringify(r));
-
-  // ── 자연 진행 (패턴 자동 반복, 오류 없는지)
-  await ev(() => { necromancer.dead = false; necromancer.hp = necromancer.maxHp; necromancer.invincible = true; NECROMANCER.speed = 105; necroAtk.cd = 0; necroAtk.phase = null; necroAtk.soulCd = 0; playerHp.cur = 60; });
-  const seen = new Set(); for (let i = 0; i < 70; i++) { await wait(300); const k = await ev(() => { playerHp.cur = 60; return necroAtk.last; }); if (k) seen.add(k); }
-  ok('7 자동 진행 21초: 세 패턴이 자연스럽게 나옴', seen.size === 3, [...seen].join(','));
-  ok('8 콘솔 오류 0건', errs.length === 0, errs.slice(0, 3).join(' | '));
-  console.log(res.join('\n')); await browser.close(); process.exit(res.some(x => x.startsWith('FAIL')) ? 1 : 0);
+  console.log(res.join('\n')); await browser.close();
+  process.exit(res.some(l => l.startsWith('FAIL')) ? 1 : 0);
 })();

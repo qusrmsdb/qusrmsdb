@@ -57,9 +57,9 @@ function skillRow(m, ox, oy, f, tier){
   const r = Math.floor((fwd + 20) / CELL);
   return r >= 0 && r < tier.length ? r : -1;
 }
-function castSkill(f){
+function castSkill(f, manual){   // manual: 수동 사용(스킬 바 Q)일 때만 재사용 대기 시작 — 자동공격 ON 의 확률 발동은 쿨타임 없음
   const ox = player.x, oy = player.y, tier = skillTier(), ang = Math.atan2(f.y, f.x);
-  skillCd = tier.cooldown;
+  if (manual) skillCd = tier.cooldown;
   player.swing = .22;
   for (let r = 0; r < tier.length; r++) {
     pendingRows.push({ row: r, ox, oy, f, tier, t: -r * ROW_DELAY, power: atkPower() });
@@ -72,10 +72,10 @@ function castSkill(f){
   }
 }
 // 가까운 적이 아니라 '플레이어가 바라보는 방향(player.dir)'으로 발동
-// 확률 자동 발동은 자동공격 ON 일 때만. OFF 면 manualCast(Q W 키)로만 나감
+// 확률 자동 발동은 자동공격 ON 일 때만(쿨타임 없이 확률만 적용 — 두 스킬 모두). OFF 면 manualCast(Q W 키)로만 나가고 그때만 쿨타임이 걸림
 function tryProcSkills(){
   if (!autoAtk) return;
-  if (hasSkill(SKILL) && skillCd <= 0 && Math.random() < SKILL.procChance) {
+  if (hasSkill(SKILL) && Math.random() < SKILL.procChance) {
     castSkill(facingVec(player.dir)); callout(skillTitle(skillTier().lv), '#ff8a6a');
   }
   if (hasSkill(STORM_BLADE) && Math.random() < STORM_BLADE.procChance) startStorm();
@@ -83,7 +83,7 @@ function tryProcSkills(){
 
 /* ---- 수동 사용 (자동공격 OFF · 스킬 바 Q W E A S D) ----
    반환: 'ok' 시전됨 / 'cooldown' 재사용 대기 중 / 'locked' 아직 미습득 / 'auto' 자동공격 ON 이라 수동 사용 불가
-   Rising Slash 쿨다운 = skillCd(단계별 cooldown, 자동 발동과 공유), Storm Blade 쿨다운 = stormCd(단계별 cooldown, 수동 전용) */
+   Rising Slash 쿨다운 = skillCd(단계별 cooldown, 수동 전용 — 자동 발동은 쿨타임 없음), Storm Blade 쿨다운 = stormCd(단계별 cooldown, 수동 전용) */
 let stormCd = 0;
 function manualCast(id){
   if (pdeath.on) return 'dead';       // 쓰러져 있는 동안은 스킬 사용 불가 (playerhp.js)
@@ -91,7 +91,7 @@ function manualCast(id){
   if (id === 'risingSlash') {
     if (!hasSkill(SKILL)) return 'locked';
     if (skillCd > 0) return 'cooldown';
-    castSkill(facingVec(player.dir)); callout(skillTitle(skillTier().lv), '#ff8a6a');
+    castSkill(facingVec(player.dir), true); callout(skillTitle(skillTier().lv), '#ff8a6a');
     return 'ok';
   }
   if (id === 'stormBlade') {

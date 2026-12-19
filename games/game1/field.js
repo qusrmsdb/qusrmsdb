@@ -1,23 +1,23 @@
 /* ==============================================================
-     대신 지금 서 있는 맵(초원의 숲)에서 비연이 나타난다 (field.js enterDungeon → startFieldBoss).
-   · 흐름 (시간·밝기는 config.js BIYEON_FIELD):
+     대신 지금 서 있는 맵(초원의 숲)에서 비연이 나타난다 (field.js enterDungeon → startBiyeonField).
+   · 흐름 (시간·밝기는 config-biyeon.js BIYEON_FIELD):
        intro  : 하늘이 어두워짐 → 번개 ①(경고) → 번개 ②(그 맵 몬스터 전체 제거) → 번개 ③(비연 등장) → 전투 시작
        out    : 비연을 쓰러뜨렸거나(win) 플레이어가 쓰러짐/귀환(abort) → 하늘이 개고, 사라졌던 몬스터가 다시 나타남 (이때 비연 소리 전부 중지 — stopBiyeonSounds)
-       ★ 비연전이 시작되면(intro) 하늘이 어두워지는 동안 비가 내리기 시작해 전투 내내 계속 내리고, 하늘이 갤 때 같이 그침 (render-field.js drawFieldRain · config.js BIYEON_RAIN)
+       ★ 비연전이 시작되면(intro) 하늘이 어두워지는 동안 비가 내리기 시작해 전투 내내 계속 내리고, 하늘이 갤 때 같이 그침 (render-field.js drawFieldRain · config-biyeon.js BIYEON_RAIN)
    · 비연을 쓰러뜨릴 때까지(= fight 가 끝날 때까지) 그 맵 몬스터는 리젠하지 않는다 (main.js 가 respawnBlocked 를 읽음).
    · 전투 구역(F.rect): ★ BIYEON_FIELD.fullMap 이 true 이면 '초원의 숲 맵 전체'(가장자리 mapMargin 안쪽)가 전투 구역이고, 그 대신 비연 스킬이 BIYEON_FIELD.skillScale 배로 커진다
-     boss.js · render-bossfx.js 는 bossRoom() 으로 그 사각형을 읽는다.
+     biyeon.js · render-biyeon-fx.js 는 biyeonRoom() 으로 그 사각형을 읽는다.
    · 상태는 duel.field (null 이면 현장 보스전 아님). 저장하지 않음 — 새로고침하면 몬스터가 원래대로 돌아옴.
-   · 그리기는 render-field.js. 호출 위치: field.js(startFieldBoss) · boss.js(fieldAbort) · shop.js(fieldAbort) · main.js(updateField · respawnBlocked)
+   · 그리기는 render-field.js. 호출 위치: field.js(startBiyeonField) · biyeon.js(fieldAbort) · shop.js(fieldAbort) · main.js(updateField · respawnBlocked)
    ============================================================== */
 "use strict";
 
 /* 비연이 싸우는 '방' — 맵 밖이면 전투 구역, 현장 보스전이면 맵 위에 놓은 전투 구역 */
-const duel = { field: null, boss: null };   // 비연 보스전 상태
-function fieldZoneText(zt){ return duel.field && duel.boss && !duel.boss.hidden ? zt + ' · 보스 ' + duel.boss.name : zt; }
-const bossRoom  = () => (duel.field ? duel.field.rect : mapRect(0));
+const duel = { field: null, biyeon: null };   // 비연 보스전 상태
+function fieldZoneText(zt){ return duel.field && duel.biyeon && !duel.biyeon.hidden ? zt + ' · 보스 ' + duel.biyeon.name : zt; }
+const biyeonRoom  = () => (duel.field ? duel.field.rect : mapRect(0));
 /* 지금 싸우고 있는 비연 (전투 구역 안 또는 현장 보스전) — 없으면 null */
-const biyeonCur = () => (duel.field && duel.boss) || null;
+const biyeonCur = () => (duel.field && duel.biyeon) || null;
 /* 현장 보스전이 진행 중인가 (연출이 끝나 하늘이 개는 중 'out' 은 제외) */
 const fieldBusy = () => !!duel.field && duel.field.phase !== 'out';
 /* 이 몬스터는 지금 리젠하면 안 되는가 (현장 보스전 동안 그 맵의 일반 몬스터) */
@@ -45,7 +45,7 @@ function fieldLater(delay, fn){
   if (delay <= 0) { fn(); return; }
   (F.later || (F.later = [])).push({ t: delay, fn });
 }
-/* 다음 랜덤 번개까지 남은 시간 (config.js BIYEON_THUNDER) */
+/* 다음 랜덤 번개까지 남은 시간 (config-biyeon.js BIYEON_THUNDER) */
 function fieldNextThunder(first){
   const T = BIYEON_THUNDER;
   let lo = first && T.firstMax > 0 ? T.firstMin : T.min, hi = first && T.firstMax > 0 ? T.firstMax : T.max;
@@ -90,16 +90,16 @@ function fieldFullscreen(){
 }
 
 /* 3구역 포털에서 Z → 비연 출현 시작. p = 쓴 포털 {x, y, zone} */
-function startFieldBoss(z, p){
+function startBiyeonField(z, p){
   const map = Math.floor(z / MAP_ZONES), M = mapRect(map), W = BLOCK, H = 750, FC = BIYEON_FIELD;
   // 전투 구역: fullMap 이면 맵 전체, 아니면 포털 자리를 중심으로 한 전투 구역 크기 (둘 다 맵 밖으로 안 나가게)
   const rect = FC.fullMap
     ? { x: M.x + FC.mapMargin, y: M.y + FC.mapMargin, w: M.w - FC.mapMargin * 2, h: M.h - FC.mapMargin * 2 }
     : { x: fieldClamp(p.x - W / 2, M.x + 40, M.x + M.w - 40 - W), y: fieldClamp(p.y - H / 2, M.y + 40, M.y + M.h - 40 - H), w: W, h: H };
   const b = { x: rect.x + rect.w * .62, y: rect.y + rect.h / 2, name: BIYEON_BOSS.name, hidden: true, intro: true };   // 등장 전에는 안 그리고, 연출이 끝날 때까지 공격하지 않음
-  duel.boss = b;
-  duel.field = { z, map, rect, t: 0, phase: 'intro', dark: 0, flash: 0, bolts: [], removed: [], did: {}, won: false, wonT: 0, nextAmb: 0 };   // (biyeonInit · bossRoom() 이 이걸 읽으므로 먼저 만듦)
-  duel.field.nextAmb = fieldNextThunder(true);     // 랜덤 번개 첫 주기 (config.js BIYEON_THUNDER)
+  duel.biyeon = b;
+  duel.field = { z, map, rect, t: 0, phase: 'intro', dark: 0, flash: 0, bolts: [], removed: [], did: {}, won: false, wonT: 0, nextAmb: 0 };   // (biyeonInit · biyeonRoom() 이 이걸 읽으므로 먼저 만듦)
+  duel.field.nextAmb = fieldNextThunder(true);     // 랜덤 번개 첫 주기 (config-biyeon.js BIYEON_THUNDER)
   biyeonApplyScale(FC.skillScale);     // 스킬 크기 배율 (biyeonInit 도 같은 값을 적용하지만, 아래 등장 자리 계산이 비연 활동 범위(biyeonBounds)를 쓰므로 먼저)
   if (FC.fullMap) {                    // 비연은 플레이어에서 맵 가운데 쪽으로 spawnDist 만큼 떨어진 곳에 등장 (구역이 넓어서 가운데 고정이면 너무 멂)
     const Bd = biyeonBounds(), side = (rect.x + rect.w / 2 >= p.x) ? 1 : -1;
@@ -139,7 +139,7 @@ function fieldWipe(F){
 
 /* 번개 ③: 비연 등장 */
 function fieldAppear(){
-  const b = duel.boss; if (!b) return;
+  const b = duel.biyeon; if (!b) return;
   const g = biyeonGround(b);
   b.hidden = false;
   fieldBolt(g.x, g.y, 2.4);
@@ -153,13 +153,13 @@ function fieldAppear(){
 function beginFieldOut(F, win, msg){
   if (!F || F.phase === 'out') return;
   F.phase = 'out';
-  const b = duel.boss, now = performance.now();
+  const b = duel.biyeon, now = performance.now();
   if (b) {
     const i = targets.indexOf(b.tg); if (i >= 0) targets.splice(i, 1);
     if (lockTarget === b.tg) lockTarget = null;
     if (!win && !b.hidden) { const g = biyeonGround(b); fieldBolt(g.x, g.y, 1.6); fieldFlash(.7, 8); addBurst(g.x, g.y, 2.5); }   // 물러날 때 번개와 함께 사라짐
   }
-  duel.boss = null; biyeonReset();   // 날아가던 칼날·회오리·이펙트 정리
+  duel.biyeon = null; biyeonReset();   // 날아가던 칼날·회오리·이펙트 정리
   biyeonApplyScale(1);                  // 스킬 크기를 원래대로 (다음 전투 구역 보스전 · fullMap 끄기 등에 영향 없게)
   healPlayer(playerHp.max);             // 전투 구역에서 나올 때와 같이 HP 가득
   const spread = BIYEON_FIELD.respawnSpread * 1000;
@@ -172,7 +172,7 @@ function fieldAbort(msg){ if (duel.field) beginFieldOut(duel.field, false, msg);
 /* 매 프레임 (main.js 가 updateDungeon 앞에서 부름) */
 function updateField(dt){
   const F = duel.field; if (!F) return;
-  const C = BIYEON_FIELD, b = duel.boss;
+  const C = BIYEON_FIELD, b = duel.biyeon;
   F.t += dt;
   F.flash = Math.max(0, F.flash - dt * 2.6);
   for (let i = F.bolts.length - 1; i >= 0; i--) { F.bolts[i].t += dt; if (F.bolts[i].t > F.bolts[i].life) F.bolts.splice(i, 1); }
@@ -209,12 +209,12 @@ function updateField(dt){
   }
 
   // fight
-  if (BIYEON_THUNDER.on && !F.won) {             // 가끔 치는 랜덤 번개 (분위기만 — 피해 없음. 주기·개수·연출은 config.js BIYEON_THUNDER)
+  if (BIYEON_THUNDER.on && !F.won) {             // 가끔 치는 랜덤 번개 (분위기만 — 피해 없음. 주기·개수·연출은 config-biyeon.js BIYEON_THUNDER)
     F.nextAmb -= dt;
     if (F.nextAmb <= 0) { F.nextAmb = fieldNextThunder(false); fieldAmbientStrike(F); }
   }
   if (!b) { beginFieldOut(F, false); return; }
-  if (b.tg.dead && !F.won) {                     // 비연 처치 — 사라지는 연출(boss.js)이 끝날 때까지 기다렸다가 하늘이 갬
+  if (b.tg.dead && !F.won) {                     // 비연 처치 — 사라지는 연출(biyeon.js)이 끝날 때까지 기다렸다가 하늘이 갬
     F.won = true; F.wonT = F.t;
     toast('비연을 쓰러뜨렸어요!'); callout('비연 처치!', '#ffd27a'); playBiyeon('victory');
   }

@@ -49,7 +49,7 @@
 ### 2-2. 설정 · 데이터 (맨 앞)
 | 파일 | 크기 | 역할 |
 |---|---|---|
-| `config.js` | 13KB | **게임 수치 전부.** 능력치, 최고레벨/경험치식(`EXP_NEED` + 구간 배율 `ranges`·`smooth`·레벨별 `overrides`), **비연 소리 `BIYEON_SOUND`**, 무기(WEAPONS), 강화(ENHANCE), 조합(RECIPES), 처치 보너스(KILL_ATK), 스킬(**SKILL**=Rising Slash: 발동확률·계수·`facingSnap`·**`upgrades`(레벨별 범위 단계)** / **STORM_BLADE**: 발동확률·계수·지속·반경·검 수·**회전 속도 `spinSpeed`**·**초당 피해 횟수 `tickRate`**·**`upgrades`(레벨별 반경/검 수/`spinSpeed`/`tickRate` 단계)**), 구역별 체력/골드/경험치, 샌드백, 음량 기본값, **`SKILL_FX`**(스킬 이펙트 기본 ON/OFF, 꺼도 스킬 이름 글자 유지 여부), 인벤토리 칸 수(`INV_SIZE`=6), **`AUTO_ATTACK`**(자동공격 기본 ON/OFF · OFF 에서도 일반 공격 유지 옵션) · **`SKILL_BAR`**(슬롯 키 6개 + 슬롯별 스킬 id), **`STORM_BLADE.cooldown`**(수동 사용 재사용 대기 6초) |
+| `config.js` | 13KB | **게임 수치 전부.** 능력치, 최고레벨/경험치식(`EXP_NEED` + 레벨 구간별 지수 `ranges`(`{ from, power }`)·`smooth`·레벨별 `overrides`), 처치 보너스(KILL_ATK), 귀환(`RETURN_HOME`)·사망/부활(`PLAYER_DEATH`), 스킬(**SKILL**=Rising Slash: 발동확률·계수·`facingSnap`·**`upgrades`(레벨별 범위 단계)** / **STORM_BLADE**: 발동확률·계수·지속·반경·검 수·**회전 속도 `spinSpeed`**·**초당 피해 횟수 `tickRate`**·**`upgrades`(레벨별 반경/검 수/`spinSpeed`/`tickRate` 단계)**), 구역별 체력/골드/경험치, 샌드백, 음량 기본값, **`SKILL_FX`**(스킬 이펙트 기본 ON/OFF, 꺼도 스킬 이름 글자 유지 여부), **`AUTO_ATTACK`**(자동공격 기본 ON/OFF · OFF 에서도 일반 공격 유지 옵션) · **`SKILL_BAR`**(슬롯 키 6개 + 슬롯별 스킬 id), **`STORM_BLADE.cooldown`**(수동 사용 재사용 대기 6초). ※ 아이템 관련(인벤토리 `INV_SIZE`·장비 `WEAPONS`·등급·구역왕 레어 `KING_DROP`·강화 `ENHANCE`·조합 `RECIPES`·`MISC_ITEMS`·재료 드랍)은 전부 `config-items.js` 로 이동 |
 
 ### 2-3. 게임 규칙 (로직)
 | 파일 | 크기 | 역할 |
@@ -79,6 +79,7 @@
 | `biyeonsound.js` | 7KB | **비연 소리.** `playBiyeon(이름, 배율)`(효과음, 파일 없으면 config `old` 로 대체) · `updateBiyeonSound(dt)`(main.js 가 매 프레임 — 보스전 동안 `sounds/biyeon/bgm.wav` 를 서서히 켜고 기본 배경음악은 `audio.js bgmDuck` 으로 줄임). 이름·음량·파일은 `config.js BIYEON_SOUND`. `skillsound.js` 다음에 로드 · **`stopBiyeonSounds()`**(비연전이 끝날 때 `field.js beginFieldOut` 이 부름 — 재생 중이던 비연 효과음·배경음악을 전부 즉시 멈추고, 하늘이 개는 동안 새 소리도 안 냄) · **`bsVol(이름)`**(로비 미리듣기에서 고른 소리별 음량 `localStorage biyeonVol` 이 `config.js` 의 `vol` 보다 우선) |
 | `lobby-sound.js` | 5KB | **로비 '비연 소리 미리듣기'.** 재생 크기 = 소리별 음량 × 소리 패널 효과음/배경음 값 → **게임 안과 같은 크기**. 소리마다 음량 슬라이더(저장 → 게임에도 적용) · `효과음/배경음` 마스터(게임 소리 패널과 같은 저장값) · `음량 초기화`. 목록은 `config.js BIYEON_PREVIEW.files` |
 | `render-field.js` | | 비연전 어둠·번개 + **비연전 내내 내리는 비**(`drawFieldRain`, 하늘이 어두워지면서 시작·개면서 그침. 설정 `config.js BIYEON_RAIN`) |
+| `render-biyeon-fx3.js` | | **폭풍의 눈 허리케인 + 용오름** 이펙트(모양만). 바닥은 나선 비구름 띠가 눈으로 빨려듦, 중앙은 눈에서 하늘로 솟는 밧줄형 기둥. 설정 `config-biyeon.js BIYEON_FX.eye.hurricane` (`on:false` 면 예전 모양) |
 | `skillsound.js` | 5KB | **스킬 타격음.** `playSkillHit(종류, 음량)`(종류 = `'risingSlash'` 또는 `'stormBlade'`), 고정 번호 `skillPick`(=소리1), `sounds/…/소리1.wav` 로딩(file://이면 `<audio>` 풀, http(s)이면 WebAudio 디코딩 병행). 파일을 못 읽으면 기존 `hit` 소리로 자동 대체. `audio.js` 다음에 로드 |
 
 ### 2-5. 그리기 (`render-*.js`) — 게임 규칙 없이 "모양"만 담당
@@ -88,6 +89,9 @@
 | `render-ground.js` | 7KB | **`THEME`**, `drawGround` `drawTargetMark` `drawFlag` `drawGroundItems` | 구역별 이름·색, 바닥/구역 테두리/라벨, 장식물, 자동사냥 깃발, 바닥 아이템 |
 | `render-shop.js` | 5KB | `drawShopFloor` `drawDwarf` `drawShop` | 상점 앞마당, 드워프, 상점 건물 |
 | `render-monsters.js` | 30KB | `drawMonster` `drawMonsterBase` `MONSTER_ART`(종류별 그림 함수) `ART_TOP` `ART_SHADOW` | **다크 판타지 몬스터 9종**(7차 리디자인) + 구역왕. 미리보기: `tools/monster_preview.html` |
+| `render-DarkRanger.js` | 52KB | `DarkRanger.draw` `DarkRanger.createSprite` | **다크레인저(후드 쓴 여성 궁수, 정지 상태)**. 외부 그림 파일 없이 캔버스 2D 로 그림(녹슨 흑철 판금·사슬·가죽·망토·가시 활). `createSprite(배율)` 로 한 장짜리 캔버스를 구워 씀 — 전체 후처리(입자·얼룩·범프)까지 포함이라 **한 번만 굽고 재사용**할 것 |
+| `render-DarkRanger-run.js` | 20KB | `DarkRangerRun.draw` `createSpriteSheet` `getPose` `groundSpeed` | **다크레인저 달리기 사이클**(16프레임, 왼발 접지=0). `render-DarkRanger.js` 의 `_internal` 부품을 재사용 — 그 파일 다음, `darkranger.js` 앞에 로드 |
+| `darkranger.js` | 5KB | `updateDarkRanger` `drawDarkRanger` `darkRangerSpot` | **다크레인저**: 스틱스 강에서 데스나이트 옆자리(`sideX` `offsetY`)에서 시작해 **플레이어에게 천천히 달려오는**(`config-map.js DARK_RANGER` 의 `speed` `stopDist`) 장식 캐릭터(공격·피해 없음). 달리기 그림은 프레임을 나눠 구워 끊김을 줄임. `deathknight.js` 다음에 로드, `main.js` 가 갱신·그리기(y 정렬) 호출. 끄려면 `DARK_RANGER.enabled=false` |
 | `render-player.js` | 5KB | `drawPlayer` | 기사(망토·갑옷·투구·칼·휘두르기) |
 | `render-skills.js` | 5KB | `drawSkillFloor`(방향에 맞게 회전한 범위 예고) `drawSkillSword` `drawSandbag` | Rising Slash, 샌드백 모양 |
 | `render-storm.js` | 18KB | `drawStormFloor` `drawStorm` (+ 내부: `sbLayers` `sbOpen` `sbOmega` `sbGeom` `sbBuild` `sbBladeSub` `sbDrawSword` `sbDecor`) | **Storm Blade — 붉은 검이 사방으로 펼쳐지며 빙글빙글 도는 검의 바퀴.** 꽃처럼 펼쳐지지만 꽃은 아니고, Rising Slash 와 같은 붉은 직선 검이다. 외부 라이브러리 없이 캔버스 2D + 3D 투영(아래 「6-1」). 반경·검 수는 **`storm.tier`**(skills.js)에서 읽음 |
@@ -103,19 +107,19 @@
 | 하고 싶은 일 | 필수 파일 | 비고 |
 |---|---|---|
 | **수치 조정** (공격력, 체력, 골드, 경험치, 강화 확률/비용, 무기 가격, 스킬 계수/확률, 최고 레벨 등) | `config.js` | 이 파일 하나로 끝 |
-| **새 무기 추가** | `config.js` | `WEAPONS`에 항목 추가(+ 조합법이면 `RECIPES`). 상점·인벤토리·아이콘은 `WEAPONS`를 자동으로 읽어 **다른 파일 수정 불필요** |
-| **새 잡템/소모품 추가** | `config.js`(`MISC_ITEMS`), `inventory.js`(아이콘 `iconHTML`) | 드롭시키려면 `combat.js`의 `spawnDrop` 호출부 |
+| **새 무기 추가** | `config-items.js` | `WEAPONS`에 항목 추가(+ 조합법이면 `RECIPES`). 상점·인벤토리·아이콘은 `WEAPONS`를 자동으로 읽어 **다른 파일 수정 불필요** |
+| **새 잡템/소모품 추가** | `config-items.js`(`MISC_ITEMS`), `inventory.js`(아이콘 `iconHTML`) | 드롭시키려면 `combat.js`의 `spawnDrop` 호출부 |
 | **강화·조합·판매 규칙 변경** | `shop.js`, `stats.js`, `config.js` | 확률/비용 공식은 `stats.js`, 동작은 `shop.js`의 `ACTIONS` |
 | **상점 창 구성/탭/문구 변경** | `shop.js`, `index.html`, `style.css` | 탭 버튼은 index.html, 내용은 shop.js `VIEWS` |
 | **상점 NPC·샌드백 위치** | `world.js`(`SHOP`), `config.js`(`SANDBAG`) | 모양은 `render-shop.js`, `render-skills.js` |
 | **새 구역/몬스터 추가** | `config.js`, `world.js`, `render-ground.js`, `render-monsters.js` | 아래 「3-1」 체크리스트 참고 |
 | **몬스터 처치 보상/리스폰 변경** | `combat.js`, `config.js` | `damageMonster()`. 리스폰 시간(일반 2초/왕 10초)이 코드에 직접 박혀 있음 |
 | **구역 처치 보너스(공격력 영구 상승)** | `config.js`(`KILL_ATK`), `stats.js`(`killBonus`) | 표시는 `statpanel.js` |
-| **레벨업/경험치 공식** | `config.js`(`EXP_NEED`), `stats.js`(`expNeed` `expMult`), `combat.js`(레벨업 루프) | 레벨 구간별 배율 `ranges`(+`smooth`), 특정 레벨만 직접 지정 `overrides`. 표 확인: `node tools/exp_table.js` |
+| **레벨업/경험치 공식** | `config.js`(`EXP_NEED`), `stats.js`(`expNeed` `expPower`), `combat.js`(레벨업 루프) | 레벨 구간별 지수 `ranges: [{ from: 1, power: 1 }, …]`(+`smooth`), 특정 레벨만 직접 지정 `overrides`. 표 확인: `node tools/exp_table.js` |
 | **새 스킬 추가** | `config.js`, `skills.js`, `render-skills.js`(또는 새 `render-*.js` + `index.html`), `main.js`, `combat.js`, `statpanel.js`, **`skillbar.js`** | 아래 「3-2」 체크리스트 참고 (`audio.js`는 새 효과음이 필요할 때) |
 | **Auto Attack ON/OFF 동작·기본값·Z 기본공격·Space 토글 변경** | `config.js`(`AUTO_ATTACK`), `hud.js`(`setAutoAtk` `toggleAutoAtk`), `input.js`(Z `zAtk`·Space), `main.js`(일반 공격 조건 `zNow`), `skills.js`(`tryProcSkills` 첫 줄 `if (!autoAtk) return`) | OFF 에서도 일반 공격을 유지하고 싶으면 `AUTO_ATTACK.offKeepsBasicAttack = true` 한 줄 |
 | **스킬 바 키/슬롯 배치·모양·상세 문구 변경** | `config.js`(`SKILL_BAR`), `skillbar.js`(`SKILL_DEFS`), `style.css`(「8」), `index.html`(`#skillBar`) | 키는 `KeyboardEvent.code` 문자열. 슬롯 수를 바꾸면 `keys`·`slots` 길이를 같게 하고 `style.css`의 `--ksz` 폭 계산(`/6`)·`#skSlots` 열 수도 고칠 것 |
-| **스킬 수동 사용/쿨다운 규칙** | `skills.js`(`manualCast` `skillCd` `stormCd`), `config.js`(`SKILL.cooldown` / `STORM_BLADE.cooldown`) | Rising Slash 쿨다운은 자동 발동과 **공유**, Storm Blade 쿨다운은 **수동 전용**(자동 확률 발동엔 없음) |
+| **스킬 수동 사용/쿨다운 규칙** | `skills.js`(`manualCast` `skillCd` `stormCd`), `config.js`(`SKILL.cooldown` / `STORM_BLADE.cooldown`) | Rising Slash · Storm Blade 쿨다운 모두 **수동 사용(자동공격 OFF) 전용** — 자동공격 ON 의 확률 발동에는 쿨타임이 없고 발동 확률(`procChance`)만 적용 |
 | **Storm Blade 범위 단계(Lv.1→Lv.2…) 조정** | `config.js`(`STORM_BLADE.upgrades`) | 레벨·반경(px, 한 칸=90px)만 고치면 끝. `blades`(바깥 겹 검 수)·`coefficient`·`duration`은 쓰면 그 단계부터 바뀌고 생략하면 앞 단계 값 유지. ⚠ 검 수가 늘면 그리는 검이 비례해 늘어남(전체 ≈ 바깥 겹의 3.25배, 「8」 참고) |
 | **Rising Slash 범위 단계(Lv.1→Lv.2…) 조정** | `config.js`(`SKILL.upgrades`) | 레벨·가로·세로(칸)만 고치면 끝. 계수를 단계별로 바꾸려면 항목에 `coefficient` 추가 |
 | **Rising Slash 발동 방향** | `config.js`(`SKILL.facingSnap` 0/4/8), `skills.js`(`facingVec`) | 기준은 `player.dir`(마지막으로 움직인 방향) |
@@ -126,7 +130,7 @@
 | **조작/이동 변경** (키, 조이스틱, 터치) | `input.js`, `main.js` | 이동 키는 `input.js`의 `keys`(방향키만) + `main.js`의 `kx/ky`. 속도 값은 `config.js`(`PLAYER_STATS`) |
 | **상호작용(Z) 변경/추가** | `input.js`(`interact`, `INTERACT_KEY`) | 줍기 `inventory.js`(`pickGroundNear`), 상점 `shop.js`(`openShop`/`closeShop`), 안내 문구 `index.html`(`#shopOpenBtn`) |
 | **인벤토리 드래그 앤 드롭(바닥에 떨어뜨리기) 변경** | `inventory.js`(`dragStart` `dragEnd` `dropItem(i, n, x, y)`), `style.css`(`#dragGhost` `.slot.drag`) | 포인터 이벤트라 마우스·터치 공통. 게임 캔버스(`cv`) 위에서만 드롭 인정, UI 위·ESC 는 취소. 월드 좌표 = 화면/`zoom` + `camX/camY` |
-| **인벤토리 변경** (칸 수, 스택, 자동 장착 규칙, 아이템 메뉴) | `inventory.js`, `config.js`(`INV_SIZE` `STACK_MAX`), `style.css`(`#inv` `.slot`) | **칸 수를 바꿀 땐 `style.css`의 `.slot` 폭 계산 `calc((100vw - 80px)/6)` 의 6도 같이 고칠 것.** 줄이면 옛 저장의 넘치는 칸은 `inventory.js` 상단의 이전 처리(합치기 → 빈칸 → 바닥)로 보존됨 |
+| **인벤토리 변경** (칸 수, 스택, 자동 장착 규칙, 아이템 메뉴) | `inventory.js`, `config-items.js`(`INV_SIZE` `STACK_MAX`), `style.css`(`#inv` `.slot`) | **칸 수를 바꿀 땐 `style.css`의 `.slot` 폭 계산 `calc((100vw - 80px)/6)` 의 6도 같이 고칠 것.** 줄이면 옛 저장의 넘치는 칸은 `inventory.js` 상단의 이전 처리(합치기 → 빈칸 → 바닥)로 보존됨 |
 | **스탯 창 항목 추가/수정** | `statpanel.js`, `stats.js` | 디자인은 `style.css`(`.srow` `.zt`) |
 | **HUD / 버튼 / 알림 문구** | `index.html`, `hud.js`, `style.css` | 버튼 추가 시 index.html의 `#hud .actions` |
 | **UI 색·글꼴·레이아웃** | `style.css` | 색 변수는 파일 맨 위 `:root` |
@@ -213,7 +217,10 @@
 
 | 이름 | 정의 | 주로 쓰는 곳 |
 |---|---|---|
-| `WEAPONS` `ENHANCE` `RECIPES` `SKILL` `STORM_BLADE` `ZONE_*` `KILL_ATK` `SANDBAG` `PLAYER_STATS` | config.js | stats, world, shop, inventory, combat, skills, statpanel |
+| `WEAPONS` `ENHANCE` `RECIPES` `KING_DROP` `MISC_ITEMS` `MATERIAL_DROP` | config-items.js | stats, world, shop, inventory, combat, skills, statpanel |
+| `SKILL` `STORM_BLADE` `KILL_ATK` `PLAYER_STATS` `EXP_NEED` `RETURN_HOME` `PLAYER_DEATH` | config.js | stats, shop, playerhp, combat, skills, statpanel |
+| `ZONE_*` `KING_RESPAWN` `PLAYER_HP` | config-world.js | world, combat, playerhp |
+| `SANDBAG` | config-map.js | world |
 | `state` `K` `saveCore` `put` `num` | save.js | 거의 전부 (audio.js도 `num`/`put` 사용) |
 | `CELL` `BLOCK` `GAP` `ZONES` `SHOP` `WORLD` `TYPES` `monsters` `targets` `dummies` `blockOrigin` | world.js | main, combat, skills, shop, input, render-* |
 | `atkPower` `atkSpeed` `moveSpeed` `expNeed` `fmt` | stats.js | combat, skills, shop, hud, statpanel, inventory |
@@ -327,5 +334,5 @@
 
 > **config.js 분할(14차):** 88KB 였던 `config.js` 를 `config.js`(능력치·무기·강화·조합·스킬) · `config-world.js`(구역 몬스터·구역왕·플레이어 HP) · `config-boss.js`(비연·해골·진주·네크로맨서) · `config-map.js`(맵·지상·데스나이트·샌드백·소리 기본값·줌) · `config-items.js`(인벤토리·귀환·사망/부활·재료) · `config-sound.js`(네크로맨서 소리) 로 나눴습니다. 내용은 그대로, `index.html` 에서 이 순서대로 로드합니다. 아래 표/주석의 `config.js XXX` 는 해당 `config-*.js` 안에 있습니다.
 
-> **render 파일 분할(14차):** `render-monsters.js`(85KB)는 `render-monsters.js`(그림 도구 `MONSTER_KIT` · `MONSTER_ART` 상자 · `drawMonster`/`drawMonsterBase` · `ART_TOP`/`ART_SHADOW`) + 맵별 그림 5개 `render-monsters-forest/cave/coast/ruins/demon.js` 로, `render-necro.js`(99KB)는 `render-necro-art.js`(본체 그림) · `render-necro.js`(게임에 그리기·수확) · `render-necro-fx.js`(손아귀·영혼 흡수) · `render-necro-ult.js`(영혼 대폭발) 로 나눴습니다. 새 몬스터 그림은 해당 맵 파일에 `art.키 = (R, t, now, ph, fine) => {...}` 형태로 추가하고, `index.html` 로드 순서(`render-monsters.js` → `render-monsters-*.js`, `render-necro-art.js` → `render-necro.js` → `-fx` → `-ult`)는 바꾸지 마세요. 또 `index.html` 에서 `render-offscreen.js` 가 3번 중복 로드되던 것을 1번으로 정리했습니다.
+> **render 파일 분할(14차):** `render-monsters.js`(85KB)는 `render-monsters.js`(그림 도구 `MONSTER_KIT` · `MONSTER_ART` 상자 · `drawMonster`/`drawMonsterBase` · `ART_TOP`/`ART_SHADOW`) + 맵별 그림 5개 `render-monsters-forest/cave/coast/ruins/demon.js` 로, `render-necro.js`(99KB)는 `render-necro-art.js`(본체 그림) · `render-necro.js`(게임에 그리기) · `render-necro-fx.js`(손아귀·영혼 흡수) 로 나눴습니다. (※ `render-necro-ult.js` 는 영혼 대폭발 삭제와 함께 제거됨) 새 몬스터 그림은 해당 맵 파일에 `art.키 = (R, t, now, ph, fine) => {...}` 형태로 추가하고, `index.html` 로드 순서(`render-monsters.js` → `render-monsters-*.js`, `render-necro-art.js` → `render-necro.js` → `-fx`)는 바꾸지 마세요. 또 `index.html` 에서 `render-offscreen.js` 가 3번 중복 로드되던 것을 1번으로 정리했습니다.
 > 쓰이지 않던 옛 파일 `render.js`(42KB)는 삭제했습니다. 파일 안의 "render.js에서 분리됨" 주석은 옛 기록일 뿐입니다.

@@ -15,7 +15,7 @@ const MAP_PORTALS = MAPS.map((_, m) => {
   return list;
 });
 /* 지상 테스트 포털: 고블린 동굴(2번 맵) 위쪽 ↔ 지상 아래쪽 (config.js SURFACE.testPortal). test = 네크로맨서의 즉사 손아귀를 붙이지 않음 */
-const SURFACE_UP   = { kind: 'up',   test: true, x: mapRect(1).x + GRID_X + BLOCK * 1.5 + GAP, y: 230, rgba: 'rgba(255,60,60,', label: '지상 (테스트) · ' + SURFACE.name };
+const SURFACE_UP   = { kind: 'up',   test: true, x: mapRect(1).x + GRID_X + BLOCK * 1.5 + GAP, y: 230, rgba: 'rgba(90,225,205,', label: '지상 (테스트) · ' + SURFACE.name };
 const SURFACE_DOWN = { kind: 'down', test: true, x: SURFACE_AREA.x + SURFACE_AREA.w / 2, y: SURFACE_AREA.h - 160, rgba: 'rgba(150,120,255,', label: '고블린 동굴로 내려가기' };
 if (SURFACE.testPortal) MAP_PORTALS[1].push(SURFACE_UP);
 const mapPortalsHere = () => { if (inSurface()) return [SURFACE_DOWN]; const m = mapNow(); return m < MAP_COUNT ? MAP_PORTALS[m] : []; };   // 지금 맵의 포털
@@ -28,7 +28,7 @@ function travelSurface(p){   // 지상 ↔ 고블린 동굴
   resetMove(); savePos();
   addBurst(player.x, player.y, 1.6);
   const name = up ? SURFACE.name : MAPS[1].name;
-  play('levelup', .4); toast(name + ' 도착'); callout(name, up ? '#ff6a5a' : '#ffe9a8');
+  play('levelup', .4); toast(name + ' 도착'); callout(name, up ? '#7af0d8' : '#ffe9a8');
 }
 
 function travelMap(p){

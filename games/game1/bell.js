@@ -1,8 +1,8 @@
 /* ==============================================================
    bell.js — 비연의 종 (초원의 숲 몬스터 처치 → 낮은 확률로 종 소환 → Z 로 울리면 비연 출현)
-   · 비연이 출현하는 맵(BIYEON_BOSS.zone 이 속한 맵 = 초원의 숲)의 일반 몬스터·구역왕을 처치할 때마다 확률(config.js BIYEON_BELL)로
+   · 비연이 출현하는 맵(BIYEON_BOSS.zone 이 속한 맵 = 초원의 숲)의 일반 몬스터·구역왕을 처치할 때마다 확률(config-biyeon.js BIYEON_BELL)로
      그 맵 구역 안 무작위 자리에 종이 나타난다. 종은 한 번에 하나, 울릴 때까지(seconds 가 0 이면) 사라지지 않는다.
-   · 상태는 저장하지 않는다(새로고침하면 종이 사라짐). 그리기는 render-bell.js. 수치는 config.js BIYEON_BELL.
+   · 상태는 저장하지 않는다(새로고침하면 종이 사라짐). 그리기는 render-bell.js. 수치는 config-biyeon.js BIYEON_BELL.
    · 호출 위치: combat.js(bellKill) · input.js(bellInteract / bellTapAt) · main.js(updateBell · drawBell) · field.js 쪽 fieldBusy 와 맞물림
    ============================================================== */
 "use strict";
@@ -23,14 +23,14 @@ function spawnBell(){
 /* 몬스터를 처치할 때마다 combat.js 가 부른다 */
 function bellKill(m){
   const C = BIYEON_BELL;
-  if (!C.enabled || m.temp || m.boss || m.nec || m.map !== bellMap()) return;
+  if (!C.enabled || m.temp || m.bossId || m.map !== bellMap()) return;
   if (bell || duel.field) return;           // 종이 이미 있거나, 전투 구역·비연 보스전 중이면 굴리지 않음
   if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnBell();
 }
 
 /* 종소리 합성 — 쇠종 배음(부분음) 여러 개를 겹쳐 지수로 줄어드는 소리. offset = 지금부터 몇 초 뒤에 칠지 */
 function bellStrike(offset, vol){
-  if (!offset && playBiyeon('bell_ring', vol)) return;   // sounds/biyeon/bell_ring.mp3 (config.js BIYEON_SOUND) — 파일이 없을 때만 아래 합성 종소리
+  if (!offset && playBiyeon('bell_ring', vol)) return;   // sounds/biyeon/bell_ring.mp3 (config-biyeon.js BIYEON_SOUND) — 파일이 없을 때만 아래 합성 종소리
   vol *= sfxVol;
   if (!audioReady || vol < .002) return;
   if (AC && AC.state === 'running' && webAudioOK()) {
@@ -68,7 +68,7 @@ function bellTapAt(wx, wy){
 function bellSummon(){
   const z = BIYEON_BOSS.zone, p = { x: bell.x, y: bell.y, zone: z };
   bell = null;
-  startFieldBoss(z, p);   // field.js
+  startBiyeonField(z, p);   // field.js
 }
 
 /* 매 프레임 (main.js) */

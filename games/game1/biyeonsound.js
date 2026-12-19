@@ -1,6 +1,6 @@
 /* ==============================================================
    biyeonsound.js — 비연 소리 (audio.js · skillsound.js 다음에 로드)
-   비연과 관련된 모든 소리를 sounds/biyeon/ 폴더의 파일로 재생한다 (이름·음량은 config.js BIYEON_SOUND).
+   비연과 관련된 모든 소리를 sounds/biyeon/ 폴더의 파일로 재생한다 (이름·음량은 config-biyeon.js BIYEON_SOUND).
    · playBiyeon(이름, 음량배율)  : 효과음 재생. 처리했으면 true, 파일을 못 쓰고 옛 소리(old)도 없으면 false (bell.js 가 그때 합성 종소리를 냄)
    · updateBiyeonSound(dt)       : 매 프레임(main.js). 비연 보스전 동안 배경음악(bgm)을 서서히 켜고 끈다. 기본 배경음악은 같은 속도로 줄였다가 되돌림 (audio.js bgmDuck)
    · 파일을 못 불러오면(없거나 막힘) 그 소리는 config 의 old(기존 효과음)로 자동 대체 → 게임은 항상 소리가 난다.
@@ -134,7 +134,7 @@ function bsBgmWanted(){
   if (!BIYEON_SOUND.enabled || !C.enabled || !C.file || bsB.failed || IN_LOBBY || !audioReady) return false;
   const F = duel.field;
   if (F) return !F.won && (F.phase === 'fight' || (F.phase === 'intro' && C.from === 'intro'));      // 현장 보스전 (field.js) — 비연을 쓰러뜨리거나 'out' 이 되면 꺼짐
-  const b = duel.boss;
+  const b = duel.biyeon;
   return false;
 }
 function bsBgmRun(){

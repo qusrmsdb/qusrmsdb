@@ -25,7 +25,7 @@ const SKILL_DEFS = {
     rows: () => {
       const t = skillTier(), nu = nextUpgrade();
       return [
-        ['재사용 대기', secTxt(t.cooldown)],
+        ['재사용 대기', secTxt(t.cooldown) + ' (수동 사용)'],
         ['피해', '공격력 × ' + t.coefficient + '  (≈ ' + fmt(atkPower() * t.coefficient) + ')'],
         ['범위', t.width + '×' + t.length + '칸 · 바라보는 방향'],
         ['다음 강화', nu ? 'Lv ' + nu.level + ' → ' + nu.width + '×' + nu.length + '칸' + (nu.coefficient != null && nu.coefficient !== t.coefficient ? ' · 계수 ×' + nu.coefficient : '') + (nu.cooldown != null && nu.cooldown !== t.cooldown ? ' · 쿨타임 ' + secTxt(nu.cooldown) : '') : '최대 단계'],
@@ -104,7 +104,7 @@ function showTip(){
 const flashSlot = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function useSkillSlot(i){
   if (autoAtk) { flashSlot(skSlotEls[i], 'deny'); return; }   // 자동사냥 ON → 스킬 잠김
-  if (sheet.classList.contains('open') || statPanel.classList.contains('show')) return;   // 상점·스탯 창이 열려 있으면 사용 안 함
+  if (sheet.classList.contains('open') || statPanel.classList.contains('show') || bossPanelOpen()) return;   // 상점·스탯 창이 열려 있으면 사용 안 함
   const id = SKILL_BAR.slots[i], el = skSlotEls[i], d = id && SKILL_DEFS[id];
   if (!d) { flashSlot(el, 'deny'); return; }
   const r = manualCast(id);

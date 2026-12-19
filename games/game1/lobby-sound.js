@@ -1,8 +1,8 @@
 /* ==============================================================
-   lobby-sound.js — 로비 '비연 소리 미리듣기' (config.js BIYEON_PREVIEW)
+   lobby-sound.js — 로비 '비연 소리 미리듣기' (config-biyeon.js BIYEON_PREVIEW)
    · 캐릭터 선택(로비) 화면에서만 동작. 게임 안 소리 시스템(audio.js 등)과 무관하게 <audio> 로 바로 재생 → file:// 더블클릭 실행에서도 됨
    · BIYEON_PREVIEW.enabled 가 false 면 버튼도 창도 만들지 않음
-   · 목록은 config.js BIYEON_PREVIEW.files (파일 이름 · 설명 · 분류)
+   · 목록은 config-biyeon.js BIYEON_PREVIEW.files (파일 이름 · 설명 · 분류)
    · ★ 음량은 게임 안과 똑같이 맞춘다:  재생 음량 = 그 소리의 음량(BIYEON_SOUND 의 vol, 또는 아래 슬라이더로 고친 값) × 소리 패널의 효과음/배경음 값(localStorage sfxVol · bgmVol)
      소리마다 있는 슬라이더로 고친 값은 localStorage 'biyeonVol' ({ 이름: 0~1 }) 에 저장 → 게임 안(biyeonsound.js bsVol)이 그대로 읽어 씀.
      창 위쪽 '효과음 / 배경음' 슬라이더는 게임 안 소리 패널의 슬라이더와 같은 저장값이다.
@@ -26,7 +26,7 @@ if (typeof IN_LOBBY !== 'undefined' && IN_LOBBY && typeof BIYEON_PREVIEW !== 'un
     let sfxM = readMaster('sfxVol', SD.sfxDefault);
     let bgmM = readMaster('bgmVol', (function () { try { return localStorage.getItem('bgm') === 'off' ? 0 : SD.bgmDefault; } catch (e) { return SD.bgmDefault; } })());
 
-    /* 파일 → 게임 안 소리 이름 (config.js BIYEON_SOUND). 게임이 쓰지 않는 파일은 name 이 없고, 이 창 안에서만 쓰는 음량을 가짐 */
+    /* 파일 → 게임 안 소리 이름 (config-biyeon.js BIYEON_SOUND). 게임이 쓰지 않는 파일은 name 이 없고, 이 창 안에서만 쓰는 음량을 가짐 */
     const nameOf = {};
     Object.keys(SND.sfx || {}).forEach(n => { if (SND.sfx[n] && SND.sfx[n].file) nameOf[SND.sfx[n].file] = n; });
     if (SND.bgm && SND.bgm.file) nameOf[SND.bgm.file] = 'bgm';

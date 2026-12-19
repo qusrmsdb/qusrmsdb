@@ -2,11 +2,11 @@
    portrait.js — 캐릭터 초상화 (하단 UI 왼쪽 상자 + 로비 카드)
 
    ★ 초상화를 내 그림으로 바꾸는 법 (sounds 폴더와 같은 방식)
-       game/portraits/ 폴더에  knight.png · archer.png · mage.png  파일을 넣으면 끝.
+       game/portraits/players/ 폴더에  knight.png · archer.png · mage.png  파일을 넣으면 끝.  (보스 초상화는 portraits/boss/ — boss.js)
        (직업 id 이름 그대로 — 기사 knight / 궁수 archer / 마법사 mage. 같은 이름으로 덮어쓰면 바로 교체됨)
        · 정사각형 그림 권장 (예: 512×512). 상자에 꽉 차게 잘려 보이니 얼굴·상체를 가운데 위쪽에 두세요.
        · 파일이 없거나 이름이 틀리면 아래 임시 SVG 그림으로 자동 대체됩니다 (게임이 멈추지 않음).
-       · 폴더 이름을 바꾸고 싶으면 config.js 의 PORTRAIT.dir.  모든 직업이 같은 그림 한 장을 쓰고 싶으면 PORTRAIT.src.
+       · 폴더 이름을 바꾸고 싶으면 config.js 의 PORTRAIT.dir (보스는 PORTRAIT.bossDir).  모든 직업이 같은 그림 한 장을 쓰고 싶으면 PORTRAIT.src.
    portraitSVG(직업, id접두어) 는 이름은 그대로지만 지금은 <img> 를 돌려준다 (로비 카드와 하단 UI 가 같이 씀).
    (게임 규칙 없이 화면 표시만 담당)
    ============================================================== */
@@ -120,10 +120,10 @@ function portraitFallback(cls, u){
 function portraitSrc(cls){
   const P = (typeof PORTRAIT !== 'undefined') ? PORTRAIT : {};
   if (P.src) return P.src;
-  return (P.dir || 'portraits').replace(/\/+$/, '') + '/' + (CLASSES[cls] ? cls : 'knight') + '.png';
+  return (P.dir || 'portraits/players').replace(/\/+$/, '') + '/' + (CLASSES[cls] ? cls : 'knight') + '.png';
 }
 
-// 로비 카드·하단 UI 가 쓰는 초상화 HTML: portraits/<직업>.png 를 보여 주고, 파일이 없으면 임시 SVG 로 되돌린다
+// 로비 카드·하단 UI 가 쓰는 초상화 HTML: portraits/players/<직업>.png 를 보여 주고, 파일이 없으면 임시 SVG 로 되돌린다
 function portraitSVG(cls, u){
   cls = CLASSES[cls] ? cls : 'knight'; u = u || 'p';
   return '<img src="' + portraitSrc(cls) + '" alt="" draggable="false" onerror="this.outerHTML=portraitFallback(\'' + cls + '\',\'' + u + '\')">';

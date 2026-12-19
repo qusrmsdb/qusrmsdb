@@ -21,7 +21,7 @@ const URL = process.env.GAME_URL || 'http://localhost:8765/index.html', OUT = pr
 
   // 시전 횟수 세기: castSkill/startStorm 을 감싼다 (쿨다운·지속시간은 시간이 지나면 변하므로 상태값 대신 횟수로 확인)
   const countCasts = (page) => page.evaluate(() => { window.__rs = 0; window.__sb = 0; const a = castSkill, b = startStorm;
-    castSkill = function (f) { window.__rs++; return a(f); }; startStorm = function () { window.__sb++; return b(); }; });
+    castSkill = function (f, m) { window.__rs++; return a(f, m); }; startStorm = function () { window.__sb++; return b(); }; });
   const casts = (page) => page.evaluate(() => window.__rs + window.__sb);
 
   /* ---------- A. 기본값(ON): 스킬 바 숨김, QWEASD 무반응, 일반 공격 + 확률 발동 ---------- */

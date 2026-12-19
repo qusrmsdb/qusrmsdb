@@ -4,7 +4,7 @@
    상호작용: 오직 Z 키 (상점 열기/닫기 · 바닥 아이템 줍기 · 맵 포털). 터치 기기만 탭 보조 허용.
    Z 기본공격: 자동사냥 ON/OFF 와 상관없이, 상호작용할 게 없으면 Z(누르고 있으면 계속)가 기본 공격이 된다 — 사거리 안에 적이 없으면 허공 공격 (main.js 가 zAtk 를 읽음).
    Space: 자동사냥 ON/OFF 토글 (예전 '자동사냥' 과 'Auto Attack' 을 하나로 합침).
-   B: 귀환 (2초 시전 — shop.js returnHome, 키는 config.js RETURN_HOME.key). I: 가방(6x3) 열기/닫기 (inventory.js toggleBag, 키는 config.js BAG_KEY).
+   B: 귀환 (2초 시전 — shop.js returnHome, 키는 config.js RETURN_HOME.key). I: 가방(6x3) 열기/닫기 (inventory.js toggleBag, 키는 config-items.js BAG_KEY).
    스킬 사용: 자동사냥 OFF 일 때만(ON 이면 스킬 바 잠김) Q W E A S D (SKILL_BAR.keys) → useSkillSlot() (skillbar.js). 상호작용이 아니라 '전투 키'라 Z 규칙과 별개.
    ============================================================== */
 "use strict";
@@ -43,7 +43,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
     const used = interact(e.repeat);
     // 처음 누른 순간 상호작용할 게 없었으면(ON/OFF 무관), 키를 누르고 있는 동안 기본 공격
-    if (!used && !e.repeat && !statPanel.classList.contains('show')) zAtk = true;
+    if (!used && !e.repeat && !statPanel.classList.contains('show') && !bossPanelOpen()) zAtk = true;
   }
   else if (e.code === 'Space') {
     // 자동사냥 ON/OFF 토글 (누르고 있어도 한 번만 / 선택 상자·슬라이더에 포커스가 있으면 무시)
@@ -55,7 +55,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === RETURN_HOME.key) {
     // B = 귀환 (2초 시전 — shop.js returnHome). 입력 상자에 포커스가 있거나 스탯 창이 열려 있으면 무시
     const tag = e.target && e.target.tagName;
-    if (e.repeat || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || statPanel.classList.contains('show')) return;
+    if (e.repeat || tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || statPanel.classList.contains('show') || bossPanelOpen()) return;
     e.preventDefault(); returnHome();
   }
   else if (e.code === BAG_KEY) {

@@ -1,10 +1,11 @@
 /* ==============================================================
-   render-bosshud.js — 비연전 상단 보스 체력바 (화면 위쪽 가로로 긴 바 + 보스 초상화)
-   · 비연전이 '시작될 때'(현장 보스전은 등장 연출이 끝나 공격을 시작할 때, 비밀 전투 구역은 입장 즉시) 위에서 스르륵 내려오고,
+   render-bosshud.js — 보스전 상단 보스 체력바 (화면 위쪽 가로로 긴 바 + 보스 초상화)   ※ 보스 전체를 다루는 파일 (비연 · 네크로맨서 …)
+   · 보스전이 '시작될 때'(비연은 등장 연출이 끝나 공격을 시작할 때, 네크로맨서는 그 맵에 서 있는 동안) 위에서 스르륵 내려오고,
      보스가 사라지면 위로 올라가며 사라짐. 그리는 것만 담당 (게임 규칙 없음).
-   · 체력바: 남은 체력(붉은색) + 방금 깎인 만큼 잠깐 남는 노란 잔상 + 숫자(현재/최대) + 상승 기류 발동선(config.js BIYEON_AI.updraft.triggerHp)
-   · 초상화: render-boss.js 의 biyeonArt 로 비연의 머리 부분을 한 번만 오프스크린에 구워 둠 (매 프레임 다시 그리지 않음)
-   · main.js 의 frame() 끝(화면 좌표 구간)에서 drawBossHud() 를 부름. render-boss.js 뒤에 로드.
+   · 지금 어떤 보스가 싸우는 중인지는 아래 BOSS_LIVE (보스 id → 체력 상태를 돌려주는 함수). 보스를 늘리면 거기 한 줄 추가.
+   · 체력바: 남은 체력(붉은색) + 방금 깎인 만큼 잠깐 남는 노란 잔상 + 숫자(현재/최대) + (비연) 상승 기류 발동선(config-biyeon.js BIYEON_AI.updraft.triggerHp)
+   · 초상화: portraits/boss/<id>.png (boss.js bossPortraitSrc). 파일이 없으면 게임 그림에서 한 번만 잘라 구움 (BOSS_FACE) — 매 프레임 다시 그리지 않음
+   · main.js 의 frame() 끝(화면 좌표 구간)에서 drawBossHud() 를 부름. render-biyeon.js · render-necro-art.js 뒤에 로드.
    ★ 크기·색은 아래 BOSS_HUD 값만 고치면 됨.
    ============================================================== */
 "use strict";
@@ -28,25 +29,24 @@ function bossHudLayout(){
   return { P, PW: Math.round(P * H.wide), W, x0, top, s: P / 128, bottom: top + P };
 }
 
-// 초상화 그림: portraits/biyeon.png · portraits/necromancer.png (파일이 없으면 게임 그림에서 잘라 씀)
+// 초상화 그림: portraits/boss/<보스 id>.png (config-boss.js BOSSES · 경로는 boss.js bossPortraitSrc)
 const bossImg = {};
-for (const id of ['biyeon', 'necromancer']) {
-  const im = new Image();
-  im.src = ((typeof PORTRAIT !== 'undefined' && PORTRAIT.dir) || 'portraits').replace(/\/+$/, '') + '/' + id + '.png';
-  bossImg[id] = im;
-}
-function drawBossPortrait(nec, x, y, PW, P){
-  const im = bossImg[nec ? 'necromancer' : 'biyeon'];
+for (const b of BOSSES) { const im = new Image(); im.src = bossPortraitSrc(b); bossImg[b.id] = im; }
+// 파일이 없을 때 쓰는 임시 초상화 — 보스 id → 액자 크기에 맞춘 캔버스를 돌려주는 함수 (아래에 있음). 없는 보스는 빈 액자
+const BOSS_FACE = { biyeon: () => biyeonPortraitCanvas(), necromancer: () => necroPortraitCanvas() };
+function drawBossPortrait(id, x, y, PW, P){
+  const im = bossImg[id], face = BOSS_FACE[id];
   ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, PW, P, 12); ctx.clip();
-  if (im.complete && im.naturalWidth) {   // 비율이 달라도 가운데를 꽉 차게
+  if (im && im.complete && im.naturalWidth) {   // 비율이 달라도 가운데를 꽉 차게
     const s = Math.max(PW / im.naturalWidth, P / im.naturalHeight), sw = PW / s, sh = P / s;
     ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, PW, P);
-  } else ctx.drawImage(nec ? necroPortraitCanvas() : bossPortraitCanvas(), x, y, PW, P);
+  } else if (face) ctx.drawImage(face(), x, y, PW, P);
+  else { ctx.fillStyle = '#132319'; ctx.fillRect(x, y, PW, P); }
   ctx.restore();
 }
 
 // 초상화: 비연 그림을 머리 중심으로 잘라서 둥근 사각 액자 안에 한 번만 그림
-function bossPortraitCanvas(){
+function biyeonPortraitCanvas(){
   const P = BOSS_HUD.portrait, PW = Math.round(P * BOSS_HUD.wide), d = Math.min(2, window.devicePixelRatio || 1), key = P + '|' + PW + '|' + d + '|' + BOSS_HUD.cropW;
   if (bossHud.cv && bossHud.cvKey === key) return bossHud.cv;
   const cv = document.createElement('canvas'); cv.width = Math.ceil(PW * d); cv.height = Math.ceil(P * d);
@@ -82,14 +82,26 @@ function necroPortraitCanvas(){
   return necroFace = cv;
 }
 
+/* 지금 체력바에 띄울 보스 — 보스 id → { name, hp, max } 또는 null (싸우는 중이 아님). BOSSES 순서대로 보고 먼저 걸리는 보스를 띄움 */
+const BOSS_LIVE = {
+  biyeon: () => {   // 현장 보스전: 등장 연출(hidden · intro)이 끝난 뒤부터
+    const b = biyeonCur();
+    return b && b.tg && !b.hidden && !b.intro ? { name: b.name, hp: b.tg.hp, max: b.tg.maxHp } : null;
+  },
+  necromancer: () => {   // 고블린 동굴에 서 있는 동안
+    const m = necromancer;
+    return monsters.includes(m) && mapNow() === m.map ? { name: m.t.name, hp: m.hp, max: m.maxHp } : null;
+  },
+};
+function bossLiveNow(){
+  for (const b of BOSSES) { const f = BOSS_LIVE[b.id], s = f && f(); if (s) return { id: b.id, name: s.name, hp: Math.max(0, s.hp), max: s.max }; }
+  return null;
+}
+
 function drawBossHud(){
   const now = performance.now(), dt = Math.min(.1, (now - bossHud.t) / 1000); bossHud.t = now;
-  const b = typeof biyeonCur === 'function' ? biyeonCur() : null;
-  const bi = !!(b && b.tg && !b.hidden && !b.intro);
-  const nm = !bi && monsters.includes(necromancer) && mapNow() === necromancer.map ? necromancer : null;
-  const on = bi || !!nm;
-  if (bi) bossHud.last = { name: b.name, hp: Math.max(0, b.tg.hp), max: b.tg.maxHp };
-  else if (nm) bossHud.last = { name: nm.t.name, hp: Math.max(0, nm.hp), max: nm.maxHp, nec: true, inv: nm.invincible };
+  const live = bossLiveNow(), on = !!live;
+  if (live) bossHud.last = live;
   if (on && !bossHud.shown) { bossHud.lag = bossHud.last.hp / bossHud.last.max; }   // 새 전투 시작: 잔상 초기화
   bossHud.shown = on;
   bossHud.a += ((on ? 1 : 0) - bossHud.a) * Math.min(1, dt * 7);
@@ -115,19 +127,19 @@ function drawBossHud(){
   ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(Math.max(18, 27 * s)) + 'px Hahmlet, serif';
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,6,10,.9)'; ctx.strokeText(L.name, bx, by - 9); ctx.fillStyle = '#f3d58a'; ctx.fillText(L.name, bx, by - 9);
   ctx.textAlign = 'right'; ctx.font = '600 ' + Math.round(Math.max(12, 17 * s)) + 'px Pretendard, sans-serif'; ctx.fillStyle = 'rgba(240,226,200,.92)';
-  ctx.fillText(L.inv ? '무적' : fmt(Math.ceil(L.hp)) + ' / ' + fmt(L.max) + '  (' + Math.ceil(ratio * 100) + '%)', bx + bw, by - 9);
+  ctx.fillText(fmt(Math.ceil(L.hp)) + ' / ' + fmt(L.max) + '  (' + Math.ceil(ratio * 100) + '%)', bx + bw, by - 9);
   // 체력바
   ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(bx - 2, by - 1, bw + 4, barH + 2);
   ctx.fillStyle = '#ffe08a'; ctx.fillRect(bx, by, bw * bossHud.lag, barH);                // 방금 깎인 잔상
   const hg = ctx.createLinearGradient(0, by, 0, by + barH); hg.addColorStop(0, '#ff7a66'); hg.addColorStop(1, '#a01a24');
   ctx.fillStyle = hg; ctx.fillRect(bx, by, bw * ratio, barH);
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(bx, by, bw * ratio, 3);              // 윗면 광택
-  if (!L.nec && typeof BIYEON_AI !== 'undefined' && BIYEON_AI.updraft && BIYEON_AI.updraft.triggerHp > 0 && BIYEON_AI.updraft.triggerHp < 1) {   // 상승 기류 발동 체력선
+  if (L.id === 'biyeon' && typeof BIYEON_AI !== 'undefined' && BIYEON_AI.updraft && BIYEON_AI.updraft.triggerHp > 0 && BIYEON_AI.updraft.triggerHp < 1) {   // 상승 기류 발동 체력선
     const tx = bx + bw * BIYEON_AI.updraft.triggerHp; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(Math.round(tx) - 1, by - 2, 2, barH + 4);
   }
   ctx.strokeStyle = 'rgba(222,178,92,.9)'; ctx.lineWidth = 1.4; ctx.strokeRect(bx - 2, by - 1, bw + 4, barH + 2);
   // 초상화 + 금 테두리
-  drawBossPortrait(L.nec, px, py, PW, P);
+  drawBossPortrait(L.id, px, py, PW, P);
   ctx.beginPath(); ctx.roundRect(px, py, PW, P, 12); ctx.strokeStyle = '#e0b45a'; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.beginPath(); ctx.roundRect(px + 3, py + 3, PW - 6, P - 6, 9); ctx.strokeStyle = 'rgba(40,22,10,.7)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.restore();

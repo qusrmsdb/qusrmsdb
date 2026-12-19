@@ -22,7 +22,7 @@ function updateNecroNight(dt){
     if (skull && skull.map !== cm) skull = null;
     if (pearl && pearl.map !== cm) pearl = null;
     if (duel.field && duel.field.map !== cm) fieldAbort('비연이 소멸했어요');
-    if (monsters.includes(necromancer) && necromancer.map !== cm) { necroVanish(); necroBlast = null; nightK = 0; }
+    if (monsters.includes(necromancer) && necromancer.map !== cm) { necroVanish(); nightK = 0; }
     nightMap = cm;
   }
   const on = nightOn();

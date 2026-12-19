@@ -1,10 +1,10 @@
 /* ==============================================================
    skull.js — 고블린 동굴의 해골 (몬스터 처치 → 낮은 확률로 해골 소환 → Z 로 두들기면 머리 위 글자 + 전체화면)
-   · 고블린 동굴(config.js SKULL_REMAINS.map)의 일반 몬스터·구역왕을 처치할 때마다 확률로 그 맵 구역 안 무작위 자리에 해골이 나타난다.
+   · 고블린 동굴(config-necro.js SKULL_REMAINS.map)의 일반 몬스터·구역왕을 처치할 때마다 확률로 그 맵 구역 안 무작위 자리에 해골이 나타난다.
      (초원의 숲 '종' bell.js 와 같은 방식. 해골은 한 번에 하나)
    · 해골 가까이에서 Z(터치는 탭) → 해골이 흔들리고 머리 위에 '해골을 두들겨본다...' 글자가 나오며, 브라우저가 전체화면(F11)이 된다
      (비연 보스전과 같은 방식 — field.js fieldFullscreen 과 같은 규칙). ※ 이후 내용은 아직 없음(다음 작업).
-   · 상태는 저장하지 않는다(새로고침하면 해골이 사라짐). 그리기는 render-skull.js, 수치·글자는 config.js SKULL_REMAINS.
+   · 상태는 저장하지 않는다(새로고침하면 해골이 사라짐). 그리기는 render-skull.js, 수치·글자는 config-necro.js SKULL_REMAINS.
    · 호출 위치: combat.js(skullKill) · input.js(skullInteract / skullTapAt) · main.js(updateSkull · drawSkull)
    ============================================================== */
 "use strict";
@@ -24,7 +24,7 @@ function spawnSkull(){
 /* 몬스터를 처치할 때마다 combat.js 가 부른다 */
 function skullKill(m){
   const C = SKULL_REMAINS;
-  if (!C.enabled || m.temp || m.boss || m.nec || m.map !== C.map) return;
+  if (!C.enabled || m.temp || m.bossId || m.map !== C.map) return;
   if (skull || duel.field) return;   // 해골이 이미 있거나, 전투 구역·비연 보스전 중이면 굴리지 않음
   if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnSkull();
 }

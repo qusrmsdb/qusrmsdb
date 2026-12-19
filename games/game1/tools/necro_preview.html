@@ -40,7 +40,7 @@ performance.now = () => frozenAt === null ? realNow() : frozenAt;
 <script src="../render-necro-art.js"></script><script src="../render-necro.js"></script><script src="../render-necro-fx.js"></script><script src="../render-necro-ult.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const m = { t: { key: 'necromancer', name: '네크로맨서' }, x: 0, y: 0, r: 46, hp: 1, maxHp: 1, wob: 0, nec: true, invincible: true };
+const m = { t: { key: 'necromancer', name: '네크로맨서' }, x: 0, y: 0, r: 46, hp: 1, maxHp: 1, wob: 0, nec: true };
 function fit(){ const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; }
 addEventListener('resize', fit); fit();
 function bg(w, h){

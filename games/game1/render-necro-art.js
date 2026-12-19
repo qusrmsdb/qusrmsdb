@@ -48,6 +48,7 @@ const necroArt = (() => {
     cloth: ['#4b3157', '#271b32', '#0d0912', 'rgba(170,125,200,.35)'],
     clothD: ['#2c1e37', '#171020', '#07050b', 'rgba(130,95,165,.3)'],
     blade: ['#d8ffe6', '#2b9b66', '#0b2a20', 'rgba(230,255,240,.9)'],
+    leather: ['#6b4a34', '#38241a', '#120a07', 'rgba(225,175,125,.5)'],
     gem: ['#7fe3ae', '#1d6346', '#07241a', 'rgba(210,255,230,.8)']
   };
   function solid(d, mat, o = {}) {
@@ -142,31 +143,6 @@ const necroArt = (() => {
   }
 
   // ───── 배경 효과 ─────
-  function vortex() {
-    seed = 11;
-    const cx = 702, cy = 258;
-    orb(cx, cy, 150, 150, '190,8,20', .28);
-    const pt = (an, r) => [Math.min(859, cx + Math.cos(an) * r), cy + Math.sin(an) * r * 1.06];
-    const arm = (a, r0, r1, sw) => [...pt(a, r0), ...pt(a + sw * .33, r0 + (r1 - r0) * .55), ...pt(a + sw * .67, r1 * 1.02), ...pt(a + sw, r1)];
-    for (let k = 0; k < 6; k++) {
-      const a = k * TAU / 6 + .3, len = [172, 190, 165, 185, 150, 180][k];
-      blur(3, () => ribbon(arm(a, 10, len, 2.7), 46, '#a80a16', .8, 4, k));
-      blur(.8, () => ribbon(arm(a + .06, 14, len - 8, 2.6), 24, '#d8161c', .95, 3, k + 2));
-      ribbon(arm(a - .14, 22, len + 4, 2.7), 9, '#5c020c', .95, 4, k + 1);
-      ribbon(arm(a + .2, 26, len - 20, 2.4), 6, '#ff7a55', .9, 2, k);
-      for (let i = 0; i < 6; i++) blur(.4, () => ribbon(arm(a + R(-.4, .45), R(20, 70), len + R(-30, 14), R(1.8, 3)), R(1.5, 6), i % 2 ? '#7d0610' : '#e4352c', R(.5, .95), R(2, 9), R(0, 6)));
-    }
-    for (let i = 0; i < 60; i++) {
-      const a = R(0, TAU), r = R(125, 188), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-      if (x < 852 && x > 585) ribbon([x, y, x - 4, y + 4, x - 8, y + 6, x - R(6, 16), y + R(4, 14)], R(2, 5), '#96101a', R(.35, .85));
-    }
-    orb(cx, cy, 62, 62, '255,75,40', .9);
-    glow('#ff3b14', 9, () => {
-      for (const [rx, ry, r, a1, a2] of [[716, 292, 148, -2.0, -.55], [704, 268, 105, -2.95, -1.7], [690, 268, 108, -.85, 1.35], [712, 262, 58, -1.9, -.1]]) {
-        for (let a = a1; a < a2; a += 17 / r) rune(rx + Math.cos(a) * r, ry + Math.sin(a) * r, a + Math.PI / 2, r < 70 ? .72 : 1.05, '#ffd08a', 1.8);
-      }
-    });
-  }
   function halo() {
     seed = 5;
     const cx = 440, cy = 213, r = 122;
@@ -354,8 +330,16 @@ const necroArt = (() => {
     for (const k of [-1, 1]) spike(420 + k * 28, 520, 420 + k * 54, 488, 8, k * -10);
   }
 
-  // ───── 낫 ─────
-  function scythe() {
+  // ───── 지팡이 ─────
+  // 자루는 예전 낫과 같은 선(윗끝 (137,209) → 아랫끝 (360,935))이라 손 · 사슬 · 휘두르기 기준점이 그대로 맞는다. 바뀐 건 머리 부분뿐.
+  const STAFF = { x: 137, y: 209, a: -.3155 };   // 지팡이 머리 밑동 위치와 기울기(자루 방향). 머리 그림은 이 점이 원점, 위쪽 = -y
+  const staffPt = (lx, ly) => { const c = Math.cos(STAFF.a), n = Math.sin(STAFF.a); return [STAFF.x + lx * c - ly * n, STAFF.y + lx * n + ly * c]; };
+  const STAFF_ORB_Y = -92, STAFF_ORB_R = 30;   // 머리 속 영혼 구슬 (STAFF 좌표계)
+  // 구슬에서 튀는 번개: [시작 x,y → 끝 x,y, 색] (STAFF 좌표계) → 그림 좌표로 바꿔 둠
+  const STAFF_BOLTS = [[-14, -104, -92, -150, '#4dff98'], [12, -118, 70, -176, '#4dff98'], [24, -92, 100, -84, '#b16cff'],
+    [-24, -86, -100, -66, '#b16cff'], [-8, -70, -40, -10, '#4dff98'], [14, -72, 52, -4, '#b16cff']].map(([a, b, c, d, col]) => [...staffPt(a, b), ...staffPt(c, d), col]);
+
+  function staff() {
     seed = 91;
     // 자루
     solid('M128 213L146 208L364 884L352 890Z', 'iron');
@@ -370,40 +354,42 @@ const necroArt = (() => {
     spike(350, 872, 325, 892, 6, 6, 'iron'); spike(363, 870, 385, 882, 6, -6, 'iron');
     solid('M347 872L367 868L372 898L360 940L344 902Z', 'iron');
     glow('#3dff8b', 10, () => solid('M356 882L364 897L359 928L351 899Z', 'gem', { w: 1 }));
-    // 뒤쪽 갈고리 날
-    solid('M92 178C55 190 25 230 36 292C50 255 62 240 82 232L72 265C98 248 115 225 122 205Z', 'blade');
-    line('M88 188C60 205 42 235 40 278', '#eafff2', 1.6);
-    // 큰 칼날
-    const blade = 'M112 130C160 82 270 52 397 74C330 82 250 115 205 190L188 172L178 195L160 180L150 195Z';
-    glow('rgba(61,255,139,.85)', 18, () => solid(blade, 'blade'));
-    g.save(); g.clip(P(blade));
-    blur(3, () => fill('M110 135C180 80 280 60 395 75C300 75 225 100 178 160Z', '#071d16', .85));
-    for (let i = 0; i < 22; i++) { const x = R(160, 300), y = R(80, 160); ribbon([x, y, x + 20, y - 14, x + 40, y - 8, x + 70, y - R(15, 30)], R(2, 7), i % 4 ? '#2f7f5c' : '#b79cff', R(.3, .7), 4, i); }
+
+    // 머리 (원점 = 자루 윗끝, 위 = -y)
+    g.save(); g.translate(STAFF.x, STAFF.y); g.rotate(STAFF.a);
+    // 자루 윗부분 뼈 마디
+    for (let i = 0; i < 4; i++) {
+      const d = 26 + i * 25;
+      spike(-12, d, -31 + i * 2, d + 11, 5.5, -5); spike(12, d - 2, 31 - i * 2, d + 7, 5.5, 5);
+      solid(`M-13 ${d - 9}Q0 ${d - 15} 13 ${d - 9}L15 ${d + 5}Q0 ${d + 11} -15 ${d + 5}Z`, 'bone', { w: 1.5 });
+      glow('#3dff8b', 7, () => fill(`M-3 ${d - 3}q3 -6 6 0q-3 6 -6 0Z`, '#6dffaa'));
+    }
+    // 구슬 뒤쪽: 윗가시와 바깥 발톱
+    spike(0, -112, 0, -180, 12, 0);
+    spike(-10, -20, -60, -112, 10, -28, 'boneD'); spike(10, -20, 60, -112, 10, 28, 'boneD');
+    // 영혼 구슬
+    const OY = STAFF_ORB_Y, OR = STAFF_ORB_R, ball = new Path2D(); ball.arc(0, OY, OR, 0, TAU);
+    glow('rgba(61,255,139,.9)', 22, () => {
+      const gr = g.createRadialGradient(-8, OY - 9, 2, 0, OY, OR);
+      gr.addColorStop(0, '#f2fff7'); gr.addColorStop(.35, '#6dffaa'); gr.addColorStop(.75, '#1d8a5a'); gr.addColorStop(1, '#07281c');
+      g.fillStyle = gr; g.fill(ball);
+    });
+    g.save(); g.clip(ball);
+    for (let i = 0; i < 9; i++) {
+      const x = R(-16, 16), y = OY + R(-18, 18);
+      ribbon([x - 22, y + R(-6, 6), x - 8, y - R(8, 14), x + 8, y + R(8, 14), x + 22, y + R(-6, 6)], R(3, 7), i % 3 ? '#b8ffd8' : '#b79cff', R(.3, .6), 3, i);
+    }
     g.restore();
-    line('M205 189C250 116 330 83 394 75', '#eafff2', 2.2); line('M178 162C225 103 300 80 370 75', '#8dffc0', 1, .8);
-    line(blade, LINE, 1.8);
-    // 칼등 뼈 (척추)
-    for (const [x, y, tx, ty] of [[118, 130, 90, 88], [140, 115, 128, 72], [165, 102, 160, 68], [190, 92, 190, 66], [215, 84, 222, 61], [240, 78, 250, 62]]) spike(x, y + 4, tx, ty, 8, 8);
-    solid('M70 165C90 120 150 90 262 70C225 95 205 108 190 130C172 140 160 165 150 195L135 215L110 205Z', 'boneD');
-    solid('M80 160C105 122 155 98 235 80C200 98 180 120 165 145L140 195L112 188Z', 'bone');
-    for (const [x, y, r, a] of [[128, 158, 12, -.8], [152, 132, 11, -.65], [176, 112, 9, -.5], [199, 98, 7, -.4]]) {
-      g.save(); g.translate(x, y); g.rotate(a);
-      fill(P(`M${-r} 0Q0 ${-r} ${r} 0Q0 ${r * .8} ${-r} 0Z`), '#07140e');
-      glow('#3dff8b', 9, () => fill(`M${-r * .65} 0Q0 ${-r * .6} ${r * .65} 0Q0 ${r * .45} ${-r * .65} 0Z`, '#5cf59f'));
-      orb(-r * .15, -r * .1, r * .3, r * .22, '240,255,245', 1);
-      g.restore();
-    }
-    // 자루 상단 마디
-    for (let i = 0; i < 7; i++) {
-      const x = 118 + i * 9.6, y = 182 + i * 21.5;
-      spike(x - 8, y, x - 34 + i, y + 16, 7, -7); spike(x + 10, y - 5, x + 36 - i, y - 10, 7, -7);
-      solid(`M${x - 13} ${y - 9}Q${x} ${y - 16} ${x + 15} ${y - 13}L${x + 18} ${y + 8}Q${x + 3} ${y + 5} ${x - 8} ${y + 13}Z`, 'bone');
-      glow('#3dff8b', 8, () => fill(`M${x - 4} ${y}q7 -10 13 -4q-4 10 -13 4Z`, '#6dffaa'));
-    }
-    // 머리 장식
-    spike(100, 160, 74, 112, 11, 10); spike(92, 185, 56, 176, 9, 7);
-    solid('M78 160L120 135L158 165L148 205L128 232L112 210L84 196Z', 'boneD');
-    skull(118, 178, 1.45, '75,255,150'); crack(118, 158, 14, 3);
+    line(ball, LINE, 2.4); line(ball, 'rgba(210,255,230,.45)', 1);
+    orb(-8, OY - 9, 9, 7, '255,255,255', .95);
+    // 구슬을 감싸는 앞쪽 발톱과 옆 가시
+    spike(-14, -30, -30, -152, 12, -46); spike(14, -30, 30, -152, 12, 46);
+    spike(-24, -62, -64, -74, 8, -5); spike(24, -62, 64, -74, 8, 5);
+    // 목 테두리 + 해골
+    solid('M-17 9L17 9L22 -10L-22 -10Z', 'iron');
+    line('M-17 -3L17 -3', '#b9b6c8', 1, .5);
+    skull(0, -38, 1.1, '75,255,150'); crack(0, -52, 10, 2);
+    g.restore();
   }
 
   // ───── 손과 팔 ─────
@@ -419,9 +405,9 @@ const necroArt = (() => {
     const n = p.length, [a, b, x, y] = p.slice(n - 4), t = Math.atan2(y - b, x - a);
     spike(x, y, x + Math.cos(t + .25) * 19, y + Math.sin(t + .25) * 19, w * .38, 4, 'boneD');
   }
-  function armScythe() {
+  function armStaff() {
     seed = 97;
-    // 낫 쥔 팔
+    // 지팡이 쥔 팔
     solid('M340 428L300 448L232 455L226 492L300 500L352 466Z', 'iron');
     for (const [x, y, tx, ty] of [[335, 432, 338, 405], [305, 448, 300, 420], [278, 453, 268, 428], [250, 456, 236, 438], [300, 494, 290, 520]]) spike(x, y, tx, ty, 8, 6);
     solid('M330 432C300 440 270 458 228 452L232 466C270 472 300 458 338 450Z', 'bone');
@@ -446,18 +432,6 @@ const necroArt = (() => {
     finger([713, 338, 732, 316, 744, 296, 744, 281], 8.5);
     finger([699, 364, 725, 356, 742, 338], 8);
   }
-  function heart() {
-    glow('#ff3a20', 22, () => {
-      g.fillStyle = lg(682, 225, 725, 295, '#ff7a52', '#c51a18', '#520309');
-      g.fill(P('M690 243C672 243 672 272 690 285L710 300C727 288 736 262 725 246C718 236 707 238 704 246C700 238 694 240 690 243Z'));
-    });
-    for (const [d, w] of [['M697 244C692 230 694 224 688 216', 8], ['M708 244C706 228 712 222 722 222', 9], ['M718 243C722 234 730 232 734 234', 6]]) {
-      line(d, '#2a0206', w + 3); line(d, '#a3121a', w); line(d, '#ff8068', 1.4, .7);
-    }
-    line('M704 248C698 262 708 270 700 288M701 264L687 270M706 270L720 278M712 250L722 262', '#47030a', 2.4);
-    line('M688 252Q682 262 688 272', '#ffd0b8', 2.5, .8);
-  }
-
   // ───── 머리 ─────
   function hood() {
     solid('M378 272C384 228 414 212 442 212C478 214 504 234 506 275C506 320 492 350 470 368L440 352L408 370C385 345 374 310 378 272Z', 'cloth');
@@ -500,22 +474,41 @@ const necroArt = (() => {
     line('M441 248L438 258L444 263L441 268', '#2b1c10', 1);
     g.save(); g.clip(P('M409 262C408 235 474 235 473 262L470 280L462 287L461 318L451 329L433 329L422 318L421 287L412 280Z')); orb(441, 268, 40, 44, '255,236,185', .55, 'screen'); g.restore();
     line('M416 284Q422 288 421 295M466 284Q460 288 461 295M425 316L432 323M457 316L450 323', '#3a2c1c', 1.6);
+    eyePatch();
+  }
+  // 왼쪽(초록) 눈을 가린 가죽 안대: 이마를 가로지르는 끈 + 꿰맨 자국
+  function eyePatch() {
+    seed = 113;
+    // 끈 (두건 쪽으로 이어짐)
+    for (const d of ['M437 257Q458 246 486 252', 'M411 261Q402 255 394 259']) {
+      line(d, LINE, 6.6); line(d, '#4a3023', 4.6); line(d, '#8a6446', 1.3, .8);
+    }
+    const patch = 'M408 263C408 251 430 248 440 259C444 272 438 287 424 289C411 288 406 276 408 263Z';
+    solid(patch, 'leather', { w: 2.2 });
+    g.save(); g.clip(P(patch));
+    line('M409 259C414 254 432 252 441 262', '#8a6446', 1.4, .6);        // 윗가장자리 빛
+    line('M412 280Q424 292 440 278', '#0a0504', 3, .55);                  // 아래쪽 그늘
+    g.restore();
+    g.save(); g.setLineDash([3.2, 2.8]);
+    line('M412 263C412 254 429 252 437 261C440 271 435 284 424 286C414 285 410 275 412 263Z', '#d2ab7c', 1.1, .85);   // 바늘땀
+    g.restore();
+    for (const [x, y] of [[409, 262], [439, 259]]) { g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fillStyle = '#9a9aa6'; g.fill(); g.strokeStyle = LINE; g.lineWidth = 1; g.stroke(); }   // 끈 고정 징
+    crack(424, 270, 6, 2);
   }
   function eyes() {
     seed = 111;
-    smoke([425, 267, 395, 268, 390, 232, 320, 214], 16, '#35e87c', '#e5fff0', .95);
     smoke([458, 267, 492, 270, 496, 234, 570, 206], 16, '#ee2b2b', '#ffdcd6', .95);
-    for (const [x, c] of [[425, '60,255,135'], [458, '255,45,45']]) {
+    for (const [x, c] of [[458, '255,45,45']]) {   // 왼눈(초록)은 안대로 가려짐
       orb(x, 267, 18, 11, c, .95); orb(x, 267, 6, 4, '255,255,255', 1);
     }
   }
 
   // 사슬: [x1,y1, cx,cy, x2,y2, 굵기, 시작점 부위, 끝점 부위, 장식 각도]
   const CHAINS = [
-    [132,228,108,330,152,420,1,'scythe','scythe'], [150,232,200,340,168,420,.85,'scythe','scythe'],
-    [196,505,120,640,228,590,1,'scythe','scythe'], [186,505,190,660,262,700,.9,'scythe','robe'],
-    [240,610,215,770,340,865,1,'scythe','robe'],
-    [362,378,352,450,358,486,.7,'chest','chest',0], [355,390,322,440,300,455,.7,'chest','scythe'],
+    [132,228,108,330,152,420,1,'staff','staff'], [150,232,200,340,168,420,.85,'staff','staff'],
+    [196,505,120,640,228,590,1,'staff','staff'], [186,505,190,660,262,700,.9,'staff','robe'],
+    [240,610,215,770,340,865,1,'staff','robe'],
+    [362,378,352,450,358,486,.7,'chest','chest',0], [355,390,322,440,300,455,.7,'chest','staff'],
     [495,372,510,480,548,538,1,'chest','body',-.3], [505,388,545,420,600,395,.8,'chest','cast'],
     [378,605,330,760,262,790,1,'body','robe',.7], [392,615,390,760,322,832,.85,'body','robe',.5],
     [462,560,465,590,462,618,.7,'body','body'], [470,580,520,700,652,710,1,'body','robe',-1.3],
@@ -525,7 +518,6 @@ const necroArt = (() => {
   function lighting() {
     g.save(); g.globalCompositeOperation = 'source-atop';
     orb(440, 1010, 320, 270, '44,255,136', .5);
-    orb(705, 270, 215, 230, '255,36,24', .5);
     orb(150, 140, 190, 190, '82,255,157', .28);
     orb(600, 720, 140, 250, '154,85,255', .3);
     g.restore();
@@ -538,8 +530,7 @@ const necroArt = (() => {
       for (let i = 1; i <= 9; i++) d += `L${x1 + (x2 - x1) * i / 9 + R(-11, 11) * (i < 9)} ${y1 + (y2 - y1) * i / 9 + R(-11, 11) * (i < 9)}`;
       glow(col, 13, () => line(d, col, w * 1.8, .85)); line(d, '#ffffff', w * .6, .9);
     };
-    for (const [a, b, c, e, col] of [[70, 170, 160, 62, '#4dff98'], [130, 80, 300, 48, '#4dff98'], [225, 70, 390, 72, '#b16cff'], [205, 175, 300, 100, '#b16cff'],
-      [150, 225, 215, 330, '#4dff98'], [45, 200, 100, 330, '#b16cff'], [180, 190, 205, 290, '#b16cff']]) {
+    for (const [a, b, c, e, col] of STAFF_BOLTS) {
       bolt(a, b, c, e, col, 2);
       bolt((a + c) / 2, (b + e) / 2, (a + c) / 2 + R(-45, 45), (b + e) / 2 + R(-45, 45), col, 1);
     }
@@ -575,7 +566,7 @@ const necroArt = (() => {
 
   const PERIOD = 4, PAD = 110, W = 864 + PAD * 2, H = 1152 + PAD * 2;
 
-  function createBossIdle(scale = 1) {
+  function createNecroIdle(scale = 1) {
     const canvas = (w = W, h = H) => {
       const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale); return c;
     };
@@ -593,13 +584,13 @@ const necroArt = (() => {
     }
     const headFn = () => { g.translate(441, 300); g.scale(1.13, 1.13); g.translate(-441, -302); crownAndSkull(); };
     const L = {
-      vortex: bake(vortex), heart: bake(heart), halo: bake(halo), mist: bake(backMist),
+      halo: bake(halo), mist: bake(backMist),
       robe: bake(() => { robe(); shred(); }, true),
       body: bake(() => { torso(); faulds(); sleeves(); }, true),
       chest: bake(() => { hood(); collar(); shoulders(); }, true),
       head: bake(headFn, true),
-      scythe: bake(scythe, true),
-      hand: bake(armScythe, true),
+      staff: bake(staff, true),
+      hand: bake(armStaff, true),
       cast: bake(armCast, true),
       front: bake(() => { // 앞 안개의 바탕
         seed = 141; orb(430, 1035, 230, 85, '50,200,125', .45);
@@ -623,7 +614,7 @@ const necroArt = (() => {
       }
     }
 
-    function draw(ctx, x = 0, y = 0, time = 0, swing = 0, pose = 1, armed = true, raise = 0) {   // pose: 0 = 낫 짚고 주저앉음, 1 = 서 있음   // swing: 낫·낫 든 팔의 회전(rad, 음수 = 내리침)
+    function draw(ctx, x = 0, y = 0, time = 0, swing = 0, pose = 1, armed = true) {   // pose: 0 = 지팡이 짚고 주저앉음, 1 = 서 있음   // swing: 지팡이·지팡이 든 팔의 회전(rad, 음수 = 내리침)
       const t = ((time % PERIOD) + PERIOD) % PERIOD, p = t / PERIOD * TAU; // p: 한 주기 = 2π
       const put = c => g.drawImage(c, c.ox / scale - PAD, c.oy / scale - PAD, c.width / scale, c.height / scale);
       // 부위별 움직임: 중심(px,py) 기준 회전·확대 후 이동
@@ -634,7 +625,7 @@ const necroArt = (() => {
         body: M(0, float + drop),
         chest: M(0, float + drop - breath * 2.5, .07 * low, 420, 440, 1 + breath * .012, 1 + breath * .008),
         head: M(0, float + drop + 88 * low + Math.sin(p - .7) * 4 - breath * 2, Math.sin(p - 1.2) * .03 + .14 * low, 441, 320, 1, 1 - .22 * low),
-        scythe: M(0, float + 100 * low + Math.sin(p - .5) * 3 * pose, (Math.sin(p - .9) * .022 + swing) * pose + .315 * low, 215, 470),
+        staff: M(0, float + 100 * low + Math.sin(p - .5) * 3 * pose, (Math.sin(p - .9) * .022 + swing) * pose + .315 * low, 215, 470),
         cast: M(0, float + drop - breath * 3, Math.sin(p * 2 - 1.4) * .035 + .55 * low, 585, 420)
       };
       const sq = 1 - .28 * low, sqY = yy => 1040 + (yy - 1040) * sq;   // 옷자락은 바닥 기준으로 눌림
@@ -656,12 +647,7 @@ const necroArt = (() => {
 
       live = true; S = scale; g = ctx; g.save(); g.translate(x, y); g.scale(scale, scale);
 
-      // 소용돌이: 천천히 돌며 맥동 (여섯 갈래라 1/6 회전이면 이어진다) — 두 장을 교차
       const k = t / PERIOD;
-      for (const [f, a] of [[k, 1 - k], [k - 1, k]]) {
-        g.save(); g.globalAlpha = Math.min(1, a * 1.6); g.globalAlpha *= pose; g.translate((702 + 18 * low) * (1 - raise) + 500 * raise, (258 + float * .6 + 690 * low) * (1 - raise) + (45 + float) * raise);
-        g.rotate(f * TAU / 6); const z = 1 + Math.sin(p * 2) * .025; g.scale(z, z); g.translate(-702, -258); put(L.vortex); g.restore();
-      }
       // 후광
       g.save(); g.globalAlpha = (.88 + Math.sin(p * 2) * .12) * pose; g.translate(440, 213 + drop + float * .7 + Math.sin(p - 1.5) * 3);
       g.rotate(Math.sin(p) * .06); g.translate(-440, -213); put(L.halo); g.restore();
@@ -672,12 +658,12 @@ const necroArt = (() => {
       move(T.chest, () => put(L.chest));
       // 가슴 속 영혼불
       orb(420, 450 + float + drop, 62 + breath * 6, 95 + breath * 8, '90,255,165', .12 + .1 * (breath + 1), 'screen');
-      move(T.scythe, () => { if (armed) put(L.scythe); put(L.hand); });
-      // 심장 든 손: 낮은 자세에서는 땅을 짚은 팔을 따로 그리고, 다 일어설 무렵 원래 팔 그림으로 바꿈
+      move(T.staff, () => { if (armed) put(L.staff); put(L.hand); });
+      // 마법 손: 낮은 자세에서는 땅을 짚은 팔을 따로 그리고, 다 일어설 무렵 원래 팔 그림으로 바꿈
       const mix = (a, b) => a + (b - a) * pose, hx0 = mix(720, 695), hy0 = mix(985, 350 + float);
-      const toCast = Math.max(0, Math.min(1, (pose - .85) / .15)) * (raise > 0 ? 0 : 1);
+      const toCast = Math.max(0, Math.min(1, (pose - .85) / .15));
       if (toCast > 0) { g.save(); g.globalAlpha *= toCast; move(T.cast, () => put(L.cast)); g.restore(); }
-      if (toCast < 1 && !raise) {
+      if (toCast < 1) {
         const sx = 585, sy = 430 + float + drop, ex = (sx + hx0) / 2 + 72 - 52 * pose, ey = (sy + hy0) / 2 - 22 + 52 * pose;
         g.save(); g.globalAlpha *= 1 - toCast; seed = 98;
         for (const [d, col, w] of [[`M${sx} ${sy}L${ex} ${ey}`, '#4a4853', 34], [`M${ex} ${ey}L${hx0} ${hy0}`, '#a3936a', 22]]) {
@@ -698,35 +684,10 @@ const necroArt = (() => {
         if (ang !== undefined) { g.save(); g.translate(B[0], B[1] + 8); g.rotate(ang + swing * .025); g.drawImage(charmImg, -25, -29, 50, 58); g.restore(); }
       });
 
-      // 심장 박동: 주기당 4번, 두근-두근
-      const hb = (t % 1), beat = Math.exp(-((hb - .08) ** 2) / .0022) + .6 * Math.exp(-((hb - .28) ** 2) / .003);
-      const [hx, hy] = [(705 + 18 * low) * (1 - raise) + 500 * raise, (260 + float * .6 + 685 * low) * (1 - raise) + (45 + float) * raise];
-      orb(hx, hy, 55 + beat * 30, 55 + beat * 30, '255,60,35', .15 + beat * .45);
-      g.save(); g.translate(hx, hy); g.scale(1 + beat * .13, 1 + beat * .13); g.translate(-705, -260); put(L.heart); g.restore();
-      // 들어 올린 팔의 좌표 (아래 손가락·팔 그리기가 함께 씀 — 반드시 먼저 계산)
-      const lift = (a, b) => a + (b - a) * raise;
-      const sx = 585, sy = 430 + float, ex = lift(668, 662), ey = lift(410, 215) + float, ax = lift(695, 505), ay = lift(345, 108) + float;
-      if (raise > 0) {   // 심장을 아래에서 받쳐 쥔 손가락
-        g.save(); g.translate(ax, ay);
-        finger([-6, 0, -48, -10, -52, -56], 10); finger([-2, -6, -26, -22, -24, -58], 9); finger([6, -6, 34, -22, 28, -60], 9); finger([10, 0, 54, -10, 54, -52], 10);
-        g.restore();
-      }
-
-      // 영혼 대폭발: 심장을 든 팔을 머리 위로 (어깨 → 팔꿈치 → 손). 심장 뒤에 팔, 앞에 손가락
-      if (raise > 0) {
-        for (const [d, col, w] of [[`M${sx} ${sy}L${ex} ${ey}`, '#4a4853', 36], [`M${ex} ${ey}L${ax} ${ay}`, '#a3936a', 22]]) {
-          line(d, LINE, w + 6); line(d, col, w); line(d, '#ded0a2', w * .18, .55);
-        }
-        line(`M${sx - 14} ${sy + 8}L${(sx + ex) / 2 + 34} ${(sy + ey) / 2 + 46}L${ex + 6} ${ey + 14}`, '#2c2833', 16);   // 늘어진 소매 자락
-        spike(ex, ey, ex + 46, ey - 8, 10, 6);
-        g.save(); g.translate(ax, ay); orb(0, 0, 24, 18, '163,147,106', 1); g.restore();
-      }
-
-      // 낫의 번개: 초당 12번 모양이 바뀜
-      if (armed) move(T.scythe, () => {
+      // 지팡이 구슬의 번개: 초당 12번 모양이 바뀜
+      if (armed) move(T.staff, () => {
         seed = 500 + Math.floor(t * 12) * 97;
-        for (const [a, b, c, d, col] of [[70,170,160,62,'#4dff98'], [130,80,300,48,'#4dff98'], [225,70,390,72,'#b16cff'], [205,175,300,100,'#b16cff'],
-          [150,225,215,330,'#4dff98'], [45,200,100,330,'#b16cff'], [180,190,205,290,'#b16cff']]) {
+        for (const [a, b, c, d, col] of STAFF_BOLTS) {
           if (rnd() < .4) continue;
           let path = `M${a} ${b}`;
           for (let i = 1; i <= 8; i++) path += `L${a + (c - a) * i / 8 + R(-13, 13) * (i < 8)} ${b + (d - b) * i / 8 + R(-13, 13) * (i < 8)}`;
@@ -746,7 +707,7 @@ const necroArt = (() => {
       move(T.head, () => {
         g.globalAlpha *= .3 + .7 * pose;
         { const M = g.getTransform(); necroEyePx = [425, 458].map(ex => M.transformPoint({ x: ex, y: 267 })); }
-        for (const [ex, c, col, hi, dir] of [[425, '60,255,135', '#35e87c', '#e5fff0', -1], [458, '255,45,45', '#ee2b2b', '#ffdcd6', 1]]) {
+        for (const [ex, c, col, hi, dir] of [[458, '255,45,45', '#ee2b2b', '#ffdcd6', 1]]) {   // 왼눈(초록)은 안대 → 오른눈 불꽃만
           for (let i = 0; i < 4; i++) {
             const n = Math.sin(p * 3 + i * 1.7) * 10, m = Math.cos(p * 2 + i * 2.3) * 9;
             ribbon([ex, 267, ex + dir * 34, 268 - i * 3, ex + dir * 40 + n, 232 + m, ex + dir * (106 - i * 9) + m, 212 + n + i * 5],
@@ -765,8 +726,8 @@ const necroArt = (() => {
       }
       g.restore(); live = false;
     }
-    return { draw, period: PERIOD, scythe: L.scythe, scale };
+    return { draw, period: PERIOD, staff: L.staff, scale };
   }
-  return { create: createBossIdle, PAD, W, H };
+  return { create: createNecroIdle, PAD, W, H };
 })();
 

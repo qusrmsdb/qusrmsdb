@@ -1,10 +1,10 @@
 /* ==============================================================
    render-field.js — 비연 현장 보스전 연출: 어둠 · 전투 구역 경계 · 번개
-   (게임 규칙 없이 "모양"만 담당. 상태는 field.js 의 duel.field, 수치는 config.js BIYEON_FIELD)
+   (게임 규칙 없이 "모양"만 담당. 상태는 field.js 의 duel.field, 수치는 config-biyeon.js BIYEON_FIELD)
    · drawFieldDark    : 바닥 위에 어둠을 덧칠 (몬스터·캐릭터·예고 표시는 이 위에 그려져 밝게 보임)
    · drawFieldArena   : 비연 전투 구역 경계 (점선 + 옅은 빛)
    · drawFieldOverlay : 캐릭터 위에 옅은 푸른 어둠 + 비(drawFieldRain) + 번개 줄기
-   · drawFieldRain    : 비연전 내내 내리는 비 (하늘이 어두워지면서 시작, 개면서 그침 — F.dark 를 세기로 씀. 설정 config.js BIYEON_RAIN)
+   · drawFieldRain    : 비연전 내내 내리는 비 (하늘이 어두워지면서 시작, 개면서 그침 — F.dark 를 세기로 씀. 설정 config-biyeon.js BIYEON_RAIN)
    · drawFieldFlash   : 번개 번쩍임 — 월드 좌표가 아닌 화면 전체 (main.js 가 ctx.restore() 뒤에 부름)
    ============================================================== */
 "use strict";
@@ -30,7 +30,7 @@ function drawFieldArena(cx, cy){
 }
 
 /* 번개 줄기 한 개: 화면 위쪽 밖에서 (B.x, B.y) 로 내리꽂힘. 번쩍 → 잠깐 꺼짐 → 되받아침 → 잦아듦.
-   모양은 render-bossfx2.js 의 fx2Lightning(가지 번개) · fx2Impact(충격파·불꽃·먼지). 굵기·가지·충격파는 config.js BIYEON_THUNDER */
+   모양은 render-biyeon-fx2.js 의 fx2Lightning(가지 번개) · fx2Impact(충격파·불꽃·먼지). 굵기·가지·충격파는 config-biyeon.js BIYEON_THUNDER */
 function fieldBoltK(B){   // 시간에 따른 밝기 0~1
   const t = B.t, L = B.life;
   return t < 0 ? 0 : t < .1 ? 1 : t < .17 ? 1 - (t - .1) / .07 * .72 : t < .3 ? .28 + .67 * Math.min(1, (t - .17) / .05) : .95 * Math.pow(Math.max(0, 1 - (t - .3) / Math.max(.1, L - .3)), 1.7);

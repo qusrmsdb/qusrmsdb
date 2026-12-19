@@ -1,6 +1,6 @@
 /* ==============================================================
-   config-map.js — 맵(월드 지도) · 지상 맵 · 데스나이트 · 샌드백 · 개발자/저사양 모드 · 소리 기본값 · 줌
-   (config.js 를 쪼갠 파일 · config-boss.js 다음에 로드)
+   config-map.js — 맵(월드 지도) · 지상 맵 · 데스나이트 · 해안가 진주 · 샌드백 · 개발자/저사양 모드 · 소리 기본값 · 줌
+   (config.js 를 쪼갠 파일 · config-world.js 다음에 로드. 보스 설정은 config-biyeon.js · config-necro.js · config-boss.js)
    ============================================================== */
 "use strict";
 
@@ -25,11 +25,11 @@ const MAPS = [
 ];
 const MAP_PORTAL = { backPortal: true };
 
-/* ───── 지상 맵 「붉은 달의 폐허」 (surface.js) ─────
+/* ───── 지상 맵 「스틱스 강」 (surface.js) ─────
    testPortal : ★ true = 고블린 동굴 위쪽에 지상으로 가는 테스트 포털을 만듦 (확인이 끝나면 false)
-   dark       : 어둠 (0~1, 클수록 어두움)      moonlight : 바닥의 붉은 빛 세기 (0 = 없음, 1 = 기본)
+   dark       : 어둠 (0~1, 클수록 어두움)      moonlight : 바닥의 창백한 청록 빛 세기 (0 = 없음, 1 = 기본)
    bgm        : 지상 배경음악 (sounds/ 안의 경로) */
-const SURFACE = { testPortal: true, name: '붉은 달의 폐허', dark: .66, moonlight: 1, bgm: 'bgm/map5_demon_gate.mp3' };
+const SURFACE = { testPortal: true, name: '스틱스 강', dark: .66, moonlight: 1, bgm: 'bgm/map5_demon_gate.mp3' };
 
 /* 데스나이트 (deathknight.js) — 지상 맵에서 플레이어에게 다가와, 범위 안에 들어오면 대검을 위에서 아래로 내리침
    enabled: false 면 사라짐 · offsetX/Y: 지상 맵 가로 중앙 / 세로 중앙에서의 거리 · height: 키(px)
@@ -44,6 +44,33 @@ const SURFACE = { testPortal: true, name: '붉은 달의 폐허', dark: .66, moo
      radius  : 붉은 범위의 반지름(px, 세로는 0.6배로 눌림)   damage : 맞을 때 깎이는 HP 칸(4칸 중)   cooldown : 다음 내리치기까지 쉬는 시간(초) */
 const DEATH_KNIGHT = { enabled: true, offsetX: 230, offsetY: 460, height: 260, motion: 1, effects: true, speed: 45, stopDist: 90, stepHz: 1.1, eyeGlow: false, bladeGlow: false, ambientFx: false,
   attack: { enabled: true, range: 150, period: 2.2, reach: 110, radius: 105, damage: 2, cooldown: 2 } };
+
+/* ───── ⑧-2 다크레인저 임시 배치 (스틱스 강 · 데스나이트 바로 옆) ─────
+   darkranger.js · 그림: render-DarkRanger.js. 장식용(공격·피해 없음). 데스나이트 옆자리에서 시작해, 플레이어를 향해 천천히 달려오고(render-DarkRanger-run.js), 가까워지면 숨 쉬듯 서 있음.
+     enabled : false 면 사라짐        height : 키(px, 후드 끝~발끝) — 데스나이트(height 260)보다 작게
+     sideX   : 데스나이트 발 기준 가로 간격(px, 음수 = 왼쪽, 양수 = 오른쪽)   offsetY : 세로 간격(px, 양수 = 살짝 앞쪽)
+     speed   : 달려오는 빠르기(px/초, 데스나이트는 45) — 클수록 빨리 달림. 발은 이 속도에 맞춰 땅에 붙어서 움직임
+     stopDist: 플레이어와 이 거리(px)까지 오면 멈춤   restartGap: 멈춘 뒤 이만큼(px) 더 멀어지면 다시 달림   run: false 면 달리기 모션 없이 서 있기만 함 */
+const DARK_RANGER = { enabled: true, height: 215, sideX: -165, offsetY: 16, speed: 75, stopDist: 130, restartGap: 25, run: true };
+
+/* ───── ⑧-3 고요한 해안가의 진주 (pearl.js) ─────
+   해안가 몬스터를 처치하면 확률로 진주가 나타나고, Z(터치는 탭) 로 만지면 진주 위쪽에 리자드맨이 소환되어 천천히 걸어와 진주를 머리 위로 들어 올립니다. */
+const SEA_PEARL = {
+  enabled:   true,
+  map:       2,      // 진주가 나오는 맵 (2 = 3번 맵 고요한 해안가)
+  dropRate:  .5,     // ★ 일반 몬스터 처치 시 확률 (테스트용 50%)
+  kingRate:  .5,     // ★ 구역왕 처치 시 확률
+  seconds:   0,      // 진주가 남아 있는 시간(초). 0 = 만질 때까지
+  edge:      90,     // 구역 가장자리에서 이만큼 안쪽에만 나옴
+  near:      80,     // 이 거리 안에서 Z
+  spawnDist: 260,    // ★ 리자드맨이 진주 위쪽 이 거리에서 소환됨
+  walkSpeed: 55,     // ★ 리자드맨 걷는 속도(초당 px)
+  stopDist:  46,     // 진주 앞 이 거리에서 멈춤
+  reachSec:  .35,     // 도착 후 진주에 손을 뻗는 시간(초)
+  liftSec:   .5,    // ★ 진주를 머리 위로 들어 올리는 시간(초)
+  staySec:   0,      // ★ 다 들어 올린 뒤 의식을 이어가다 진주와 함께 사라지기까지(초). 0 = 계속 남음
+  rgba:      'rgba(210,240,255,',
+};
 
 /* ───── ⑨ 샌드백 (상점 옆, 체력 무제한) ─────
    enabled 를 false 로 바꾸면 샌드백이 사라집니다. 피해량·DPS 를 확인하는 용도이며 보상은 없습니다. */
@@ -63,7 +90,7 @@ const SANDBAG = {
    atk           : ★ 공격력
    atkSpeed      : ★ 공격속도 (초당 공격 횟수. 화면 프레임당 한 번이 한계라 60 이상은 의미 없음)
    moveSpeed     : ★ 이동속도 (초당 픽셀) */
-const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 10, moveSpeed: 400 };
+const DEV_MODE = { buttonEnabled: true, defaultOn: false, atk: 4000, atkSpeed: 3, moveSpeed: 600 };
 
 /* ───── ⑨-3 저사양 모드 (모바일 렉 줄이기) ─────
    하단 UI '저사양' 버튼으로 켜고 끕니다 (상태는 저장됨). 켜면: 화면 해상도를 낮추고(pixelRatio), 초당 프레임을 제한하고(fps),
@@ -102,7 +129,7 @@ const SOUND_FILES = {
     // 맵별 배경음악 — 순서는 MAPS 와 같음 (1 초원의 숲 · 2 고블린 동굴 · 3 고요한 해안가 · 4 유적지 · 5 마왕성 입구). '' 이면 기본 곡
     maps: ['', 'bgm/map2_goblin_cave.mp3', 'bgm/map3_giant_tree.mp3', 'bgm/map4_ruins.mp3', 'bgm/map5_demon_gate.mp3'],
     // ★ 맵별 배경음악 켜기/끄기 — 순서대로 1·2·3·4·5번 맵. false 로 바꾸면 그 맵에서는 배경음악이 안 나옵니다 (비연·네크로맨서 전투곡은 별개)
-    on:   [true, true, true, true, true],
+    on:   [false, false, true, true, true],
   },
 };
 

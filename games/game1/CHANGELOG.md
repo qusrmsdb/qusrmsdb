@@ -1,3 +1,115 @@
+### 2026-12-19 — 헬 게이트 마법진 장식 대폭 추가 (비주얼만, 수치 · 판정 · 타이밍은 그대로)
+- `render-necro-hellgate.js drawHellGateFloor` 에 층을 더함. 별(오망성)의 모양 · 10개 변이 시계 방향으로 켜지는 방식 · 고정(돌지 않음)은 그대로이고, 모든 장식은 같은 방향(12시부터 시계 방향)으로 켜진다.
+- **바깥**: 끊어진 큰 고리(10토막, 꼭짓점 방향에서 끊김) · 가는 고리 4겹 · 눈금 고리(180개, 10번째마다 길게) · 룬 고리 2겹(바깥 80개 작은 글자 / 안쪽 60개 큰 글자) — 룬 글자는 10종(십자 · 삼각 · X · 사다리 · 화살 · 번개 · 마름모 · 뿔 · 삼지창 · 갈고리).
+- **가시(스포크)**: 안쪽 꼭짓점 5곳에서 바깥 고리까지 뻗는 선 + 마름모 구슬 2개. 그 꼭짓점의 변이 켜지기 시작하면 밝아진다.
+- **꼭짓점 보석**: 바깥 꼭짓점 5곳에 이중 원 + 룬 + 붉은 빛무리, 안쪽 꼭짓점 5곳에 작은 마디(켜지면 하얀 점).
+- **안쪽**: 안쪽 오각형에 접한 고리 · 작은 룬 고리(30개) · 점 고리(60개) · 아래를 향한 작은 별.
+- **차오름 표시**: 굵은 고리와 안쪽 고리가 12시부터 시계 방향으로 밝게 차오르고, 시전 중에는 선두에 불빛이 돈다. 문이 열리면(`open`) 글자 · 고리 색이 뜨거운 흰금색으로 변한다. 밝기는 숨 쉬듯 일렁이지만 회전은 없다.
+- 저사양(`lowSpec`): 룬 번짐 층 생략 · 바깥 룬/눈금 개수 절반. 마법진 전체가 더 커져(바깥 고리 반지름 R×1.35) 화면 밖 판정(culling)과 아래 글자 위치도 함께 조정.
+
+### 2026-12-19 — 네크로맨서: 새 스킬 「헬 게이트」 추가 (체력 90% 미만 → 스틱스 강으로 이동)
+- **발동**(`necro.js hellGateStart · updateHellGate`): 네크로맨서 체력이 `NECROMANCER.hellgate.trigger`(90%) **미만**이 되면 등장 한 번에 한 번 발동. 다른 스킬(일격 · 속박 · 저주)과 동시에 진행되고, 네크로맨서를 처치하거나 소멸시키면 마법진도 사라진다. 다시 소환하면 또 쓸 수 있다.
+- **마법진**(`render-necro-hellgate.js` 새 파일): 발동한 순간 플레이어 자리에 거대한 마법진(반지름 380px)이 나타난다. 12시 방향부터 **시계 방향으로 칸(12개)이 하나씩 켜지고**(0.75초 간격 · 룬 고리도 같은 방향으로 함께 켜짐), 켜진 칸에서 빛줄기가 솟고 중앙의 문이 커진다. 전부 켜지면 중앙 빛기둥 → 하얀 번쩍임.
+- **이동**(`necro.js hellGateTransport`): 전부 켜진 뒤 `hold`(1.1초) 뒤 `maps.js travelSurface` 로 **지상 맵 「스틱스 강」** 으로 이동. 맵을 떠나면 `necro-night.js` 가 네크로맨서를 소멸시켜 고블린 동굴 몬스터가 원래대로 돌아온다. 스틱스 강의 '고블린 동굴로 내려가기' 포털로 돌아올 수 있다.
+- **설정**(`config-necro.js NECROMANCER.hellgate`): `enabled` · `trigger` · `radius` · `tilt` · `segments` · `appear` · `segSec` · `hold` · `escape`(false = 어디 있든 끌려감 / true = 이동 순간 마법진 밖이면 피함).
+- **시전 전 이동 · 크기 2배**: 체력 90% 미만이 되면 네크로맨서가 하던 행동을 멈추고 먼저 **맵 한가운데로 이동**(`hellGateMove` · `moveSpeed` 900px/초, 최대 `moveMax` 3.5초)한 뒤, 그 자리(네크로맨서 발 밑)에 마법진이 생긴다. 마법진 반지름은 380 → **760px**(약 2배). 화면 배율은 이동을 시작하는 순간부터 50%.
+- **마법진 모양 변경 — 고정된 별(오망성)**: 원형 칸 12개 → **5각 별**로 바꿈(`render-necro-hellgate.js drawHellGateFloor`). 별과 룬 고리는 **돌지 않고 고정**, 중앙 문만 숨 쉬듯 커졌다 작아진다. 별 테두리 **10개 변**이 12시 방향 꼭짓점부터 시계 방향으로 하나씩 차오르며(변마다 `segSec` .85초, 선두에 빛), 꼭짓점 삼각형이 채워지고 꼭짓점마다 빛줄기가 솟는다. `hellgate.segments` 는 10(변 수)으로 고정. 반지름(별 꼭짓점까지) 760px.
+- **화면 배율**(`necro.js hellGateZoom`): 비연의 폭풍의 눈과 같은 방식 — 발동하면 화면 배율 **50%** → 끝나면(이동 · 벗어남 · 처치 · 소멸) **100%** 로 복귀. `config-necro.js NECROMANCER.hellgate.zoom = { on, during, after }` (`on:false` 면 배율을 건드리지 않음).
+- **소리**: 쓰지 않던 `ult_charge · ult_beat · ult_boom · ult_move` mp3 를 재사용 (`config-sound.js hg_charge · hg_seg · hg_boom · hg_move`).
+- 연결: `main.js`(drawHellGateFloor · drawHellGateScreen) · `index.html` 스크립트 1줄. 검증: `tools/verify/12_necro_hellgate.js`.
+
+### 2026-12-19 — Storm Blade 자동 발동이 실제로 나오도록 확률 상향
+- 자동 발동 코드(`skills.js tryProcSkills`)는 이미 있었지만 `STORM_BLADE.procChance` 가 0.0066(0.66%)이라 사실상 안 나왔음 → **0.25(25%)** 로. 자동공격 ON · Lv.100(습득) 이상에서 공격할 때마다 쿨타임 없이 확률만 적용. 수치는 `config.js STORM_BLADE.procChance` 에서 조절.
+
+### 2026-12-19 — 자동공격 ON: 스킬 쿨타임 없이 발동 확률만 적용
+- `skills.js tryProcSkills`: Rising Slash 자동 발동에서 `skillCd <= 0` 조건 삭제 → 공격할 때마다 `SKILL.procChance` 확률만으로 발동(Storm Blade 는 원래 쿨타임 없음). `castSkill(f, manual)` 은 수동 사용(Q)일 때만 쿨다운을 시작하므로, 자동 발동이 수동 쿨타임을 건드리지 않음.
+- 쿨타임은 이제 두 스킬 모두 자동공격 OFF 의 수동 사용(Q · W)에만 적용. 스킬 바 상세 카드에 '(수동 사용)' 표시, `config.js` · README 설명 수정.
+
+### 2026-12-19 — 지상 맵 「붉은 달의 폐허」 → 「스틱스 강」 (이름 변경 + 맵 다시 그림)
+- 이름: `config-map.js SURFACE.name` 을 '스틱스 강' 으로. 포털 안내 · 하단 위치 글자 · 도착 알림이 모두 새 이름을 씀. 파일 머리 주석 · README · index.html 설명도 같이 바꿈.
+- 그림(`surface.js` 다시 작성): 위쪽에 안개 낀 검은 강(흐름 결 · 영혼 빛 · 건너편 절벽과 죽은 나무), 굽이치는 기슭(물거품 · 자갈 · 갈대), 나루터 부두 + 나룻배(깜빡이는 뱃등불), 청록빛 묘비 · 부서진 기둥 · 죽은 나무 · 뼈. 붉은 구덩이/균열 · 붉은 달빛은 삭제.
+- 분위기: 붉은 톤 → 차가운 청록. 매 프레임 물결 · 강 안개 · 떠오르는 영혼 불빛. 지상 포털 색 · 도착 글자 색도 청록으로.
+- 이동: 강 안으로는 못 들어감(`surface.js styxShoreY` · `main.js` 영역 보정). 나루터 부두 위로는 걸어갈 수 있음. 데스나이트 · 다크레인저 · 도착 포털 위치는 그대로.
+
+### 2026-12-19 — 네크로맨서: 새 스킬 「쇠약」 · 「부패」 추가 (저주 · 지속 시간 없음)
+- **쇠약**(`necro.js necroStartHex · updateNecroHex`): 저주를 걸어 플레이어 **공격력을 50% 감소**(`NECROMANCER.weak.mul` = .5). `stats.js` 의 `atkPower()` 가 `curseMul()`(= `necroWeakMul()`)을 곱해서 기본공격 · 스킬 · 스탯 창 · 하단 정보창 공격력이 모두 줄어든다(스탯 창에 '× 쇠약 저주 0.5' 표시). 지속 시간 없음.
+- **부패**(`necro.js updateNecroRot`): 걸리면 `rot.interval`(3초)마다 HP `rot.damage`(1칸) 지속 피해. 남은 HP 가 1칸이면 더 이상 줄지 않아 죽지는 않는다. 지속 시간 없음.
+- **풀리는 때**: 두 저주 모두 지속 시간이 없어서 시간으로는 안 풀린다 — 네크로맨서 처치 · 소멸 · 맵 이탈 · 플레이어 사망 때 `necroClear()` 로만 해제(새로고침도 마찬가지). 이미 걸려 있는 저주는 다시 안 쓴다.
+- **쓰는 규칙**: 일격이 닿는 거리가 아니면 속박 · 쇠약 · 부패 중 쓸 수 있는 것을 `NECROMANCER.pattern.weights`(속박 3 · 쇠약 2 · 부패 2)로 추첨. 시전 1.1초(지팡이를 치켜들고 발 밑 고리 → 끝나기 직전 저주 구슬이 날아가 걸림). 처음 쓰기까지 쇠약 7초 · 부패 12초(`firstCd`).
+- **표시**: 걸린 동안 플레이어 몸에 보라 고리·내려오는 기운(쇠약) / 연두 안개·거품(부패, 피해 순간 번쩍임), 상단 보스 체력바 아래에 상태 아이콘(쇠 · 부) — `render-necro-fx.js drawNecroCurseAura · drawNecroCurseIcons`.
+- **소리**: 새 mp3 없이 기존 파일 재사용 — `config-sound.js` 의 `hex_cast` · `hex_weak` · `hex_rot` · `rot_tick`.
+- 검증: `tools/verify/11_necro_patterns.js` 에 쇠약(공격력 절반 · 안 풀림) · 부패(HP 1칸에서 멈춤) · 처치 시 해제 항목 추가.
+
+### 2026-12-19 — 네크로맨서: 새 스킬 「장송의 일격」 · 「속박」 추가
+- **장송의 일격**(`necro.js necroStartStrike · updateNecroStrike`): 플레이어가 `NECROMANCER.strike.range`(200px) 안으로 다가오면 지팡이를 치켜들었다가(0.8초, 바닥 보라색 부채꼴 예고 — 0.55초까지 조준 → 방향 고정) 내려찍는 근접 공격. 부채꼴(`reach` 250px · `arc` 약 97°) 안이면 HP 1칸 피해, 고정 뒤 옆으로 빠지면 피함. 지팡이 휘두르는 자세는 `render-necro.js necroSwing`, 바닥 예고·번쩍임은 `render-necro-fx.js drawNecroSkillFloor`.
+- **속박**(`necro.js necroStartBind · updateNecroBind`): 플레이어 발밑에 사슬 문양(`bind.omen` 0.6초 예고, 0.3초까지 따라오다 고정) → 사슬이 솟아 범위 안이면 **즉시 묶음**(이동 불가 · 공격/스킬/귀환 가능 · `main.js rooted`). **방향키를 12번 연타**(터치는 조이스틱을 다른 방향으로 12번 옮김)하면 풀리고, 5초 안에 못 풀면 사슬이 조여 HP 1칸 피해 후 풀림. 풀린 뒤 1.6초는 면역. 사슬 · 연타 진행 바 그리기는 `render-necro-fx.js necroChains · drawNecroBindFront`.
+- **쓰는 규칙**: 쉬는 시간이 끝나면 range 안이면 일격 → 아니면 속박(520px 안, 재사용 9초 · 처음 3.5초 뒤). 수치는 전부 `config-necro.js NECROMANCER.strike · bind`.
+- **소리**: 새 mp3 없이 기존 파일 재사용 — `config-sound.js` 에 `strike_wind/hit` (reap_*) · `bind_cast/snap/hold/break` (grip_* · soul_kill).
+- 검증: `tools/verify/11_necro_patterns.js` 를 새 스킬 기준으로 다시 작성(발동 범위 · 회피 · 피해 · 즉시 속박 · 이동 불가 · 연타 해제 · 시간 초과 · 처치 시 해제).
+
+### 2026-12-19 — 네크로맨서: 상시 무적 · 모든 스킬(손아귀 · 영혼 흡수) 삭제
+- **상시 무적 삭제**: `config-necro.js NECROMANCER.invincible` · `necro.js`(`m.invincible` · `necroInvDefault`) · `combat.js`('무적' 글자 분기) · `render-necro.js`(발 밑 무적 고리 `necroInvFx` · 이름표 '무적' 글자) · `render-bosshud.js`(상단 체력바 '무적' 글자 · `inv`)를 제거. 이제 네크로맨서는 일반 몬스터처럼 체력이 줄고 처치할 수 있다(처치하면 골드·경험치 → 소멸 → 고블린 동굴 몬스터 부활, 기존 `necroKilled` · `necroVanish` 그대로).
+- **스킬 전부 삭제**: 망령의 손아귀(속박 장판)와 영혼 흡수(망자 · 체력 회복) — `necro.js`(`necroPick` · `necroStart` · `necroGrip` · `necroSouls` · `necroSoulHit` · `necroAbsorb` · `player.rootT` · `rootImmune`), `config-necro.js`(`pattern` · `grip` · `soul`), `combat.js`(망자 피격 분기), `main.js`(이동 차단 · 망자 우선 자동사냥 · 장판/망자/영혼 그리기), `render-necro.js`(시전 자세 · 시전 고리 · 흡수 빛), `render-necro-fx.js`(장판 · 손 · 망자 · 영혼 그리기), `config-sound.js`(`grip_*` · `soul_*` 효과음 항목). 남은 동작은 등장(rise) → 플레이어와 거리를 유지하며 떠다니기뿐.
+- **그대로 둔 것**: 해골 → 소환(몬스터 전부 무덤) · 밤 분위기 · 맵 가장자리/포털 손의 즉사(`necro-night.js` — 스킬이 아니라 맵 규칙) · 빛나는 눈 · 배경음악 · `drawNecroHand`(밤 손이 씀). `sounds/necromancer/` 의 안 쓰는 mp3(grip_* · soul_* 등)는 파일만 남겨 둠.
+- 검증: `tools/verify/11_necro_patterns.js` 를 새로 작성(무적 · 스킬 삭제 확인 · 피해/처치 · 오류 없음).
+
+### 2026-12-19 — 네크로맨서: 수확 · 영혼 대폭발 삭제, 왼눈(초록)에 안대
+- **수확(reap) 삭제**: `necro.js`(패턴 · 판정 · `phase 'wind'/'strike'`), `config-necro.js NECROMANCER.reap`, `render-necro.js`(`drawNecroReapFloor` 부채꼴 예고 · `drawNecroReapSlash` 지팡이 궤적), `main.js` 호출, 효과음 `reap_wind` · `reap_slash` · `hurt`(수확에 맞음) 항목 제거. `pattern.weights` 는 `{ grip: 3, soul: 2 }` 만 남음 — 이제 패턴은 망령의 손아귀 · 영혼 흡수 두 가지.
+- **영혼 대폭발(ult) 삭제**: 맵 중앙 이동 · 영혼 모으기 · 안전구역 · 대폭발(즉사) · 재사용 대기/쿨타임 바 · 타격으로 대기시간 깎기(`necroHitCut`; `combat.js` 의 '무적  ⚡대폭발 -N초' 글자는 '무적'만 나옴)를 모두 제거. `render-necro-ult.js` 파일 삭제(`index.html` 의 `<script>` 도 삭제), `config-necro.js NECROMANCER.ult`, 효과음 `ult_*`, `necro-night.js` 의 `necroBlast` 정리.
+- **그로기도 함께 삭제**: 그로기(무릎 꿇고 탈진 → 무적 해제)는 영혼 대폭발 뒤에만 생기던 상태라 같이 지웠고, `necromancer.vuln` 설정 · 그로기 별 이펙트도 제거. ⚠ 그래서 `NECROMANCER.invincible: true`(기본) 인 동안은 네크로맨서에게 피해를 줄 방법이 없음 — 처치 가능하게 하려면 `invincible: false`.
+- 지팡이를 들어 올려 영혼 구체를 받치던 '팔 들기'(`raise`) 그림 코드 삭제 (`render-necro-art.js draw()` 의 `raise` 인자 · `necroRaise`).
+- **안대**: `render-necro-art.js eyePatch()` — 왼쪽(초록) 눈 위에 가죽 안대(꿰맨 자국 · 고정 징) + 이마를 가로질러 두건으로 이어지는 끈. 초록 눈 불꽃(`draw()` 의 눈 불꽃 · `eyes()`)과 밤 어둠 위 초록 눈빛(`render-necro-fx.js drawNecroEyes`)은 지움. 오른쪽 빨간 눈은 그대로.
+- 남은 패턴(손아귀 · 영혼 흡수)의 판정·수치·타이밍은 그대로.
+
+### 2026-12-19 — 네크로맨서: 낫 → 지팡이, 심장(붉은 소용돌이) 제거 (모양만)
+- `render-necro-art.js`: 낫(`scythe`)을 지팡이(`staff`)로 교체. 자루 선(윗끝 (137,209) → 아랫끝 (360,935))은 그대로라 쥔 손 · 사슬 · 휘두르기 기준점이 그대로 맞고, 머리 부분만 새로 그림(영혼 구슬을 뼈 발톱이 감싼 모양 + 해골 + 윗가시, 자루 윗부분 뼈 마디). 구슬에서 튀는 번개(초당 12번 모양 변화)도 낫 날 대신 구슬 주위로 옮김. 레이어 이름 `scythe` → `staff`, 팔 `armScythe` → `armStaff`.
+- 같은 파일: 심장(`heart`) · 심장 뒤의 붉은 소용돌이(`vortex`) · 심장 박동 연출 · 심장 쪽 붉은 주변광(`lighting`)을 모두 삭제. 마법 손(`armCast`)은 그대로 남아 빈 손으로 보임.  (붉은 오른쪽 눈 불꽃은 얼굴이라 그대로)
+- `render-necro.js`: 수확 때 소환되는 무기 그림이 `art.scythe` → `art.staff`. 설명 주석 정리. `config-necro.js`: 구체 위치 주석에서 '심장을 든 손' 표현 삭제.
+- 판정 · 피해 · 타이밍 · 필살기 연출(`render-necro-ult.js` 의 붉은 구체·마법진)은 그대로(그리기만).
+
+### 2026-12-19 — 비연 상승 기류: 테두리 회오리를 용오름으로 (화려하게)
+- `render-biyeon-fx3.js` 에 `fx3UpSpout`(+ `fx3UpActive` · `fx3UpCfg` · `fx3UpHeight`) 추가. 상승 기류 테두리의 회오리 기둥(예전 `bfxTornado`: 어두운 원뿔 + 나선 고리)을 폭풍의 눈 기둥과 같은 방식의 **빛나는 용오름**으로 교체: 밑동이 퍼진 가는 밧줄형 몸통(원통 음영 · 바람결 텍스처, 보라/파랑 기둥이 번갈아) · 밑동 빛 웅덩이 + 물결 고리 · 환한 물보라 · 위로 흐르는 줄무늬 고리 · 휘감는 리본 · 흰 심지 · 솟구치는 기류 입자 · 꼭대기 구름. 높이는 예전의 3배.
+- `render-biyeon-fx.js drawBiyeonStorm`: `fx3UpActive()` 일 때 기둥 그리기를 `fx3UpSpout` 로 바꾸고, 기둥이 높아진 만큼 화면 밖 판단(`vis`)도 넉넉하게 함. 예고(붉은 경고)·장판·빛의 벽·번개·fx2 덧그림은 그대로.
+- `config-biyeon.js BIYEON_FX.updraft.spout = { on, height: 3, rise: 1, glow: 1 }`(머리말에 설명): `on:false` 면 예전 회오리 모양. `height` 기둥 높이 배율(1 = 예전 높이) · `rise` 올라가는 속도 · `glow` 밑동 빛·빛무리 세기.
+- 판정(즉사선·회오리 구역) · 타이밍은 그대로(그리기만). 개수는 저사양/`quality` 배율을 따름.
+
+### 2026-12-19 — 비연 폭풍의 눈: 바닥 나선 이펙트 2배 확대
+- `config-biyeon.js BIYEON_FX.eye.hurricane.size`(기본 2) 추가: 바닥 나선(비구름 띠 · 빨려드는 바람 줄기 · 먼지 · 충격파 · 번개)의 크기 배율. 1 = 이전 크기, 2 = 두 배. 방 크기 제한 없이 바깥으로 넓어짐.
+- `render-biyeon-fx3.js fx3EyeFloor` 가 바닥 반지름에 `size` 를 곱함. 눈 가운데 기둥 · 즉사 범위 · 판정은 그대로(그리기만).
+
+### 2026-12-19 — 비연 폭풍의 눈: 시전 중 화면 배율 50%
+- 폭풍의 눈이 시작되면(`biyeon.js` `biyeonStart('eye')`) 화면 배율이 50% 로 바뀌고, 눈이 사라지는 순간(그로기 시작) 100% 로 돌아옴. 도중에 전투가 끝나거나(비연 사망·플레이어 사망·재시작) 눈이 끝나도 100% 로 복구됨. 배율 변화는 기존 확대/축소의 부드러운 전환(`ZOOM_VIEW.smooth`)을 그대로 따름.
+- `config-biyeon.js BIYEON_FX.eye.zoom = { on, during: .5, after: 1 }`: 시전 중 배율 / 끝난 뒤 배율. `on:false` 면 배율을 건드리지 않음.
+- 시전 중에도 +/− · 휠로 직접 바꿀 수 있고, 눈이 끝나면 다시 `after` 값으로 맞춰짐. 판정·피해·타이밍은 그대로.
+
+### 2026-12-19 — 비연 폭풍의 눈: 허리케인 바닥 + 용오름 기둥 (모양만)
+- 새 파일 `render-biyeon-fx3.js`(`index.html` 에서 `render-biyeon-fx2.js` 바로 다음에 불러옴). `fx3Active()` · `fx3EyeFloor()` · `fx3EyeColumn()` 을 내보냄.
+  - **바닥(허리케인)**: 눈으로 감겨 들어가는 나선 비구름 띠 5가닥(로그 나선, 시계 반대 방향) · 나선을 따라 빨려 들어가며 빨라지고 밝아지는 바람 줄기 · 먼지 · 눈벽 고리 · 오므라드는 충격파 · 바닥 번개. 나선 감김을 더 촘촘하게(`SW` 8.2) 해서 동심원처럼 보이지 않게 함.
+  - **중앙(용오름)**: 바닥은 나팔처럼 퍼져 눈 구멍과 맞닿고 → 아주 가는 목 → 높은 곳에서만 퍼지는 밧줄형 기둥. 원통 음영 + 위로 흐르는 바람결 텍스처(보라 → 파랑 → 연한 하늘색)를 가산 합성으로 입혀 어두운 바닥에서도 환하게 보임. 림 라이트 · 빛무리 · 꼬이며 올라가는 흰 심지 · 위로 흐르는 줄무늬 고리 · 나선 리본 · 기류 입자 · 휘말려 올라가는 파편 · 기둥 속 번개 · 밑동의 빛 웅덩이와 퍼지는 충격 고리 · 눈벽 구름 · 물보라 · 꼭대기 유출 구름.
+- `render-biyeon-fx.js`: `drawBiyeonEyeFloor` 가 `fx3Active()` 일 때 예전 바닥 소용돌이(`bfxEyeGround`)·기둥(`bfxEyeColumn`) 대신 fx3 를 부름. 즉사 코어(`bfxEyeCore`)는 허리케인 모드에서 마젠타 후광 · 불타는 고리 · 눈금을 절반 세기로 줄임(즉사 범위 점선 타원은 그대로, 기둥 위에 `fx3CoreRing` 으로 한 번 더 또렷하게 그림).
+- `render-biyeon-fx2.js`: 허리케인 모드에서 룬은 0.28배, 바람 줄기는 0.35배로 줄이고 하늘 빛기둥은 생략(fx3 와 겹침 방지).
+- `config-biyeon.js`: `BIYEON_FX.eye.hurricane = { on, speed, bands, inflow, dust, spout, rise, updraft, spray, debris, eyewall }` 추가(머리말에 설명). **`on:false` 면 예전 모양으로 되돌아감.**
+- 판정 · 피해 · 끌어당기는 속도 · 즉사 반경 · 타이밍 등 게임 값은 전혀 바뀌지 않음(그리기만). 입자 수는 `fx2Q()`(저사양) 배율을 따름.
+
+### 2026-12-19 — 경험치: 구간 배율 → 구간 지수 / 아이템 설정을 config-items.js 로 통합
+- `config.js EXP_NEED.ranges` 를 `{ from, mult }`(곱하는 배율) 에서 `{ from, power }` 로 변경: 그 레벨부터 `base × 레벨^지수` 의 **지수 자체**가 바뀜. `smooth: true` 면 구간 지수를 직선으로 이음. 첫 `from` 보다 낮은 레벨 · `ranges` 가 빈 경우는 `EXP_NEED.power`(기본 지수) 사용. `custom` 을 쓰면 `ranges` 는 무시됨.
+- 기본값: `{from:1, power:0.478}`, `{from:100, power:0.978}` — Lv.1~100 필요 경험치는 예전(×10 배율)과 같고, 100 이후는 더 가파르게 증가(Lv.500: 19,503 → 43,610 · Lv.5000: 58,628 → 414,565).
+- `stats.js`: `expMult(lvl)` → `expPower(lvl)`. `tools/exp_table.js` 표의 '구간 배율' 열이 '적용 지수' 열로 바뀜.
+- 아이템 관련 설정을 전부 `config-items.js` 로 이동: 장비 `WEAPONS`·`LEVEL_LIMIT_ON_EQUIP`·`WEAPON_GRADE`·비연의 수리검, 강화 `ENHANCE`, 조합 `RECIPES`(← config.js), 구역왕 레어 무기 `KING_DROP`(← config-world.js). 값은 그대로(원본과 비교 검증).
+- 반대로 아이템이 아닌 `RETURN_HOME`(귀환) · `PLAYER_DEATH`(사망/부활) 은 `config-items.js` 에서 `config.js ⑦` 로 이동. 각 config 파일의 머리말 · 섹션 번호 · 다른 파일 주석의 위치 표기를 정리.
+
+### 2026-12-19 — 다크레인저: 플레이어에게 천천히 달려오기
+- 새 파일 `render-DarkRanger-run.js`(달리기 사이클) 추가, `render-DarkRanger.js` 끝에 `_internal` 내보내기(동작 변화 없음), `index.html` 에 연결(`render-DarkRanger.js` 다음).
+- `darkranger.js`: 데스나이트 옆자리에서 시작해 플레이어 쪽으로 `speed`(75px/초)로 달려오고 `stopDist`(130px)에서 멈춰 서 있는 모습으로 돌아감. 플레이어가 `restartGap`(25px) 넘게 멀어지면 다시 달림. 사이클은 이동 거리에 맞춰 진행 → 발이 미끄러지지 않음.
+- 달리기 그림 16장은 0.08초 간격으로 한 장씩 구워 둠(끊김 방지) — 다 구워지기 전에는 서 있음. 굽다가 오류가 나면 서 있기만 함.
+- `config-map.js DARK_RANGER`: `follow` `stepHz` 제거, `speed` `stopDist` `restartGap` `run` 추가. `run: false` 면 달리지 않음.
+
+### 2026-12-18 — 다크레인저: 데스나이트 옆에 배치
+- 새 파일 `render-DarkRanger.js`(다크레인저 그림 — 무광 녹슨 흑철 · 균열 · 부드러운 그림자/접촉 음영 · 범프 질감), `darkranger.js`(배치·따라다니기·그리기), `index.html` 에 연결(`deathknight.js` 다음).
+- `config-map.js DARK_RANGER`: `enabled` · `height`(215, 데스나이트 260 보다 작게) · `sideX`(-165 = 데스나이트 왼쪽) · `offsetY` · `follow`(따라가는 빠르기) · `stepHz`.
+- `main.js`: 매 프레임 `updateDarkRanger(dt)` 호출, 그리기 목록(y 정렬)에 다크레인저 추가. 데스나이트가 걸으면 조금 늦게 따라 걷고, 멈추면 숨 쉬듯 서 있으며, 데스나이트와 같은 쪽을 바라봄. 지금은 장식(공격·피해 없음).
+- 그림은 처음 화면에 보일 때 한 번만 구워(약 0.1~0.3초) 계속 재사용.
+
 ### 2026-12-17 — 데스나이트: 안개 · 영혼 입자 끔
 - 대기 · 걷기 모션 셰이더에 `ambient` 옵션 추가(기본은 켜짐): 바닥 안개 · 떠오르는 영혼 입자 · 입김. 게임에서는 `config.js DEATH_KNIGHT.ambientFx` 를 `false` 로 해 둠 — `true` 로 바꾸면 다시 켜짐.
 - 내리칠 때의 검 궤적 잔상 · 충격파는 그대로(`effects`).
@@ -348,3 +460,11 @@
 
 ### 2026-12 — 무적 네크로맨서 타격 → 영혼 대폭발 대기 단축
 - 무적 상태에서 때릴 때마다 `necroHitCut()`(necro.js)이 영혼 대폭발 재사용 대기를 `ult.hitCut`(기본 1초)만큼 줄임. `ult.hitGap`(.25초) 안의 연타·다단히트는 한 번으로 침. 등장·필살기·그로기 중엔 적용 안 됨. 피해 글자에 `⚡대폭발 -N초` 표시. 0 이면 끔.
+
+### 2026-12-19 — 헬 게이트 시전 스킬 컷인 (네크로맨서 체력바 아래)
+- 헬 게이트가 시작되는 순간(`necro.js hellGateStart`) 보스 체력바 바로 밑으로 `portraits/boss/necromancer-redeye.png` 일러스트 띠가 사선으로 펼쳐졌다가(0.38초) 유지(1.7초) → 접힘(0.4초). 붉은 눈 쪽으로 서서히 줌 · 시작 번쩍임 · 붉은 후광 · 오른쪽에 「헬 게이트 / HELL GATE」 글자.
+- 새 파일 `render-necro-cutin.js`(그리기만), `main.js` 가 `drawBossHud` 다음에 `drawNecroCutin()` 호출, `index.html` 스크립트 1줄. 설정은 `config-necro.js NECROMANCER.hellgate.cutin` (`on · src · eye · h · gap · inSec · hold · outSec · sub`).
+
+### 2026-12-19 — 헬 게이트 화면 흔들림 + 상태이상 아이콘 위치 이동
+- **화면 흔들림**(`necro.js updateHellGate`): 시전 내내(`cast`) 화면이 계속 흔들리고 칸이 켜질수록 거세지며(기본 6 → 22px), 문이 열리는 순간(`open`) 30px 로 가장 크게 흔들린다. 발동 순간은 10px. 설정 `config-necro.js NECROMANCER.hellgate.shake = { on, start, cast, grow, open }` (`on:false` 면 예전의 짧은 흔들림만).
+- **쇠약 · 부패 아이콘**(`render-necro-fx.js drawNecroCurseIcons`): 보스 체력바 아래 → **화면 왼쪽 아래, 하단 UI 바로 위**로 이동 (`canvas.js uiH` 기준이라 하단 UI 높이가 바뀌어도 따라감).

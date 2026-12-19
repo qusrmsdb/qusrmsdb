@@ -12,7 +12,7 @@ const isItem = (id) => isWeapon(id) || Object.prototype.hasOwnProperty.call(MISC
 const itemDef = (id) => isWeapon(id) ? WEAPONS[id] : MISC_ITEMS[id];
 const itemName = (id, plus) => itemDef(id).name + (plus ? ' +' + plus : '');
 /* 아이템 분류: 무기 = 장비, 재료 아이템(끈적한 점액·멧돼지 가죽·늑대 발톱·부러진 수리검) = 재료, 그 외 = 기타. 이름 옆에 붙여 보여 줌(아이템 메뉴·칸 툴팁·상점 목록) */
-/* 장비 등급(config.js WEAPON_GRADE): grade 를 안 적은 장비 = 일반장비, 'rare' = 레어장비(보라색) */
+/* 장비 등급(config-items.js WEAPON_GRADE): grade 를 안 적은 장비 = 일반장비, 'rare' = 레어장비(보라색) */
 const weaponGrade = (id) => (isWeapon(id) && WEAPONS[id].grade) || 'normal';
 const isRare = (id) => weaponGrade(id) === 'rare';
 const itemCat = (id) => isWeapon(id) ? WEAPON_GRADE[weaponGrade(id)].label : MISC_ITEMS[id].gear ? '장비' : MISC_ITEMS[id].mat ? '재료' : '기타';
@@ -394,12 +394,12 @@ function pushGround(it){
 function spawnDrop(id, x, y){
   pushGround({ id, plus: 0, n: 1, x: x + (Math.random() - .5) * 24, y: y + (Math.random() - .5) * 16 });
 }
-/* 재료 아이템 드랍 (config.js MATERIAL_DROP): 몬스터를 처치할 때 combat.js 가 부른다. 떨어뜨렸으면 true */
+/* 재료 아이템 드랍 (config-items.js MATERIAL_DROP): 몬스터를 처치할 때 combat.js 가 부른다. 떨어뜨렸으면 true */
 function rollMaterialDrop(m){
   const C = MATERIAL_DROP; if (!C || !C.enabled) return false;
-  const d = m.boss ? C.boss : (m.t && C.mobs[m.t.key]);
+  const d = m.bossId ? C.bosses[m.bossId] : (m.t && C.mobs[m.t.key]);
   if (!d || !isItem(d.id)) return false;
-  const rate = d.rate * (m.king && !m.boss ? (C.kingMul || 1) : 1);
+  const rate = d.rate * (m.king && !m.bossId ? (C.kingMul || 1) : 1);
   if (!(Math.random() < rate)) return false;
   spawnDrop(d.id, m.x, m.y);
   return true;   // 드랍 알림 글자·소리는 없음 (바닥에 떨어진 아이템 반짝임만)
