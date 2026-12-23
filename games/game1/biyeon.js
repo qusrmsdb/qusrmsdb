@@ -68,14 +68,14 @@ function biyeonPlace(b, gx, gy){   // 발 밑 좌표 기준, 전투 구역 안�
 
 function biyeonInit(b){
   biyeonApplyScale(duel.field ? BIYEON_FIELD.skillScale : 1);   // 현장 보스전(field.js 가 duel.field 를 먼저 만들어 둠)이면 스킬 확대, 전투 구역이면 원래 크기
-  biyeonEyeZoom(false); Object.assign(b, { face: -1, st: 'idle', t: 0, cd: 0.8, slashCd: 0, windCd: 0, swoopCd: 2, throwCd: 0.5, phase2: false, eyeCd: BIYEON_AI.eye.startCd, eye: null, up: null, th: null, last: '', sw: null, aim: 0, z: 0, rot: 0, crouch: 0, pose: {}, tele: null, hit1: false, hit2: false, ox: 0, oy: 0 });
+  biyeonEyeZoom(false); biyeonUpdraftZoom(false); Object.assign(b, { face: -1, st: 'idle', t: 0, cd: 0.8, slashCd: 0, windCd: 0, swoopCd: 2, throwCd: 0.5, phase2: false, eyeCd: BIYEON_AI.eye.startCd, eye: null, up: null, th: null, last: '', sw: null, aim: 0, z: 0, rot: 0, crouch: 0, pose: {}, tele: null, hit1: false, hit2: false, ox: 0, oy: 0 });
   biyeonPl.inv = 0; biyeonPl.down = 0; biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0;
   // 플레이어 공격·스킬이 맞히는 '대상'. targets 에 들어가므로 기본공격·Rising Slash·Storm Blade·자동사냥이 그대로 통함 (combat.js damageMonster 가 처리, 위치는 매 프레임 발 밑 기준점으로 맞춤)
   const g = biyeonGround(b), H = BIYEON_AI.hp;
   b.tg = { bossId: 'biyeon', temp: true, x: g.x, y: g.y, r: BIYEON_AI.hitRadius, hp: H, maxHp: H, dead: false, respawn: Infinity, king: false, zone: BIYEON_BOSS.zone, rw: 1,
            t: { gold: BIYEON_AI.reward.gold, exp: BIYEON_AI.reward.exp, key: 'biyeon' }, name: b.name };
 }
-function biyeonReset(){ biyeonEyeZoom(false); biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; biyeonPl.inv = 0; biyeonPl.down = 0; }
+function biyeonReset(){ biyeonEyeZoom(false); biyeonUpdraftZoom(false); biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; biyeonPl.inv = 0; biyeonPl.down = 0; }
 
 /* 폭풍의 눈 즉사 범위 = 눈 가운데에 보이는 가로로 긴 점선 타원 (render-biyeon-fx.js bfxEyeCore: 반지름 eyeRadius×1.12, 세로 0.6배로 눌림). 플레이어 중심이 타원 안이면 true */
 const EYE_KILL_MUL = 1.12, EYE_KILL_SQUASH = .6;
@@ -93,11 +93,17 @@ function biyeonHurt(n){
 }
 
 /* 폭풍의 눈 시전 중 화면 배율: 시작하면 zoom.during(50%) → 눈이 끝나면(그로기 시작 · 종료 · 비연 사망 · 전투 재시작) zoom.after(100%) 로 복귀 (config-biyeon.js BIYEON_FX.eye.zoom) */
-let biyeonEyeZoomed = false;
+let biyeonEyeZoomed = false, biyeonUpZoomed = false;   // 폭풍의 눈 · 상승 기류가 각각 배율을 줄여 둔 상태인지
 function biyeonEyeZoom(on){
   const Z = BIYEON_FX.eye && BIYEON_FX.eye.zoom; if (!Z || !Z.on || typeof setZoom !== 'function') return;
   if (on && !biyeonEyeZoomed) { biyeonEyeZoomed = true; setZoom(Z.during); }
-  else if (!on && biyeonEyeZoomed) { biyeonEyeZoomed = false; setZoom(Z.after); }
+  else if (!on && biyeonEyeZoomed) { biyeonEyeZoomed = false; if (!biyeonUpZoomed) setZoom(Z.after); }   // 상승 기류가 남아 있으면 축소 유지
+}
+/* 상승 기류 화면 배율: 시전하면 zoom.during(50%) → 붉은 예고가 사라지면 바로(그 전에 비연 처치 · 전투 종료 · 재시작해도) zoom.after(100%) (config-biyeon.js BIYEON_FX.updraft.zoom) */
+function biyeonUpdraftZoom(on){
+  const Z = BIYEON_FX.updraft && BIYEON_FX.updraft.zoom; if (!Z || !Z.on || typeof setZoom !== 'function') return;
+  if (on && !biyeonUpZoomed) { biyeonUpZoomed = true; setZoom(Z.during); }
+  else if (!on && biyeonUpZoomed) { biyeonUpZoomed = false; if (!biyeonEyeZoomed) setZoom(Z.after, true); }
 }
 const BIYEON_SKILL_NAME = { slash: '베기', wind: '진공 칼날', swoop: '제비 반환', throw: '투창', updraft: '상승 기류', eye: '폭풍의 눈' };
 function biyeonSay(b, txt){   // 플레이어 스킬명처럼 머리 위에 잠깐 뜨는 파란 글자 (스킬 이펙트 ON/OFF 와 무관하게 항상 표시)
@@ -113,7 +119,7 @@ function biyeonStart(b, name){
   if (name === 'swoop') { b.swoopCd = BIYEON_AI.swoop.cooldown; b.sw = null; }
   if (name === 'throw') { b.throwCd = BIYEON_AI.throw.cooldown; b.th = { n: 0 }; }
   if (name === 'updraft') {   // 상승 기류: 회오리 상태를 만들고(예고 단계부터) 비연은 날개를 쳐들어 시전
-    b.phase2 = true; b.up = { phase: 'warn', t: 0, ix: 0, iy: 0 };
+    b.phase2 = true; b.up = { phase: 'warn', t: 0, ix: 0, iy: 0 }; biyeonUpdraftZoom(true);
     toast('비연이 상승 기류를 일으켜요! 테두리의 회오리에 닿으면 쓰러져요'); playBiyeon('updraft_cast'); shake = Math.max(shake, 6);
   }
   if (name === 'eye') {   // 폭풍의 눈(필살기): 1회 한정. 중앙 상공으로 떠올라 회오리를 일으킴
@@ -337,7 +343,7 @@ function updateBiyeonStorm(b, dt){
   if (U.phase === 'warn') {
     if (ell) U.ell = stormEll(1);   // 예고: 앞으로 위험해질 구역(= 최종 타원 바깥)을 미리 보여 줌
     if (U.t < C.warn) return;
-    U.phase = 'grow'; U.t = 0; shake = Math.max(shake, 8); playBiyeon('updraft_grow');   // 회오리가 솟아 밀려오기 시작
+    U.phase = 'grow'; U.t = 0; shake = Math.max(shake, 8); playBiyeon('updraft_grow'); biyeonUpdraftZoom(false);   // 붉은 예고가 사라지는 순간 화면 배율 복귀   // 회오리가 솟아 밀려오기 시작
   }
   let prog = 1;
   if (U.phase === 'grow') { const u = bClamp01(U.t / C.grow); prog = bEase(u); U.ix = C.insetX * prog; U.iy = C.insetY * prog; if (u >= 1) U.phase = 'on'; }
@@ -492,7 +498,7 @@ function updateBiyeon(dt){
   }
   // 비연이 쓰러지면 모든 공격을 멈추고 사라짐 (전투 구역 클리어 처리는 combat.js damageMonster → field.js)
   if (b.tg.dead) {
-    if (b.st !== 'dead') { b.st = 'dead'; b.t = 0; b.tele = null; b.pose = {}; b.z = 0; b.rot = 0; b.crouch = 0; b.up = null; b.th = null; b.eye = null; biyeonEyeZoom(false); b.tg.vuln = 1; biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; }   // 회오리·투사체도 함께 사라짐
+    if (b.st !== 'dead') { b.st = 'dead'; b.t = 0; b.tele = null; b.pose = {}; b.z = 0; b.rot = 0; b.crouch = 0; b.up = null; b.th = null; b.eye = null; biyeonEyeZoom(false); biyeonUpdraftZoom(false); b.tg.vuln = 1; biyeonFx.length = 0; biyeonShots.length = 0; biyeonStars.length = 0; biyeonDebris.length = 0; }   // 회오리·투사체도 함께 사라짐
     b.t += dt; return;
   }
   for (let i = biyeonFx.length - 1; i >= 0; i--) { biyeonFx[i].t += dt; if (biyeonFx[i].t > biyeonFx[i].life) biyeonFx.splice(i, 1); }

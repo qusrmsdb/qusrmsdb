@@ -24,8 +24,9 @@ function spawnBell(){
 function bellKill(m){
   const C = BIYEON_BELL;
   if (!C.enabled || m.temp || m.bossId || m.map !== bellMap()) return;
+  if (state.lvl < C.minLevel) return;       // 해금 레벨 전에는 굴리지 않음
   if (bell || duel.field) return;           // 종이 이미 있거나, 전투 구역·비연 보스전 중이면 굴리지 않음
-  if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnBell();
+  if (Math.random() < (devOn() ? 1 : m.king ? C.kingRate : C.dropRate)) spawnBell();   // 개발자 모드면 100%
 }
 
 /* 종소리 합성 — 쇠종 배음(부분음) 여러 개를 겹쳐 지수로 줄어드는 소리. offset = 지금부터 몇 초 뒤에 칠지 */

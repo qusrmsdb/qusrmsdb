@@ -22,12 +22,13 @@
     cycle: 0.46,            // 0.50 -> 0.46 s: faster cadence (2.17 cycles/s). groundSpeed = stride / cycle
     buckets: 16,            // unchanged (16 frames at 0.46 s/cycle = 34.8 fps, still smooth)
     frame: { w: 600, h: 600, fx: 300 },   // unchanged. Right edge is the binding limit: cloak/braid reach x = 587 of 600 (baseline 584)
-    stride: 620,            // 560 -> 620: longer reaching stride. groundSpeed 1120 -> 1347.8 art-px/s. Stance slide stays 0 by construction
-    duty: 0.24,             // 0.28 -> 0.24: each flight phase = (1 - 2*duty)/2 = 26% of the cycle (was 22%)
+    stride: 700,            // 900 -> 700: 보폭을 줄여 허벅지가 덜 들리게. 발이 안 미끄러지도록 사이클 진행은 이 값에 맞춰짐
+    duty: 0.34,             // 0.24 -> 0.34: 발이 땅을 더 길게 딛어 앞뒤로 더 크게 벌어짐 (공중 구간 = 사이클의 16%)
     leg: {
       thigh: 200, shin: 165,// unchanged (bone lengths fixed)
       gap: 0.38,            // 0.44 -> 0.38: hips closer, narrower foot tramline
-      swingLift: 200,       // 170 -> 200: higher heel kick
+      swingLift: 90,        // 200 -> 90: 허벅지·발이 높이 올라가지 않게
+      footBias: 55,           // 발 궤적 중심을 몸 뒤쪽(+)으로 옮김 → 허벅지가 앞으로 덜 들리고 뒤로 뻗음
       swingPeak: 0.58,      // 0.62 -> 0.58: heel snaps up even sooner after toe-off
       footCarry: 0.45,      // unchanged
       toeOff: 0.60,         // 0.52 -> 0.60: rolls further onto the toe = stronger push-off
@@ -35,7 +36,7 @@
       rollIn: 0.28, rollOut: 0.30, // unchanged
       swingToe: 0.36        // 0.30 -> 0.36: trailing toe points down more during the kick
     },
-    bob: { amp: 5.5, down: 0.12, base: 72 },  // amp 7 -> 5.5: forward drive, not bounce | down 0.14 -> 0.12 = duty/2 | base 32 -> 72: pelvis 40 art-px lower. 72 (not 48-56) is what 85 deg stance flexion needs with thigh 200 / shin 165 (56 gives only 77 deg, see notes)
+    bob: { amp: 5.5, down: 0.12, base: 22 },  // amp 7 -> 5.5: forward drive, not bounce | down 0.14 -> 0.12 = duty/2 | base 32 -> 72: pelvis 40 art-px lower. 72 (not 48-56) is what 85 deg stance flexion needs with thigh 200 / shin 165 (56 gives only 77 deg, see notes)
     sway: { amp: 5, phase: 0.1 },           // unchanged
     lean: { torso: -0.65, torsoDx: -53, pelvis: 0.03, head: -0.06 },  // torso -0.40 -> -0.65 (37 deg forward) | torsoDx -36 -> -53 (same ~67 px/rad slope as the old -0.19/-22 -> -0.40/-36 pair; torso still meets the pelvis) | head unchanged: world head angle -0.152..-0.124 rad
     twist: { torso: 0.12, pelvis: 0.14, phase: 0.28, head: 0.88 },   // torso 0.085 -> 0.12, pelvis 0.10 -> 0.14: stronger counter-twist | head unchanged (0.88 still cancels most of the lean so the gaze stays on target)
@@ -75,7 +76,7 @@
     return { A: Rp, fa: 0 };
   }
   function footTarget(side, p, hipX) {   // 한 발의 발목 목표 { A, fa, stance, s }
-    const R = RUN, pf = frac(p - (side === 'R' ? 0.5 : 0)), half = R.stride * R.duty / 2, xc = hipX;
+    const R = RUN, pf = frac(p - (side === 'R' ? 0.5 : 0)), half = R.stride * R.duty / 2, xc = hipX + (R.leg.footBias || 0);
     if (pf < R.duty) { const s = pf / R.duty, f = stanceFoot(s, xc, half); return { A: f.A, fa: f.fa, stance: true, s: s }; }
     const s = (pf - R.duty) / (1 - R.duty), a = stanceFoot(1, xc, half), b = stanceFoot(0, xc, half), L = R.leg;
     const m = -FW * R.stride * (1 - R.duty) * L.footCarry;                     // 스윙 양끝의 수평 속도(지면 속도 방향 = 뒤)

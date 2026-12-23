@@ -130,6 +130,14 @@ const BGM_BASE = .22;                       // 배경음 슬라이더 100% 일 �
 let bgmDuck = 1;                          // 비연 보스전 배경음악이 나오는 동안 기본 배경음악을 줄이는 배율 0~1 (biyeonsound.js 가 바꿈)
 const bgmGain = () => BGM_BASE * bgmVol * bgmDuck;
 
+function bgmCut(){                        // 기본 배경음악을 서서히가 아니라 바로 끔 (necrosound.js 헬 게이트)
+  bgmDuck = 0; bgmMaster = 0;
+  if (!bgm || !AC) return;
+  const g = bgm.out.gain;
+  if (g.cancelScheduledValues) { g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); }
+  for (const u in bgmTracks) { const el = bgmTracks[u].el; if (el) el.volume = 0; }
+}
+
 /* ---------- 소리 패널: 효과음 · 배경음 음량 ---------- */
 const sndBtn = document.getElementById('sndBtn'), soundPanel = document.getElementById('soundPanel'),
       sfxRange = document.getElementById('sfxRange'), bgmRange = document.getElementById('bgmRange'),

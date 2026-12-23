@@ -81,6 +81,7 @@ body{
 }
 .hpbar>i{flex:1;display:block;border:1px solid rgba(168,48,40,.7);border-radius:2px;background:rgba(40,10,14,.9);box-shadow:inset 0 0 4px rgba(0,0,0,.7)}
 .hpbar>i.on{background:linear-gradient(180deg,#ff7a6a,#b8202a 60%,#7a121a);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 4px rgba(214,52,42,.45)}
+.hpbar.gauge>i{background:linear-gradient(90deg,#b8202a var(--hp),rgba(40,10,14,.9) var(--hp));font-style:normal;font-size:10px;line-height:10px;text-align:center;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
 .ustat{margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px;flex:1;font-size:12.5px}
 .ustat>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px dashed rgba(168,48,40,.25);padding-bottom:2px}
 .ustat dt{color:rgba(217,207,196,.6);white-space:nowrap}
@@ -360,6 +361,10 @@ body.dragging,body.dragging *{cursor:grabbing !important;user-select:none;-webki
 #devBtn:not(.on){opacity:.7}
 #devBtn.on{background:linear-gradient(180deg,#1f5a2a,#0b2412);border-color:#5ad06a;color:#d6ffd9;box-shadow:0 0 12px rgba(90,208,106,.4),inset 0 1px 0 rgba(160,255,170,.3)}
 #devBtn[hidden]{display:none}
+/* 개발자 모드: 눌러서 수정할 수 있는 값 (devedit.js) */
+body.dev #hpBar,body.dev .plv,body.dev .goldv,body.dev #atkNum,body.dev #spdNum,body.dev #movNum,body.dev .bu-info .bar{cursor:pointer;outline:1px dashed rgba(90,208,106,.75);outline-offset:1px}
+body.dev #hpBar:hover,body.dev .plv:hover,body.dev .goldv:hover,body.dev #atkNum:hover,body.dev #spdNum:hover,body.dev #movNum:hover,body.dev .bu-info .bar:hover{background-color:rgba(90,208,106,.18)}
+#devInput{position:fixed;z-index:13;box-sizing:border-box;height:26px;padding:0 6px;font:600 16px/1 system-ui,sans-serif;text-align:right;color:#d6ffd9;background:#0b2412;border:1px solid #5ad06a;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.7)}
 
 
 /* ==========================================================================

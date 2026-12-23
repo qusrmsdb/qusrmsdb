@@ -32,9 +32,9 @@ const PLAYER_STATS = {
   atkSpeedMax:      10.0,   // ★ 초당 공격속도 상한 (무기 보너스를 더해도 이 값을 못 넘음)
 
   // [이동속도]  단위: 1초에 움직이는 픽셀
-  moveSpeedBase:     200,  // 1레벨 이동속도
+  moveSpeedBase:     150,  // 1레벨 이동속도
   moveSpeedPerLevel: 0.1,    // ★ 레벨당 이동속도 증가  (예: 1.5)
-  moveSpeedMax:      600,  // ★ 이동속도 상한
+  moveSpeedMax:      500,  // ★ 이동속도 상한
 };
 
 /* ───── ② 최고 레벨 · 레벨당 필요 경험치 ─────
@@ -53,13 +53,13 @@ const PLAYER_STATS = {
 const MAX_LEVEL = 5000;       // ★ 최고 레벨
 const EXP_NEED = {
   base:   100,       // ★ 기본 계수
-  power:  0.478,     // ★ 기본 지수 (ranges 가 비었거나 첫 from 보다 낮은 레벨에서만 쓰임. 1 = 일직선 증가, 2 = 가파르게 증가)
+  power:  0.9792,     // ★ 기본 지수 (ranges 가 비었거나 첫 from 보다 낮은 레벨에서만 쓰임. 1 = 일직선 증가, 2 = 가파르게 증가)
   flat:   0,         // ★ 레벨당 고정 추가량
   custom: null,      // ★ 직접 계산식 (null 이면 위 공식 사용)
 
   ranges: [          // ★ 레벨 구간별 지수 { from: 시작 레벨, power: 지수 }
-    { from: 1,   power: 0.478 },
-    { from: 100, power: 0.978 },   // ← 100레벨부터 지수 0.978  (100레벨의 값은 예전 '×10 배율'과 같고, 그 뒤로는 더 가파르게 증가)
+    { from: 100,   power: 1.907 },
+    { from: 200, power: 1.907 },   // ← 100레벨부터 지수 0.978  (100레벨의 값은 예전 '×10 배율'과 같고, 그 뒤로는 더 가파르게 증가)
     //{ from: 500, power: 1.2 },   //   500레벨부터 지수 1.2 (줄을 풀고 숫자를 바꾸세요)
   ],
   smooth:    false,  // ★ true: 구간 지수를 계단 대신 직선으로 이어 서서히 변화
@@ -71,14 +71,14 @@ const EXP_NEED = {
    (구역왕은 kingMultiplier 배) 처치 수를 저장해 두기 때문에, 값을 고치고 새로고침하면
    지금까지 잡은 수에도 바뀐 값이 그대로 적용됩니다. */
 const KILL_ATK = {
-  enabled:        true,    // ★ false 로 끄면 처치 보너스가 없어집니다
+  enabled:        false,    // ★ false 로 끄면 처치 보너스가 없어집니다
   onlyAtMaxLevel: false,   // ★ true: 최고 레벨(MAX_LEVEL)을 달성한 뒤의 처치만 보너스로 인정
   // ★ [소프트캡 방식] 구역별 보너스는 처치 수가 늘수록 'cap' 에 가까워지되 절대 넘지 않습니다.
   //   구역 보너스 = cap × (1 - e^(-처치수 / half))   (처치수 = 일반 처치 + 구역왕 처치 × kingMultiplier)
   //   cap  : ★ 구역별 최대 보너스 (위에서부터 1구역 ~ 15구역). 약 '그 구역 몬스터 체력 ÷ 10' — 이 구역을 한 번에 정리할 수 있는 정도
   //   half : ★ 포화 속도. 처치 수가 half 일 때 cap 의 63%, 2×half 일 때 86%, 3×half 일 때 95%
   //   ※ 다음 구역으로 넘어가는 힘은 장비(구역왕 레어 무기 · 강화)가 맡도록 설계했습니다.
-  cap:  [1, 10, 100, 1000, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14],
+  cap:  [1, 1, 1, 9, 18, 27, 27, 27, 27, 27, 27, 27, 27, 1, 1],
   half: 2000,
   kingMultiplier: 10,      // ★ 구역왕 처치 시 상승량 배수
   maxBonus:       0,       // ★ 처치 보너스 총합 상한 (0 = 제한 없음. 소프트캡이 있어서 보통 0 으로 둠)
@@ -146,7 +146,7 @@ const PLAYER_DEATH = { fall: 1.0, hold: .7, fadeOut: .6, black: .35, revive: 1.4
 const SKILL = {
   name:        'Rising Slash',
   learnLevel:  10,     // 자동 습득 레벨 (= Rising Slash Lv.1)
-  procChance:  0.83333,   // ★ 발동 확률
+  procChance:  0.08333,   // ★ 발동 확률
   coefficient: 1,    // ★ 스킬 계수 (1회 피해 = 공격력 × 계수, ±10% 오차)
   cooldown:    12,      // 재발동 대기시간(초) — 0 이면 대기시간 없음 (★ 수동(Q) 사용에만 적용. 자동공격 ON 의 확률 발동에는 적용되지 않음)
   width:       1,      // Lv.1 가로 칸 수 (한 칸 = 몬스터 한 마리 자리)
@@ -170,7 +170,7 @@ const SKILL = {
 const STORM_BLADE = {
   name:        'Storm Blade',
   learnLevel:  100,     // 자동 습득 레벨 (= Storm Blade Lv.1)
-  procChance:  0.25,   // ★ 발동 확률 (자동공격 ON · Lv.100 이상에서 공격할 때마다 25%. 쿨타임 없음)
+  procChance:  0.06666,   // ★ 발동 확률 (자동공격 ON · Lv.100 이상에서 공격할 때마다 25%. 쿨타임 없음)
   coefficient: 0.3,    // ★ 스킬 계수 — 초당 피해 = 공격력 × 계수 (1.5 = 초당 공격력의 150%)
   duration:    3,      // 지속시간(초)
   respawnDist: 4,      // 켜져 있는 동안 플레이어가 소환 자리에서 이만큼(px) 이상 움직였으면, 다시 발동될 때 옛 자리에 지속시간만 채우지 않고 '지금 위치'에 새로 소환
@@ -190,3 +190,6 @@ const STORM_BLADE = {
   ],
 };
 
+/* [대쉬] ← 또는 → 를 빠르게 두 번 누르고 계속 누르면 대쉬 (input.js dashTap · main.js)
+     tapWindow : 두 번 누른 것으로 인정하는 간격(초)   speedMult : 대쉬 중 이동속도 배율 */
+const DASH = { tapWindow: .28, speedMult: 1.8 };

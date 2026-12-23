@@ -17,6 +17,15 @@ const EDGE_L = 44, EDGE_R = 30;
 // 이동 키는 방향키만 (WASD 이동 기능은 삭제됨)
 const keys = { ArrowUp:false, ArrowLeft:false, ArrowDown:false, ArrowRight:false };
 
+/* ---------- 대쉬: ← 또는 → 를 빠르게 두 번 누르고 계속 누르고 있기 (설정 config.js DASH) ----------
+   dashKey = 대쉬를 시작한 방향키. 그 키를 누르고 있는 동안만 유지 (main.js 가 keys[dashKey] 를 확인하고, 떼면 해제) */
+let dashKey = null, tapKey = null, tapTime = 0;
+function dashTap(code, now){
+  if (code !== 'ArrowLeft' && code !== 'ArrowRight') return;
+  if (tapKey === code && now - tapTime <= DASH.tapWindow * 1000) dashKey = code;
+  tapKey = code; tapTime = now;
+}
+
 /* 상호작용 키: Z 하나로 통일
    1) 상점이 열려 있으면 닫기  2) 바닥 아이템이 닿는 거리면 줍기  3) 상점 근처면 열기
    반환: 위 셋 중 하나를 했으면 true, 할 게 없었으면 false (→ 못 했으면 Z 가 기본 공격이 됨) */
@@ -38,7 +47,7 @@ window.addEventListener('keydown', e => {
   if (IN_LOBBY) return;      // 로비에서는 게임 키(Z · Space · 방향키 · QWEASD)를 쓰지 않음 — 이름 입력을 방해하지 않게 (lobby.js 가 자기 키를 처리)
   if (e.code === 'Escape') { closeMenu(); closeShop(); closePanels(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code in keys) { keys[e.code] = true; e.preventDefault(); }
+  if (e.code in keys) { if (!e.repeat) dashTap(e.code, e.timeStamp); keys[e.code] = true; e.preventDefault(); }
   else if (e.code === INTERACT_KEY) {
     e.preventDefault();
     const used = interact(e.repeat);
@@ -74,10 +83,11 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => {
   if (IN_LOBBY) return;
   if (e.code in keys) keys[e.code] = false;
+  if (e.code === dashKey) dashKey = null;
   if (e.code === INTERACT_KEY) zAtk = false;
   if (e.code === 'Space') e.preventDefault();   // 선택된 버튼이 눌리는 것 방지
 });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; zAtk = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; zAtk = false; dashKey = tapKey = null; });
 
 let joyId = null;   // 조이스틱을 잡은 손가락 (스킬 버튼을 동시에 눌러도 섞이지 않게)
 const joyTouch = (list) => Array.prototype.find.call(list, t => t.identifier === joyId);

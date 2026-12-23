@@ -25,8 +25,9 @@ function spawnSkull(){
 function skullKill(m){
   const C = SKULL_REMAINS;
   if (!C.enabled || m.temp || m.bossId || m.map !== C.map) return;
+  if (state.lvl < C.minLevel) return;   // 해금 레벨 전에는 굴리지 않음
   if (skull || duel.field) return;   // 해골이 이미 있거나, 전투 구역·비연 보스전 중이면 굴리지 않음
-  if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnSkull();
+  if (Math.random() < (devOn() ? 1 : m.king ? C.kingRate : C.dropRate)) spawnSkull();   // 개발자 모드면 100%
 }
 
 /* 브라우저 전체화면 (SKULL_REMAINS.fullscreen). 브라우저는 '사용자가 방금 누른 키/클릭' 직후에만 허용하므로 Z 를 누른 그 자리에서 부른다.

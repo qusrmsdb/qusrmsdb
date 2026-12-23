@@ -15,7 +15,6 @@ zoomRangeEl.min = Math.round(ZOOM_VIEW.min * 100);
 zoomRangeEl.max = Math.round(ZOOM_VIEW.max * 100);
 zoomRangeEl.step = 5;
 
-let zoomSaveT = 0;
 function paintZoom(){
   const pct = Math.round(zoomTarget * 100);
   zoomRangeEl.value = pct;
@@ -27,7 +26,6 @@ function setZoom(v, instant){
   zoomTarget = clampZoom(Math.round(v * 1000) / 1000);
   if (instant || ZOOM_VIEW.smooth <= 0) zoom = zoomTarget;
   paintZoom();
-  clearTimeout(zoomSaveT); zoomSaveT = setTimeout(() => put(K.zoom, zoomTarget), 300);   // 휠을 돌리는 동안 저장이 몰리지 않게
 }
 // +/− 버튼·키: step 의 배수 위치로 한 칸씩 (예: 100% → 125% → 150%)
 function stepZoom(dir){

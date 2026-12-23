@@ -4,6 +4,16 @@
    ============================================================== */
 "use strict";
 
+/* 지금 맵에서 설 수 있는 자리로 보정 (이동 제한 · 자동사냥 옆자리 계산이 같이 씀) */
+function clampToMap(x, y){
+  const r0 = playRect();
+  x = Math.max(r0.x + 20, Math.min(r0.x + r0.w - 20, x));
+  y = Math.max(r0.y + 20, Math.min(r0.y + r0.h - 20, y));
+  if (mapNow() < MAP_COUNT && seaH(mapNow())) y = Math.max(shoreY(x) + 12, y);   // 해안선 너머 바다로는 못 들어감
+  if (inSurface()) y = Math.max(styxShoreY(x), y);   // 스틱스 강 안으로는 못 들어감 (나루터 부두 위는 가능 — surface.js)
+  return { x, y };
+}
+
 /* ---------- 루프 ---------- */
 let hudStatT = 0;
 function frame(now){
@@ -22,11 +32,14 @@ function frame(now){
         ky = dead || rooted ? 0 : (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
   const speed = moveSpeed();
   const km = Math.hypot(kx, ky);
+  if (dashKey && !keys[dashKey]) dashKey = null;          // 키를 뗐거나 다른 곳에서 입력이 초기화된 경우
+  player.running = km > 0 && dashKey !== null;            // 대쉬 중 (input.js dashTap) — 이동 속도 ↑ · 뛰기 모션
+  const keySpeed = player.running ? speed * DASH.speedMult : speed;
 
   if (km > 0) {
     if (auto) { setAuto(false); toast('자동사냥 OFF · 직접 이동'); }   // 방향키로 움직이면 자동사냥 자동 OFF (스킬 잠금도 해제)
-    player.x += kx / km * speed * dt;
-    player.y += ky / km * speed * dt;
+    player.x += kx / km * keySpeed * dt;
+    player.y += ky / km * keySpeed * dt;
     player.dir = Math.atan2(ky, kx);
   } else if (m > 6) {
     if (auto) { setAuto(false); toast('자동사냥 OFF · 직접 이동'); }   // 조이스틱으로 움직여도 동일
@@ -51,12 +64,15 @@ function frame(now){
     }
     autoTarget = lockTarget;
     if (autoTarget) {
-      const d = Math.hypot(autoTarget.x - player.x, autoTarget.y - player.y);
-      if (d > reachOf(autoTarget) - 4) {
-        const nx = (autoTarget.x - player.x) / d, ny = (autoTarget.y - player.y) / d;
-        player.x += nx * speed * dt;
-        player.y += ny * speed * dt;
-        player.dir = Math.atan2(ny, nx);
+      const melee = sideAttackOn();
+      if (melee ? !atSide(autoTarget) : Math.hypot(autoTarget.x - player.x, autoTarget.y - player.y) > reachOf(autoTarget) - 4) {
+        let goal = melee ? sideSpot(autoTarget) : autoTarget;   // 근접: 대상의 옆자리로
+        if (melee && Math.hypot(goal.x - player.x, goal.y - player.y) < 1) goal = autoTarget;   // 옆자리에서도 안 닿으면(지형) 다가감
+        const gx = goal.x - player.x, gy = goal.y - player.y, d = Math.hypot(gx, gy) || 1;
+        const step = Math.min(d, speed * dt);
+        player.x += gx / d * step;
+        player.y += gy / d * step;
+        player.dir = Math.atan2(gy, gx);
       }
     } else {
       const fd = Math.hypot(flag.x - player.x, flag.y - player.y);
@@ -71,13 +87,11 @@ function frame(now){
 
   updateBiyeon(dt);   // 비연 공격 패턴 · 칼날 · 플레이어 밀려남 (biyeon.js) — 아래 영역 보정 전에 불러야 밀려나도 방 밖으로 안 나감
   // 지금 맵 영역 안으로 가둔다 (맵은 서로 떨어져 있어 포털로만 오갈 수 있음 — maps.js). 맵 밖이면 전투 구역 맵 영역
-  { const r0 = playRect();
-    player.x = Math.max(r0.x + 20, Math.min(r0.x + r0.w - 20, player.x));
-    player.y = Math.max(r0.y + 20, Math.min(r0.y + r0.h - 20, player.y));
-    if (mapNow() < MAP_COUNT && seaH(mapNow())) player.y = Math.max(shoreY(player.x) + 12, player.y);   // 해안선 너머 바다로는 못 들어감
-    if (inSurface()) player.y = Math.max(styxShoreY(player.x), player.y); }   // 스틱스 강 안으로는 못 들어감 (나루터 부두 위는 가능 — surface.js)
+  Object.assign(player, clampToMap(player.x, player.y));
   updateDeathKnight(dt); // 데스나이트: 플레이어에게 천천히 다가옴 (deathknight.js)
   updateDarkRanger(dt);  // 다크레인저: 데스나이트 옆자리를 따라다님 (darkranger.js)
+  updateSkeletonWarrior(dt); // 스켈레톤 검사: 강가에 서서 플레이어를 바라봄 (skeletonwarrior.js)
+  updateStyxPreload(dt); // 스틱스 강 도착 전 미리 준비 (styxpreload.js)
   updateNecroNight(dt); // 맵 이동 시 소멸 · 밤 · 가장자리 즉사 (necro-night.js)
   updateNecro(dt);      // 네크로맨서: 등장 · 장송의 일격 · 속박 · 떠다니기 (necro.js)
   updatePearl(dt, now); // 진주 · 걸어오는 리자드맨 (pearl.js)
@@ -155,17 +169,20 @@ function frame(now){
   drawBiyeonStorm(camX, camY);   // 상승 기류: 전투 구역 테두리 회오리 구역 (예고 붉은 띠 → 회오리 · 영구) — 바닥 구간이라 플레이어·비연이 그 위에 그려짐 (render-biyeon-fx.js)
   drawBiyeonEyeFloor(camX, camY);   // 폭풍의 눈: 바닥 소용돌이 · 거대한 회오리 기둥 · 투사체 예고 길 (render-biyeon-fx.js, b.eye / biyeonDebris)
   drawBiyeonFx2Floor(camX, camY);   // 상승 기류·폭풍의 눈 추가 이펙트(바닥): 빛기둥·혜성·아크·마법진·벽구름·번개 (render-biyeon-fx2.js, config-biyeon.js BIYEON_FX)
+  drawThroneCircles(camX, camY);   // 왕좌 둘레의 작은 마법진 5개 + 그것들을 꼭짓점으로 하는 큰 마법진 (render-necro.js)
   drawHellGateFloor(camX, camY);   // 헬 게이트: 거대한 마법진 (render-necro-hellgate.js)
   drawNecroSkillFloor(camX, camY);   // 장송의 일격 부채꼴 · 속박 예고 문양 · 먼 쪽 사슬 (render-necro-fx.js)
   drawRecallFloor(camX, camY);   // 귀환 시전 중 발밑 마법진 (render-recall.js)
   if (lockTarget && !lockTarget.dead && (!lockTarget.sandbag || SANDBAG.asEnemy)) drawTargetMark(lockTarget, camX, camY);   // 지금 고정된 대상 표시 (자동사냥이 아니어도)
 
+  if (inSurface()) { drawSkeletonCorpses(camX, camY); drawSkeletonOrbs(camX, camY); }   // 쓰러진 스켈레톤 검사 시체 (바닥)
   const vis = [];
   for (const mo of monsters) {
     if (mo.dead) continue;
     const sx = mo.x - camX, sy = mo.y - camY;
-    if (sx < -180 || sx > vw + 180 || sy < -180 || sy > vh + (mo.nec ? mo.r * ART_TOP.necromancer + 40 : 180)) continue;   // 네크로맨서는 발 밑 기준이라 위로 긴 만큼 여유   // 날개·뿔이 있는 왕 몬스터까지 고려한 여유
-    vis.push({ y: mo.y, d: () => drawMonster(mo, camX, camY) });
+    const mx = mo.nec && inSurface() ? 470 : 180;   // 왕좌는 폭이 넓음
+    if (sx < -mx || sx > vw + mx || sy < -180 || sy > vh + (mo.nec ? mo.r * ART_TOP.necromancer + (inSurface() ? 320 : 40) : 180)) continue;   // 네크로맨서는 발 밑 기준이라 위로 긴 만큼 여유   // 날개·뿔이 있는 왕 몬스터까지 고려한 여유
+    vis.push({ y: mo.nec && inSurface() ? -Infinity : mo.y, d: () => drawMonster(mo, camX, camY) });   // 왕좌(스틱스 강)는 항상 먼저 그림 → 플레이어가 가려지지 않음
   }
   for (const g of graves) {   // 네크로맨서 소환으로 생긴 무덤 (화면 안의 것만)
     const sx = g.x - camX, sy = g.y - camY;
@@ -181,13 +198,15 @@ function frame(now){
   if (recall.on) vis.push({ y: player.y + 3, d: () => drawRecallFront(camX, camY) });   // 귀환 시전: 플레이어 앞(위) 빛기둥·입자·시전 바
   if (DEATH_KNIGHT.enabled && inSurface()) vis.push({ y: deathKnightSpot().y, d: () => drawDeathKnight(camX, camY) });   // 데스나이트 (deathknight.js)
   if (DARK_RANGER.enabled && DEATH_KNIGHT.enabled && inSurface()) vis.push({ y: darkRangerSpot().y, d: () => drawDarkRanger(camX, camY) });   // 다크레인저 (darkranger.js)
+  if (inSurface()) for (const s of skeletons) { if (s === sk && !SKELETON_WARRIOR.enabled) continue; if (s === sk) skeletonSpot(); vis.push({ y: s.y, d: () => drawSkeletonWarrior(camX, camY, s) }); }   // 스켈레톤 검사 전부 — 원래 한 마리 + 해골검사가 소환한 것 (skeletonwarrior.js)
   vis.push({ y: SHOP.y + 20, d: () => drawShop(camX, camY) });
   for (const d of dummies) vis.push({ y: d.y, d: () => drawSandbag(d, camX, camY) });
   if (skillFx) for (const S of storms) vis.push({ y: S.y - .5, d: () => { Object.assign(storm, S); drawStorm(camX, camY); } });   // 떠 있는 Storm Blade 전부 (storm 은 그리기용 자리표시자)
   if (skillFx) for (const sw of swords) if (sw.t >= 0) vis.push({ y: sw.y, d: () => drawSkillSword(sw, camX, camY) });
   vis.sort((a, b) => a.y - b.y).forEach(o => o.d());
+  drawThroneCircleLights(camX, camY);   // 시체가 놓인 작은 마법진의 노란 빛 (render-necro.js)
   drawNecroNightAir(camX, camY);   // 밤공기 (스킬 이펙트보다 아래)
-  drawNecroEyes(camX, camY);   // 네크로맨서의 빛나는 눈
+  drawNecroEyes(camX, camY); drawNecroHolyBeam(camX, camY);   // 네크로맨서의 빛나는 눈
   drawRecallFx(camX, camY);   // 귀환 출발/도착 잔광
   drawPortals(camX, camY);   // 포털은 몬스터가 빽빽해도 보이도록 몬스터 위에 그림
   drawBell(camX, camY);      // 비연의 종도 포털처럼 몬스터 위에 그림 (render-bell.js)
@@ -204,6 +223,7 @@ function frame(now){
   drawSurfaceSky();   // 지상 맵: 어둠 · 안개 · 불씨 (surface.js)
   drawFieldFlash();   // 번개 번쩍임: 화면 전체 (render-field.js)
   drawBossHud();      // 비연전 상단 보스 체력바 + 초상화 (render-bosshud.js)
+  drawBossClear();    // 보스 클리어타임 (render-bosshud.js)
   drawNecroCutin();   // 헬 게이트 스킬 컷인: 보스 체력바 아래 (render-necro-cutin.js)
   drawHellGateScreen();   // 헬 게이트: 붉은 어둠 · 이동 순간의 하얀 번쩍임 (render-necro-hellgate.js)
   drawNecroCurseIcons();   // 쇠약 · 부패 저주 상태 아이콘 (render-necro-fx.js)

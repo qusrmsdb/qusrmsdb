@@ -177,7 +177,7 @@ function stopBiyeonSounds(){
   bsLive.clear();
   for (const name in bsPools) bsPools[name].list.forEach(a => { try { a.pause(); a.currentTime = 0; } catch(e){} });
   bsB.level = 0; bsBgmStop();
-  if (typeof bgmDuck !== 'undefined' && !(typeof nsB !== 'undefined' && nsB.running)) { bgmDuck = 1; if (bgm && AC) bgm.out.gain.setTargetAtTime(bgmGain(), AC.currentTime, .1); }   // 기본 배경음악은 바로 제 음량으로
+  if (typeof bgmDuck !== 'undefined' && !(typeof nsBgmRunning === 'function' && nsBgmRunning())) { bgmDuck = 1; if (bgm && AC) bgm.out.gain.setTargetAtTime(bgmGain(), AC.currentTime, .1); }   // 기본 배경음악은 바로 제 음량으로
 }
 
 /* 매 프레임 (main.js) */
@@ -186,6 +186,6 @@ function updateBiyeonSound(dt){
   bsB.level = Math.max(0, Math.min(1, bsB.level + (bsBgmWanted() ? step : -step)));
   if (bsB.level > 0) bsBgmRun(); else bsBgmStop();
   if (bsB.running) bsBgmApply();
-  const duck = (bsB.running ? 1 - bsB.level : 1) * (typeof nsB !== 'undefined' && nsB.running ? 1 - nsB.level : 1);   // 기본 배경음악은 비연 · 네크로맨서(necrosound.js) 배경음악이 커지는 만큼 줄어듦
+  const duck = (bsB.running ? 1 - bsB.level : 1) * (typeof nsBgmDuck === 'function' ? nsBgmDuck() : 1);   // 기본 배경음악은 비연 · 네크로맨서(necrosound.js) 배경음악이 커지는 만큼 줄어듦
   if (duck !== bgmDuck) { bgmDuck = duck; if (bgm && AC) bgm.out.gain.setTargetAtTime(bgmGain(), AC.currentTime, .1); }
 }

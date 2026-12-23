@@ -48,7 +48,7 @@ function playerPrelude(cx, cy, glowRGB, ringRGB){
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   ctx.beginPath(); ctx.ellipse(0, PLAYER_R * 1.05, PLAYER_R * 1.7 * K, PLAYER_R * .6 * K, 0, 0, PTAU); ctx.fill();
   ctx.rotate(player.dir + Math.PI / 2);
-  ctx.scale(PLAYER_SCALE, PLAYER_SCALE);
+  ctx.scale(PLAYER_SCALE * PLAYER_DRAW_SIZE, PLAYER_SCALE * PLAYER_DRAW_SIZE);
 }
 // 몸 주위를 도는 작은 불씨/빛 알갱이 (세부 묘사 켜진 화면에서만)
 function playerMotes(now, rgb, n, rad){
@@ -59,97 +59,124 @@ function playerMotes(now, rgb, n, rad){
   ctx.globalAlpha = 1;
 }
 
-/* ================= 기사 ================= */
+/* ================= 기사 =================
+   그림은 render-knight.js (KnightArt). 바라보는 쪽에 따라 좌우만 뒤집는다.
+   대쉬 중(player.running — main.js)에는 뛰기 모션으로 부드럽게 바뀌고 뒤에 잔상이 남는다. */
+const KNIGHT_H = 100;                 // ★ 기사 기준 키 (예전 118) — 공격 판정(combat.js)도 이 값을 씀. 그림 크기는 config-map.js PLAYER_DRAW_SIZE 로 조절
+const knightMove = { x: 0, y: 0, t: 0, move: 0, run: 0, stream: 0, phase: 0, flip: false };
+const knightFx = [];                  // 대쉬 발먼지 (월드 좌표)
+function updateKnightMove(now){       // 위치 변화로 걸음 주기 · 좌우 방향을 정함
+  const m = knightMove, dt = Math.min(.05, Math.max(0, (now - m.t) / 1000));
+  // 공격 중엔 때리는 대상 쪽을 봄 (그림만 — player.dir 은 건드리지 않음)
+  const tg = player.swing > 0 && lockTarget && !lockTarget.dead && inReach(lockTarget) ? lockTarget.x - player.x : 0;
+  if (dt <= 0) return;
+  const dx = player.x - m.x, d = Math.hypot(dx, player.y - m.y), moving = d > .3 && d < 60;   // 순간이동(60↑)은 걷기로 치지 않음
+  if (d >= 60) knightFx.length = 0;
+  m.move += ((moving ? 1 : 0) - m.move) * Math.min(1, dt * 10);
+  m.run += ((player.running ? 1 : 0) - m.run) * Math.min(1, dt * 9);
+  m.stream += (m.run - m.stream) * Math.min(1, dt * 5);                            // 망토·머리카락은 몸보다 늦게 따라옴
+  const c = Math.cos(player.dir);
+  if (c < -.2) m.flip = true; else if (c > .2) m.flip = false;                      // 거의 위·아래를 볼 땐 직전 방향 유지
+  if (Math.abs(tg) > 8) m.flip = tg < 0;
+  if (moving) {
+    const back = dx * (m.flip ? -1 : 1) < -.5 * d;                                  // 바라보는 반대쪽으로 가면 뒷걸음
+    const cyc = KnightArt.gaitOf(m.run).cycle * KNIGHT_H * (PLAYER_SCALE / 1.4) * PLAYER_DRAW_SIZE / 1050;   // 작아진 만큼 보폭도 줄여야 발이 안 미끄러짐
+    const old = m.phase;
+    m.phase = (m.phase + (back ? -d : d) / cyc + 1) % 1;
+    const strike = Math.floor(old * 2) !== Math.floor(m.phase * 2);                 // 반 주기마다 한 발이 착지
+    if (strike && m.run > .6 && !lowSpec) knightDust(m.flip ? -1 : 1);
+  }
+  for (let i = knightFx.length - 1; i >= 0; i--) {
+    const q = knightFx[i];
+    q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - 3 * dt; q.vy *= 1 - 3 * dt;
+    if (q.age >= q.life) knightFx.splice(i, 1);
+  }
+  m.x = player.x; m.y = player.y; m.t = now;
+}
+function knightDust(face){            // 착지한 발 자리에서 뒤로 튀는 흙먼지
+  const K = PLAYER_SCALE / 1.4 * PLAYER_DRAW_SIZE * KNIGHT_H / 118, fx = player.x + face * 30 * K, fy = player.y + PLAYER_R * 1.05;
+  for (let i = 0; i < 10; i++) knightFx.push({
+    x: fx - face * Math.random() * 12 * K, y: fy + (Math.random() - .5) * 5 * K,
+    vx: -face * (40 + Math.random() * 160) * K, vy: -(8 + Math.random() * 52) * K,
+    r: (3.2 + Math.random() * 4.5) * K, age: 0, life: .3 + Math.random() * .24
+  });
+  if (knightFx.length > 80) knightFx.splice(0, knightFx.length - 80);
+}
+function drawKnightDust(cx, cy){
+  for (const q of knightFx) {
+    const u = q.age / q.life;
+    ctx.fillStyle = 'rgba(205,190,160,' + (.5 * (1 - u)) + ')';
+    pEll(q.x - cx, q.y - cy, q.r * (.6 + u * 1.3), q.r * (.45 + u * .9)); ctx.fill();
+  }
+}
+function drawKnightSpeedLines(footY, K, face, a, now){    // 몸 뒤로 흐르는 속도선
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 0; i < 13; i++) {
+    const u = (now / 170 + i * .618) % 1;                              // 0 → 1 : 앞에서 뒤로 흘러감
+    const y = footY - (8 + (i * 37 % 96)) * K, x = -face * (22 + u * 95) * K, len = (30 + (i * 23 % 44)) * K;
+    const g = ctx.createLinearGradient(x, 0, x - face * len, 0);
+    g.addColorStop(0, 'rgba(225,240,255,' + (.85 * a * Math.sin(Math.PI * u)) + ')'); g.addColorStop(1, 'rgba(150,200,255,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = (i % 3 ? 1.3 : 2.5) * K;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - face * len, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 베기 뒤 복귀 자세 (그림 전용 — 공격 판정·시간과 무관) */
+const knightSwing = { prev: 0, side: 1, end: -1e9, from: null, raw: 0 };
+const KNIGHT_RECOVER = 160;            // ms
+function knightSwingState(now){
+  const S = knightSwing, t = player.swing;
+  if (t > S.prev) {                                                // 새 공격 시작: 복귀 중이었으면 그 자세에서 이어 벰
+    const r = S.prev > 0 ? 0 : (now - S.end) / KNIGHT_RECOVER;
+    S.from = r < 1 ? { side: S.side, r: Math.max(0, r) } : null;
+  } else if (t <= 0 && S.prev > 0) S.end = now;
+  if (t > S.prev) {   // 이펙트 OFF 면 player.side 가 안 바뀌므로 그림에서만 번갈아 벰
+    const raw = player.side || 1;
+    S.side = !skillFx && raw === S.raw ? -S.side : raw;
+    S.raw = raw;
+  }
+  S.prev = t;
+  const r = (now - S.end) / KNIGHT_RECOVER;
+  return { side: S.side, fx: skillFx, from: S.from, recover: t <= 0 && r < 1 && !pdeath.on ? Math.max(0, r) : -1, recoverSide: S.side };
+}
 function drawPlayerKnight(cx, cy){
-  const now = performance.now(), fine = zoom >= .7;
-  const flap = Math.sin(now / 210) * 2.4, side = player.side || 1;
-  const sw = player.swing > 0 ? 1 - player.swing / .22 : 0;                   // 0 → 1 공격 진행도
-  playerPrelude(cx, cy, '190,40,40', '230,70,50');
-  const br = 1 + Math.sin(now / 520) * .015; ctx.scale(br, br);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  if (fine) playerMotes(now, '255,120,80', 7, 19);
-
-  /* 망토: 두 겹 + 주름 + 금빛 테두리 */
-  ctx.beginPath(); ctx.moveTo(-9, -3); ctx.bezierCurveTo(-15, 12 + flap, -8, 24 + flap, 0, 27 + flap); ctx.bezierCurveTo(8, 24 - flap, 15, 12 - flap, 9, -3); ctx.closePath();
-  pFS(pLin(0, -3, 0, 27, [[0, '#7a1520'], [.55, '#4a0c12'], [1, '#14040a']]), 'rgba(217,180,90,.65)', .9);
-  if (fine) {
-    ctx.strokeStyle = 'rgba(230,90,80,.32)'; ctx.lineWidth = .8;
-    for (const k of [-5.5, -2, 2, 5.5]) { ctx.beginPath(); ctx.moveTo(k * .5, 1); ctx.quadraticCurveTo(k * 1.3, 14, k * 1.1 + (k > 0 ? -flap : flap) * .4, 24 + (k > 0 ? -flap : flap)); ctx.stroke(); }
+  const now = performance.now(), fine = zoom >= .7, K = PLAYER_SCALE / 1.4 * PLAYER_DRAW_SIZE * KNIGHT_H / 118;
+  const sw = player.swing > 0 ? 1 - player.swing / .22 : -1;
+  if (!pdeath.on) updateKnightMove(now);
+  const footY = PLAYER_R * 1.05;
+  if (!lowSpec && !pdeath.on) drawKnightDust(cx, cy);
+  ctx.save();
+  ctx.translate(player.x - cx, player.y - cy);
+  if (!lowSpec) {                                                  // 몸 주변 푸른 빛 번짐
+    const gr = ctx.createRadialGradient(0, -30 * K, 6, 0, -30 * K, 90 * K);
+    gr.addColorStop(0, 'rgba(70,130,230,.22)'); gr.addColorStop(1, 'rgba(70,130,230,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -30 * K, 90 * K, 0, PTAU); ctx.fill();
   }
-
-  /* 방패 (왼팔) */
-  ctx.save(); ctx.translate(-13.2, -3.5); ctx.rotate(-.18);
-  ctx.beginPath(); ctx.moveTo(0, -10); ctx.bezierCurveTo(7, -9, 8, -3, 6.6, 3); ctx.bezierCurveTo(5.4, 8, 2.4, 11.5, 0, 14); ctx.bezierCurveTo(-2.4, 11.5, -5.4, 8, -6.6, 3); ctx.bezierCurveTo(-8, -3, -7, -9, 0, -10); ctx.closePath();
-  pFS(pLin(-7, -10, 7, 14, [[0, '#8a8ea4'], [.45, '#3d3f50'], [1, '#14141b']]), '#d9b45a', 1.3);
-  ctx.beginPath(); ctx.moveTo(0, -7.5); ctx.lineTo(0, 10.5); ctx.moveTo(-4.8, -1.5); ctx.lineTo(4.8, -1.5); pStroke('#b83b30', 1.9);   // 붉은 십자
-  pCirc(0, -1.5, 2.1); pFS('#d9b45a', '#5a3a0c', .7); pCirc(0, -1.5, .8); pFill('#ff5a3a');
-  if (fine) { ctx.fillStyle = '#d9b45a'; for (const [x, y] of [[-4.4, -6.2], [4.4, -6.2], [-4.6, 3.4], [4.6, 3.4]]) { pCirc(x, y, .55); ctx.fill(); } }
-  ctx.restore();
-
-  /* 몸통: 판금 + 띠 + 허리띠 + 치마갑 */
-  for (const sg of [-1, 1]) { pEll(sg * 3.6, 11.4, 3.4, 4.6, sg * .15); pFS(pLin(0, 7, 0, 16, [[0, '#4c4e60'], [1, '#17171e']]), '#0b0b10', .8); }
-  pEll(0, 1, 8.4, 9.8); pFS(pLin(-8, -8, 8, 10, [[0, '#6c6e84'], [.45, '#33343f'], [1, '#101016']]), 'rgba(15,15,22,.9)', 1);
-  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = .8;
-  for (const y of [-2.6, 1.4, 5]) { ctx.beginPath(); ctx.moveTo(-6.8 + Math.abs(y) * .2, y); ctx.quadraticCurveTo(0, y + 1.2, 6.8 - Math.abs(y) * .2, y); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(0, -7.6); ctx.lineTo(0, 9.4); pStroke('rgba(217,180,90,.9)', 1.2);
-  ctx.beginPath(); ctx.rect(-7.4, 5.9, 14.8, 2.1); pFS('#6a4a1e', '#d9b45a', .6); pEll(0, 7, 1.7, 1.4); pFS('#d9b45a', '#5a3a0c', .5);
-  pEll(-2.4, -3.6, 2.8, 1.4, -.2); pFill('rgba(255,255,255,.14)');                                   // 가슴 하이라이트
-
-  /* 어깨갑옷: 3겹 판금 + 금테 + 보석 + 가시 */
-  for (const sg of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      pEll(sg * (10.2 + i * .9), -1.4 + i * 1.5, 5.8 - i * .7, 4.8 - i * .5, sg * .3);
-      pFS(pLin(0, -6, 0, 4, [[0, i ? '#4a4c5e' : '#7a7d94'], [1, '#17171e']]), '#d9b45a', .8 - i * .12);
+  const pulse = .5 + .5 * Math.sin(now / 480);
+  ctx.fillStyle = 'rgba(0,0,0,.42)'; pEll(0, footY, 24 * K, 8 * K); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,180,255,' + (.3 + .2 * pulse) + ')'; ctx.lineWidth = 1.6;
+  pEll(0, footY, (29 + pulse * 1.5) * K, (11 + pulse * .6) * K); ctx.stroke();
+  const scale = KNIGHT_H * (PLAYER_SCALE / 1.4) * PLAYER_DRAW_SIZE / 1050;
+  const pose = {
+    flip: knightMove.flip, move: pdeath.on ? 0 : knightMove.move, run: knightMove.run, stream: knightMove.stream, phase: knightMove.phase, time: now,
+    swing: pdeath.on ? -1 : sw, lite: lowSpec,
+    ...knightSwingState(now),
+    res: scale * zoom * (typeof dpr === 'number' ? dpr : 1) * 1.5,
+    glow: !lowSpec && equip && WEAPONS[equip.id] ? WEAPONS[equip.id].color : null
+  };
+  const fast = Math.max(0, knightMove.run * knightMove.move - .3) / .7;
+  if (!lowSpec && !pdeath.on && fast > 0) {                        // 대쉬: 속도선 + 옅은 잔상
+    const face = knightMove.flip ? -1 : 1;
+    drawKnightSpeedLines(footY, K, face, fast, now);
+    for (let i = 3; i >= 1; i--) {                                  // 뒤로 갈수록 옅은 잔상 3장 (칼 궤적·불꽃은 빼고)
+      ctx.globalCompositeOperation = 'screen';                       // 어둡게 뭉치지 않고 빛 잔상으로
+      ctx.globalAlpha = (.29 - i * .07) * fast;
+      KnightArt.draw(ctx, -face * i * 27 * K, footY, scale, Object.assign({}, pose, { glow: null, fx: false, lite: true, phase: (knightMove.phase - i * .07 + 1) % 1 }));
     }
-    ctx.beginPath(); ctx.moveTo(sg * 13.2, -3.6); ctx.lineTo(sg * 17.8, -5.8); ctx.lineTo(sg * 14.6, -.8); ctx.closePath(); pFS('#8a8ea4', '#0b0b10', .7);   // 가시
-    pCirc(sg * 10.4, -2.2, 1.35); pFS('#ff4a3a', '#5a0f14', .6);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-
-  /* 오른팔 (장갑) */
-  ctx.beginPath(); ctx.moveTo(9.6, -1.4); ctx.lineTo(11.8, -4.8); pStroke('#2c2c38', 4.4); ctx.beginPath(); ctx.moveTo(9.6, -1.4); ctx.lineTo(11.8, -4.8); pStroke('#6a6c82', 2.6);
-
-  /* 투구: 큰 투구 + 볼가드 + 이마 장식 + 붉은 깃털 */
-  pEll(0, -5.6, 7.4, 7.6); pFS(pLin(-7, -13, 7, 2, [[0, '#7a7d94'], [.5, '#32333f'], [1, '#101016']]), 'rgba(8,8,12,.95)', 1.1);
-  ctx.beginPath(); ctx.moveTo(-7.2, -3.4); ctx.lineTo(-6.2, 1.2); ctx.lineTo(-3, 2.2); ctx.lineTo(-3.4, -3.6); ctx.closePath(); pFS('#34353f', '#0b0b10', .7);     // 볼 보호대
-  ctx.beginPath(); ctx.moveTo(7.2, -3.4); ctx.lineTo(6.2, 1.2); ctx.lineTo(3, 2.2); ctx.lineTo(3.4, -3.6); ctx.closePath(); pFS('#34353f', '#0b0b10', .7);
-  ctx.beginPath(); ctx.rect(-5, -9.2, 10, 3.9); pFill('#040406');                                           // 바이저 구멍
-  ctx.shadowColor = '#ff3b2a'; ctx.shadowBlur = 7; ctx.fillStyle = '#ff4a35'; ctx.fillRect(-3.8, -8, 7.6, 1.3); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#ffd0a0'; ctx.fillRect(-3, -7.7, 6, .5);
-  ctx.beginPath(); ctx.moveTo(-6.4, -10.4); ctx.quadraticCurveTo(0, -13.2, 6.4, -10.4); pStroke('#d9b45a', 1.1);
-  const pl = [[-1.5, -4], [-2.7, 1], [-2 + flap * .2, 6.6], [0, 8.4 + flap * .2], [2 + flap * .2, 6.6], [2.7, 1], [1.5, -4]];       // 깃털(투구 위 → 뒤로 늘어짐)
-  ctx.beginPath(); ctx.moveTo(pl[0][0], pl[0][1]); for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i][0], pl[i][1]); ctx.closePath();
-  pFS(pLin(0, -4, 0, 8.4, [[0, '#e5675a'], [.5, '#b83b30'], [1, '#4a0c12']]), '#5a0f14', .8);
-  ctx.beginPath(); ctx.moveTo(0, -3); ctx.quadraticCurveTo(-.5, 3, flap * .2, 7.2); pStroke('rgba(255,190,170,.6)', .8);
-  ctx.beginPath(); ctx.moveTo(0, -12.6); ctx.lineTo(0, -9.2); pStroke('#d9b45a', 1.2);
-
-  /* 검: 번갈아 좌우로 베는 콤보 (side) + 휘두르는 궤적 */
-  const ang = player.swing > 0 ? side * (-1.35 + sw * 2.7) : side * -.5;        // 공격 중엔 몸 앞을 가로질러 베고, 평소엔 검을 바깥쪽으로 비스듬히 든다
-  const blade = equip && WEAPONS[equip.id] ? WEAPONS[equip.id].color : '#e6e6f0';
-  const glowC = equip && WEAPONS[equip.id] ? WEAPONS[equip.id].color : 'rgba(255,70,50,.95)';
-  if (player.swing > 0) {                                                                      // 칼끝이 지나간 자리: 겹쳐 그린 빛 줄기
-    const fade = player.swing / .22, tip = (s) => -Math.PI / 2 + side * (-1.35 + s * 2.7);
-    const a1 = tip(sw), a0 = tip(Math.max(0, sw - .55));
-    ctx.save(); ctx.translate(11.8, -4.8); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-    for (const [w, col, al] of [[9, '255,70,50', .22], [5.2, '255,170,90', .4], [2, '255,245,225', .85]]) {
-      ctx.strokeStyle = 'rgba(' + col + ',' + (al * fade) + ')'; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.arc(0, 0, 25, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.save(); ctx.translate(11.8, -4.8); ctx.rotate(ang);
-  ctx.beginPath(); ctx.moveTo(0, 4.2); ctx.lineTo(0, -1.6); pStroke('#5a3a1a', 3); ctx.beginPath(); ctx.moveTo(-.2, 4); ctx.lineTo(-.2, -1.4); pStroke('#9a6a34', 1);   // 손잡이
-  pCirc(0, 5, 1.7); pFS('#d9b45a', '#5a3a0c', .6);                                                 // 폼멜
-  ctx.beginPath(); ctx.moveTo(-5.4, -2.6); ctx.lineTo(-3.4, -4.2); ctx.lineTo(3.4, -4.2); ctx.lineTo(5.4, -2.6); ctx.lineTo(3.4, -2); ctx.lineTo(-3.4, -2); ctx.closePath(); pFS('#d9b45a', '#5a3a0c', .7);  // 날밑
-  pCirc(0, -3.1, .95); pFill('#ff4a3a');
-  ctx.shadowColor = glowC; ctx.shadowBlur = 10 + sw * 8;
-  ctx.beginPath(); ctx.moveTo(-2.2, -4.2); ctx.lineTo(-2.2, -23); ctx.lineTo(0, -29); ctx.lineTo(2.2, -23); ctx.lineTo(2.2, -4.2); ctx.closePath();
-  pFill(pLin(-2.2, 0, 2.2, 0, [[0, '#9ea3b8'], [.5, blade], [1, '#5b5f78']]));
-  ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.moveTo(0, -5.4); ctx.lineTo(0, -24); pStroke('rgba(255,255,255,.55)', .7);                   // 날 가운데 홈
-  ctx.beginPath(); ctx.moveTo(-2.2, -4.2); ctx.lineTo(-2.2, -23); ctx.lineTo(0, -29); pStroke('rgba(255,235,220,.8)', .7);   // 날 끝 반짝임
-  if (fine) { ctx.strokeStyle = 'rgba(255,90,60,.85)'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(-.9, -9); ctx.lineTo(.9, -11); ctx.moveTo(-.9, -15); ctx.lineTo(.9, -17); ctx.stroke(); }  // 룬 무늬
-  ctx.restore();
-
+  KnightArt.draw(ctx, 0, footY, scale, pose);
+  if (fine && !lowSpec) playerMotes(now, '170,205,255', 6, 30 * K);
   ctx.restore();
 }
 

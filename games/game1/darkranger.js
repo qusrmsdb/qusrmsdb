@@ -25,6 +25,8 @@ const darkRangerSpot = () => { if (dr.x === null) Object.assign(dr, darkRangerGo
    프레임 하나를 굽는 데 시간이 걸려서(약 0.1~0.3초) 한 번에 16장을 구우면 화면이 멈춘다 → 매 프레임 1장씩 나눠서 굽는다.
    굽는 배율은 DarkRangerRun.draw 가 실제로 쓰는 값과 같게 맞춘다(화면 배율 = dpr × zoom × k) — 달라지면 그리는 순간 한 장씩 새로 구워짐 */
 const darkRangerK = () => DARK_RANGER.height / DR_TALL;
+/* 화면 배율 z 에서 달리기 그림을 구울 때 쓰는 해상도 — DarkRangerRun.draw 가 그릴 때 고르는 값(dpr × zoom × k)과 같은 식. 미리 준비(styxpreload.js)도 이 식을 씀 */
+const darkRangerBakeQ = z => Math.min(3, Math.max(DarkRanger._internal.SS, Math.ceil((typeof dpr === 'number' ? dpr : 1) * z * darkRangerK() * 2) / 2));
 const darkRangerRunOk = () => DARK_RANGER.run !== false && typeof DarkRangerRun !== 'undefined' && typeof DarkRanger !== 'undefined' && DarkRanger._internal && !darkRangerRunBroken;
 let darkRangerRunBroken = false;       // 굽다가 오류가 나면 true → 달리기 대신 예전처럼 서서 따라다님
 const darkRangerBaked = new Set();     // 이미 구운 프레임 열쇠 'n:i:q'
@@ -33,11 +35,11 @@ function darkRangerWarmStep(dt){
   if (!darkRangerRunOk()) return;
   if (darkRangerWarmCd > 0) { darkRangerWarmCd -= dt; if (!dr.warm) return; }
   try {
-    const n = DarkRangerRun.RUN.buckets, ss = DarkRanger._internal.SS, sc = (typeof dpr === 'number' ? dpr : 1) * (typeof zoom === 'number' ? zoom : 1) * darkRangerK();
-    const q = Math.min(3, Math.max(ss, Math.ceil(sc * 2) / 2));
+    const n = DarkRangerRun.RUN.buckets, q = darkRangerBakeQ(typeof zoomTarget === 'number' ? zoomTarget : 1);   // 부드럽게 변하는 중인 zoom 이 아니라 목표 배율로 구워 둠 (도착 직후 배율이 움직여도 다시 굽지 않게)
     for (let i = 0; i < n; i++) {
       const key = n + ':' + i + ':' + q;
       if (darkRangerBaked.has(key)) continue;
+      dr.warm = false;                   // 이 배율의 프레임이 모자람 → 다 구울 때까지 서 있음 (달리면서 한 장씩 새로 굽다 끊기지 않게)
       DarkRangerRun._internal.bakeFrame(n, i, q); darkRangerBaked.add(key); darkRangerWarmCd = .08;   // 한 번에 1장만
       return;
     }
@@ -55,7 +57,7 @@ function updateDarkRanger(dt){
   darkRangerWarmStep(dt);
   const dx = player.x - s.x, dy = player.y - s.y, d = Math.hypot(dx, dy), stop = DARK_RANGER.stopDist || 0;
   if (Math.abs(dx) > 1) dr.face = dx > 0 ? 1 : -1;                    // 항상 플레이어 쪽을 바라봄
-  if (!dr.warm || !darkRangerRunOk()) { dr.moving = false; return; }  // 달리기 그림이 준비되기 전에는 서 있음
+  if (!dr.warm || !darkRangerRunOk() || Math.abs(zoom - zoomTarget) > .02) { dr.moving = false; return; }  // 달리기 그림이 준비되기 전 · 화면 배율이 바뀌는 중에는 서 있음
   if (dr.moving ? d <= stop : d <= stop + (DARK_RANGER.restartGap || 25)) { dr.moving = false; return; }   // 멈춘 뒤에는 조금 멀어져야 다시 달림(깜빡임 방지)
   dr.moving = true;
   const step = Math.min(d - stop, (DARK_RANGER.speed || 75) * dt);

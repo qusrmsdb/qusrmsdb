@@ -26,10 +26,10 @@ const MAPS = [
 const MAP_PORTAL = { backPortal: true };
 
 /* ───── 지상 맵 「스틱스 강」 (surface.js) ─────
-   testPortal : ★ true = 고블린 동굴 위쪽에 지상으로 가는 테스트 포털을 만듦 (확인이 끝나면 false)
+   testPortal : true 면 고블린 동굴 위쪽에 지상으로 가는 테스트 포털을 만듦. false = 스틱스 강은 네크로맨서의 헬 게이트로만 갈 수 있음
    dark       : 어둠 (0~1, 클수록 어두움)      moonlight : 바닥의 창백한 청록 빛 세기 (0 = 없음, 1 = 기본)
    bgm        : 지상 배경음악 (sounds/ 안의 경로) */
-const SURFACE = { testPortal: true, name: '스틱스 강', dark: .66, moonlight: 1, bgm: 'bgm/map5_demon_gate.mp3' };
+const SURFACE = { testPortal: false, name: '스틱스 강', dark: .66, moonlight: 1, bgm: 'bgm/map5_demon_gate.mp3' };
 
 /* 데스나이트 (deathknight.js) — 지상 맵에서 플레이어에게 다가와, 범위 안에 들어오면 대검을 위에서 아래로 내리침
    enabled: false 면 사라짐 · offsetX/Y: 지상 맵 가로 중앙 / 세로 중앙에서의 거리 · height: 키(px)
@@ -42,8 +42,8 @@ const SURFACE = { testPortal: true, name: '스틱스 강', dark: .66, moonlight:
      period  : 내리치기 한 번에 걸리는 시간(초) — 검이 땅에 닿는 시점은 그중 52% (1번 맵 기준 약 1.1초 뒤)
      reach   : 내리치기 시작 순간 플레이어 쪽으로 이만큼(px) 떨어진 곳에 붉은 범위가 생기고, 그 자리는 고정됨(움직여서 피할 수 있음)
      radius  : 붉은 범위의 반지름(px, 세로는 0.6배로 눌림)   damage : 맞을 때 깎이는 HP 칸(4칸 중)   cooldown : 다음 내리치기까지 쉬는 시간(초) */
-const DEATH_KNIGHT = { enabled: true, offsetX: 230, offsetY: 460, height: 260, motion: 1, effects: true, speed: 45, stopDist: 90, stepHz: 1.1, eyeGlow: false, bladeGlow: false, ambientFx: false,
-  attack: { enabled: true, range: 150, period: 2.2, reach: 110, radius: 105, damage: 2, cooldown: 2 } };
+const DEATH_KNIGHT = { enabled: false, offsetX: 230, offsetY: 460, height: 400, motion: 1, effects: true, speed: 45, stopDist: 90, stepHz: 1.1, eyeGlow: false, bladeGlow: false, ambientFx: false,
+  attack: { enabled: false, range: 150, period: 2.2, reach: 110, radius: 105, damage: 2, cooldown: 2 } };
 
 /* ───── ⑧-2 다크레인저 임시 배치 (스틱스 강 · 데스나이트 바로 옆) ─────
    darkranger.js · 그림: render-DarkRanger.js. 장식용(공격·피해 없음). 데스나이트 옆자리에서 시작해, 플레이어를 향해 천천히 달려오고(render-DarkRanger-run.js), 가까워지면 숨 쉬듯 서 있음.
@@ -51,12 +51,34 @@ const DEATH_KNIGHT = { enabled: true, offsetX: 230, offsetY: 460, height: 260, m
      sideX   : 데스나이트 발 기준 가로 간격(px, 음수 = 왼쪽, 양수 = 오른쪽)   offsetY : 세로 간격(px, 양수 = 살짝 앞쪽)
      speed   : 달려오는 빠르기(px/초, 데스나이트는 45) — 클수록 빨리 달림. 발은 이 속도에 맞춰 땅에 붙어서 움직임
      stopDist: 플레이어와 이 거리(px)까지 오면 멈춤   restartGap: 멈춘 뒤 이만큼(px) 더 멀어지면 다시 달림   run: false 면 달리기 모션 없이 서 있기만 함 */
-const DARK_RANGER = { enabled: true, height: 215, sideX: -165, offsetY: 16, speed: 75, stopDist: 130, restartGap: 25, run: true };
+const DARK_RANGER = { enabled: false, height: 165, sideX: -165, offsetY: 16, speed: 240, stopDist: 130, restartGap: 25, run: true };
+
+/* ───── ⑧-2c 스켈레톤 검사(骸骨) 배치 (스틱스 강) ─────
+   skeletonwarrior.js · 그림: render-Skeleton.js (SkeletonArt.render, 'painted' 스타일). 플레이어에게 다가와 공격 — 강가 기슭에 서서 숨 쉬듯 흔들리며 플레이어 쪽을 바라봄.
+     enabled : false 면 사라짐        height : 키(px, 칼끝~발끝)   offsetX/Y : 지상 맵 가로 중앙 / 세로 중앙에서의 거리(발 기준)
+     sway    : 숨 쉬는 위아래 흔들림 세기(키 대비 비율, 0 = 정지)   shadow : 발밑 그림자
+     hp      : (임시) 체력 — 플레이어 공격 · 스킬로 깎임, 0 이 되면 사라짐(스틱스 강에 다시 들어오면 부활)   hitR : 맞는 반지름(px, 몸통 가운데 기준)
+     flip    : true 면 플레이어가 오른쪽에 있을 때 그림을 뒤집음(원본은 왼쪽을 보고 칼을 치켜듦) */
+const SKELETON_WARRIOR = { enabled: false, hp: 10, hitR: 55, height: 120, offsetX: -150, offsetY: 470, sway: .004, shadow: true, flip: true,
+  walk: true, speed: 131, prepRange: 450, stopDist: 70,
+  attackRange: 85, hitRange: 105, damage: 1, attackRate: 1.25, attackCool: 1.2 };   // attackRange: 공격 시작 거리 · hitRange: 맞는 거리 · damage: 깎는 HP 칸 · attackRate: 공격 속도 배율 · attackCool: 공격 뒤 쉬는 시간(초)   // walk: 걷기 켜기 · speed: 초당 이동(px) · prepRange: 이 거리 안이면 공격 그림을 미리 준비 (추격은 거리 제한 없음) · stopDist: 멈추는 거리
+
+/* ───── ⑧-2b 스틱스 강 미리 준비 (styxpreload.js) ─────
+   데스나이트 · 다크레인저 · 강 바닥 그림을 도착하기 '전에' 만들어 둠 — 도착하는 순간 한꺼번에 만들다 끊기는 것을 막는다.
+   헬 게이트가 발동하면 시전 시간 동안 조금씩 준비하고, 문이 열렸는데도 덜 끝났으면 이동을 미룬다. 지상 테스트 포털도 같은 규칙.
+     enabled : false 면 예전처럼 도착한 뒤에 만듦      gap : 평소에 한 가지씩 준비하는 간격(초) — 클수록 시전 중 끊김이 덜하지만 오래 걸림
+     rushGap : 이동을 기다리는 중(서두르기)의 간격(초)   maxWait : 이동을 미루고 기다리는 최대 시간(초) — 느린 기기에서 영원히 멈추지 않게
+     duringCast : true 면 헬 게이트 시전 중에도 조금씩 미리 준비(시전 화면이 끊길 수 있음) · false(기본) 면 로딩 화면이 뜬 뒤에만 준비
+     screen  : ★ true 면 이동 직전부터 도착 직후까지 전용 로딩 화면(진행 막대)을 덮음 · false 면 화면 없이 기다리기만 함
+     loadMin : 로딩 화면이 이동 전에 최소한 떠 있는 시간(초)   settle : 도착한 뒤 로딩 화면이 더 머무는 최소 시간(초) — 첫 그림이 그려지는 동안 가려 줌
+     settleMax : 도착 후 다크레인저 달리기 그림 · 화면 배율이 안정되길 기다리는 최대 시간(초) */
+const STYX_PRELOAD = { enabled: true, gap: .3, rushGap: .03, maxWait: 15, screen: true, duringCast: false, loadMin: 1.6, settle: .8, settleMax: 3 };
 
 /* ───── ⑧-3 고요한 해안가의 진주 (pearl.js) ─────
    해안가 몬스터를 처치하면 확률로 진주가 나타나고, Z(터치는 탭) 로 만지면 진주 위쪽에 리자드맨이 소환되어 천천히 걸어와 진주를 머리 위로 들어 올립니다. */
 const SEA_PEARL = {
   enabled:   true,
+  minLevel:  200,     // ★ 이 레벨 미만이면 아무리 잡아도 안 나옴 (개발자 모드 포함)
   map:       2,      // 진주가 나오는 맵 (2 = 3번 맵 고요한 해안가)
   dropRate:  .5,     // ★ 일반 몬스터 처치 시 확률 (테스트용 50%)
   kingRate:  .5,     // ★ 구역왕 처치 시 확률
@@ -151,3 +173,14 @@ const SKILL_FX  = { defaultOn: true, keepCalloutOnOff: true };
    smooth     — 배율이 목표값을 따라가는 속도 (클수록 빠름, 0 이면 즉시 변경) */
 const ZOOM_VIEW = { min: 0.5, max: 3, def: 1, step: 0.25, wheel: 0.0015, smooth: 14 };
 
+
+/* ───── 몬스터 간격 (world.js) ─────
+   ★ spacing : 이웃한 몬스터 사이 거리 배율. 1 = 옛 간격(90px), 1.4 = 126px. 구역·맵 크기가 같이 커지고 몬스터 수는 그대로.
+     edgePad : 구역 테두리 안쪽에 더 두는 여백(px). 큰 몬스터의 날개·뿔이 테두리를 넘지 않게 함.
+   값을 바꿔도 저장된 캐릭터 위치는 새 구역 크기에 맞춰 자동으로 옮겨집니다.
+   ※ 스킬 범위의 '한 칸'(90px)과 사거리는 이 값과 상관없이 그대로입니다. */
+const MONSTER_LAYOUT = { spacing: 1, edgePad: 0 };
+
+/* ───── 플레이어 그림 크기 (render-player.js) ─────
+   ★ 1 = 원래 크기, 0.8 = 80%. 세 직업 모두에 적용. 그림만 바뀌고 사거리·공격 판정·이동속도는 그대로입니다. */
+const PLAYER_DRAW_SIZE = 0.8;

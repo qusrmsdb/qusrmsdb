@@ -16,15 +16,21 @@ const MAP_PORTALS = MAPS.map((_, m) => {
 });
 /* 지상 테스트 포털: 고블린 동굴(2번 맵) 위쪽 ↔ 지상 아래쪽 (config.js SURFACE.testPortal). test = 네크로맨서의 즉사 손아귀를 붙이지 않음 */
 const SURFACE_UP   = { kind: 'up',   test: true, x: mapRect(1).x + GRID_X + BLOCK * 1.5 + GAP, y: 230, rgba: 'rgba(90,225,205,', label: '지상 (테스트) · ' + SURFACE.name };
-const SURFACE_DOWN = { kind: 'down', test: true, x: SURFACE_AREA.x + SURFACE_AREA.w / 2, y: SURFACE_AREA.h - 160, rgba: 'rgba(150,120,255,', label: '고블린 동굴로 내려가기' };
+const SURFACE_ARRIVE = { x: SURFACE_AREA.x + SURFACE_AREA.w / 2, y: SURFACE_AREA.h / 2 + 390 };   // 스틱스 강 도착 자리 (왕좌 앞). 강에는 포털이 없음 — 귀환(B)이나 부활로 돌아감
 if (SURFACE.testPortal) MAP_PORTALS[1].push(SURFACE_UP);
-const mapPortalsHere = () => { if (inSurface()) return [SURFACE_DOWN]; const m = mapNow(); return m < MAP_COUNT ? MAP_PORTALS[m] : []; };   // 지금 맵의 포털
+const mapPortalsHere = () => { if (inSurface()) return []; const m = mapNow(); return m < MAP_COUNT ? MAP_PORTALS[m] : []; };   // 지금 맵의 포털
+
+/* 테스트 포털이 없으면 스틱스 강은 헬 게이트 전용 — 강에서 저장하고 다시 켠 경우엔 고블린 동굴에서 시작 */
+if (!SURFACE.testPortal && inSurface()) {
+  player.x = SURFACE_UP.x; player.y = SURFACE_UP.y + 110;
+  if (auto) flag = { x: player.x, y: player.y };
+}
 
 function travelSurface(p){   // 지상 ↔ 고블린 동굴
-  const up = p.kind === 'up', dest = up ? SURFACE_DOWN : SURFACE_UP;
+  const up = p.kind === 'up', dest = up ? SURFACE_ARRIVE : SURFACE_UP;
   closeMenu(); closeShop();
   zAtk = false; input.active = false; input.dx = input.dy = 0;
-  player.x = dest.x; player.y = dest.y + (up ? -110 : 110); player.dir = up ? -Math.PI / 2 : Math.PI / 2;
+  player.x = dest.x; player.y = dest.y + (up ? 0 : 110); player.dir = up ? -Math.PI / 2 : Math.PI / 2;
   resetMove(); savePos();
   addBurst(player.x, player.y, 1.6);
   const name = up ? SURFACE.name : MAPS[1].name;
@@ -32,6 +38,7 @@ function travelSurface(p){   // 지상 ↔ 고블린 동굴
 }
 
 function travelMap(p){
+  if (p.kind === 'up' && styxGoWhenReady(() => travelSurface(p))) return;   // 스틱스 강 그림이 덜 준비됐으면 준비가 끝날 때까지 이동을 미룸 (styxpreload.js)
   if (p.kind === 'up' || p.kind === 'down') return travelSurface(p);
   const to = p.to, R = mapRect(to);
   closeMenu(); closeShop();

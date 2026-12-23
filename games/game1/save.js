@@ -13,6 +13,7 @@ const K = {gold:CK('gold'), lvl:CK('lvl'), exp:CK('exp'), px:CK('px'), py:CK('py
   autoMode:'autoMode',                              // 자동사냥(=Auto Attack) ON(1)/OFF(0) (공유 설정, 11차에 둘을 하나로 합침)
   lowSpec:'lowSpec',                                // 저사양 모드 ON(1)/OFF(0) (공유 설정, config.js LOW_SPEC)
   devMode:'devMode',                                // 개발자 모드 ON(1)/OFF(0) (공유 설정, config.js DEV_MODE)
+  devStats:'devStats',                              // 개발자 모드에서 직접 입력한 공격력·공속·이속 (공유 설정, devedit.js)
   zoom:'zoom'};                                     // 화면 확대/축소 배율 0.5 ~ 3 (공유 설정)
 const num = (k, d) => { const v = localStorage.getItem(k); const n = v === null ? NaN : Number(v); return Number.isFinite(n) ? n : d; };
 // 로비 상태('__lobby:' 키)에서는 아무것도 저장하지 않는다 (게임 코드가 돌아도 저장이 오염되지 않게)

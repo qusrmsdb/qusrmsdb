@@ -32,10 +32,12 @@ function bossHudLayout(){
 // 초상화 그림: portraits/boss/<보스 id>.png (config-boss.js BOSSES · 경로는 boss.js bossPortraitSrc)
 const bossImg = {};
 for (const b of BOSSES) { const im = new Image(); im.src = bossPortraitSrc(b); bossImg[b.id] = im; }
+const necroImg2 = new Image();   // 네크로맨서 2페이즈 초상화 (config-necro.js NECROMANCER.portrait2)
+necroImg2.src = bossPortraitSrc({ id: 'necromancer', portrait: NECROMANCER.portrait2 });
 // 파일이 없을 때 쓰는 임시 초상화 — 보스 id → 액자 크기에 맞춘 캔버스를 돌려주는 함수 (아래에 있음). 없는 보스는 빈 액자
 const BOSS_FACE = { biyeon: () => biyeonPortraitCanvas(), necromancer: () => necroPortraitCanvas() };
-function drawBossPortrait(id, x, y, PW, P){
-  const im = bossImg[id], face = BOSS_FACE[id];
+function drawBossPortrait(id, x, y, PW, P, phase2){
+  const im = phase2 && necroImg2.complete && necroImg2.naturalWidth ? necroImg2 : bossImg[id], face = BOSS_FACE[id];
   ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, PW, P, 12); ctx.clip();
   if (im && im.complete && im.naturalWidth) {   // 비율이 달라도 가운데를 꽉 차게
     const s = Math.max(PW / im.naturalWidth, P / im.naturalHeight), sw = PW / s, sh = P / s;
@@ -90,11 +92,11 @@ const BOSS_LIVE = {
   },
   necromancer: () => {   // 고블린 동굴에 서 있는 동안
     const m = necromancer;
-    return monsters.includes(m) && mapNow() === m.map ? { name: m.t.name, hp: m.hp, max: m.maxHp } : null;
+    return monsters.includes(m) && mapNow() === m.map ? { name: m.t.name, hp: m.hp, max: m.maxHp, phase2: necroPhase2() } : null;
   },
 };
 function bossLiveNow(){
-  for (const b of BOSSES) { const f = BOSS_LIVE[b.id], s = f && f(); if (s) return { id: b.id, name: s.name, hp: Math.max(0, s.hp), max: s.max }; }
+  for (const b of BOSSES) { const f = BOSS_LIVE[b.id], s = f && f(); if (s) return { id: b.id, name: s.name, hp: Math.max(0, s.hp), max: s.max, phase2: s.phase2 }; }
   return null;
 }
 
@@ -139,8 +141,28 @@ function drawBossHud(){
   }
   ctx.strokeStyle = 'rgba(222,178,92,.9)'; ctx.lineWidth = 1.4; ctx.strokeRect(bx - 2, by - 1, bw + 4, barH + 2);
   // 초상화 + 금 테두리
-  drawBossPortrait(L.id, px, py, PW, P);
+  drawBossPortrait(L.id, px, py, PW, P, L.phase2);
   ctx.beginPath(); ctx.roundRect(px, py, PW, P, 12); ctx.strokeStyle = '#e0b45a'; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.beginPath(); ctx.roundRect(px + 3, py + 3, PW - 6, P - 6, 9); ctx.strokeStyle = 'rgba(40,22,10,.7)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+
+/* 보스 처치 클리어타임 — 화면 가운데 위쪽에 SHOW 초 동안 표시 (field.js 가 bossClearShow 를 부름, main.js 가 drawBossClear 로 그림) */
+const bossClear = { t0: -1e9, name: '', time: '', SHOW: 6 };
+function bossClearShow(name, sec){
+  const cs = Math.max(0, Math.floor(sec * 100)), p = n => String(n).padStart(2, '0');   // 1/100초
+  Object.assign(bossClear, { t0: performance.now(), name, time: p(Math.floor(cs / 6000)) + ':' + p(Math.floor(cs / 100) % 60) + '.' + p(cs % 100) });
+}
+function drawBossClear(){
+  const t = (performance.now() - bossClear.t0) / 1000;
+  if (t < 0 || t > bossClear.SHOW) return;
+  const w = Math.min(380, vw - 32), h = 112, x = (vw - w) / 2, y = Math.round(vh * .39);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, t / .25, (bossClear.SHOW - t) / .6);
+  ctx.fillStyle = 'rgba(18,10,16,.9)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(222,178,92,.95)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f3d58a'; ctx.font = '700 18px Hahmlet, serif'; ctx.fillText(bossClear.name + ' 처치 · 클리어타임', vw / 2, y + 30);
+  ctx.fillStyle = '#fff'; ctx.font = '800 44px Pretendard, sans-serif'; ctx.fillText(bossClear.time, vw / 2, y + 74);
   ctx.restore();
 }

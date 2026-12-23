@@ -15,7 +15,7 @@
 - **Auto Attack ON/OFF (4차, 8차에 이름·조작 변경):** HUD `Auto Attack ON/OFF` 버튼(`#atkBtn`) 또는 **Space 키**로 토글. **ON**(기본) = 기존처럼 일반 공격 자동 + 확률로 스킬 자동 발동, 스킬 바는 **안 보임**. **OFF** = 일반 공격·확률 발동이 멈추고 **`Z` 키(누르고 있으면 공격 속도대로 계속)가 기본 공격**이 되며, **스킬 바(Q W E / A S D 6칸)** 가 나타나 `Q`=Rising Slash, `W`=Storm Blade 를 직접 사용(E A S D 는 빈 슬롯). 스킬 바에 **쿨다운 표시**, 슬롯에 **마우스를 올리면 상세 카드**(8차에 `상세` 버튼·전체 창 삭제)(재사용 대기·피해·범위·다음 강화 등). 슬롯 클릭/터치로도 사용. 자세한 규칙은 「7. 주의사항」.
 - **스킬 이펙트 ON/OFF:** HUD의 `이펙트 ON/OFF` 버튼. 끄면 Rising Slash·Storm Blade의 **화면 연출만** 생략(피해·소리·쿨타임은 그대로).
 - **스킬 타격음:** 두 스킬 모두 `소리1.wav` 로 **고정**(선택 메뉴 삭제). 소리를 바꾸려면 `sounds/rising_slash/소리1.wav`, `sounds/storm_blade/소리1.wav` 파일을 교체.
-- **조작:** 귀환 = **B**(2초 시전, 움직이면 취소) · 가방 = **I** · 개발자 모드 = 하단 `개발자` 버튼(config.js `DEV_MODE` 값으로 능력치 고정) · 이동 = **방향키**(또는 조이스틱). Auto Attack OFF 일 때 기본 공격 = **Z**, 스킬 = **Q W E / A S D**(한글 입력 상태에서도 같은 자리 키로 동작). **WASD 이동은 삭제됨.** 상호작용(상점 열기/닫기, 바닥 아이템 줍기) = **Z 키 하나뿐**(「7. 주의사항」 참고) — Z 로 할 상호작용이 없을 때만 기본 공격. **인벤토리 칸을 끌어서 게임 화면에 놓으면 그 자리 바닥에 떨어진다**(드래그 앤 드롭, 8차).
+- **조작:** 귀환 = **B**(2초 시전, 움직이면 취소) · 가방 = **I** · 개발자 모드 = 하단 `개발자` 버튼(config.js `DEV_MODE` 값으로 능력치 고정) · 이동 = **방향키**(또는 조이스틱). 대쉬 = **← 또는 → 두 번 누르고 유지**(`config.js DASH`, 키보드 전용). Auto Attack OFF 일 때 기본 공격 = **Z**, 스킬 = **Q W E / A S D**(한글 입력 상태에서도 같은 자리 키로 동작). **WASD 이동은 삭제됨.** 상호작용(상점 열기/닫기, 바닥 아이템 줍기) = **Z 키 하나뿐**(「7. 주의사항」 참고) — Z 로 할 상호작용이 없을 때만 기본 공격. **인벤토리 칸을 끌어서 게임 화면에 놓으면 그 자리 바닥에 떨어진다**(드래그 앤 드롭, 8차).
 - **저장:** `localStorage` (gold, lvl, exp, px, py, layout, inv, kills, kingKills, sfxVol, bgmVol, **skillFx**(스킬 이펙트 ON=1/OFF=0), **autoAtk**(자동공격 ON=1/OFF=0))
 - **언어:** 코드 주석·UI 문구 모두 한국어.
 
@@ -28,6 +28,8 @@
 | `config.js` `CLASSES` `CHAR_LIMIT` | 직업(기사/궁수/마법사) 배율·사거리·색, 캐릭터 최대 5개·이름 8자 |
 | `portrait.js` | `portraitSVG(직업, id접두어)` — 로비 카드와 하단 초상화 공용 |
 | `render-player.js` | 직업별 모양(`drawPlayerArcher` `drawPlayerMage`), `render-fx.js` 에 화살/마력탄(`shots`). **사망/부활 연출**(`drawPlayerDead` `drawDeathOverlay`) 포함 |
+| `render-knight.js` | 기사 그림 `KnightArt`: 일러스트 조각에 관절을 붙여 조깅(기본 이동)·낮은 자세 질주(대쉬: 한 손 검을 앞으로, 두 팔 교차 흔들기 `RUN_ARM` · `runArms`, 공격과 `mixArms` 로 섞음)·양손 대각선 베기(키 자세 `KEYS` = 날밑·검 각도·비틀기 tw·검 원근 길이, 몸통 비틀기 `drawTorso`). 딛는 발 길이 = `cycle × duty` 라서 발이 안 미끄러짐. 대쉬 속도선·흙먼지·잔상, 망토·머리 지연(`knightMove.stream`)은 `render-player.js`(저사양이면 생략). 걸음 설정은 `GAIT`, 키는 `render-player.js` `KNIGHT_H`. 뛰기 모션은 대쉬(`player.running`) 때 켜짐 |
+| `knight-art-data.js` | 기사 일러스트를 부위별로 자른 그림(자동 생성, 직접 고치지 않음) |
 | `playerhp.js` | 플레이어 HP 칸 + **사망/부활 흐름**(`pdeath` `startPlayerDeath` `updatePlayerDeath` `respawnPlayer`, 설정 `config.js PLAYER_DEATH`) — 쓰러지면 1번 맵 드워프 상점 앞에서 부활 |
 | `style.css` 「9」 | 로비 디자인 |
 
@@ -57,7 +59,7 @@
 | `save.js` | 2KB | 저장 키(`K` — `skillFx` `autoAtk` 포함), `state`(gold/lvl/exp/위치/처치수), `saveCore()`, `savePos()`, 헬퍼 `num` `put` |
 | `skull.js` · `render-skull.js` | | **고블린 동굴 해골(18차)**: 처치 → 확률로 해골 소환 → Z 로 두들기면 머리 위 글자 + 브라우저 전체화면(`SKULL_REMAINS`). `bell.js` 와 같은 구조 |
 | `tools/necro_preview.html` | | 네크로맨서 그림만 크게 확인하는 미리보기(더블클릭). `render-necro.js` 를 고치고 새로고침 |
-| `necro.js` · `render-necro.js` | | **보스 네크로맨서(18차)**: 고블린 동굴 6구역 위쪽에 서 있는 보스(`NECROMANCER`). 일반 몬스터 목록에 들어 있고 `m.nec` 로 구분 |
+| `necro.js` · `render-necro.js` | `NECROMANCER_NOTES.md` | **보스 네크로맨서(18차 · ★ 1페이즈 동굴 → 헬 게이트 → 2페이즈 스틱스 강 왕좌, 흐름은 `NECROMANCER_NOTES.md`)**: 고블린 동굴 6구역 위쪽에 서 있는 보스(`NECROMANCER`). 일반 몬스터 목록에 들어 있고 `m.nec` 로 구분 |
 | `stats.js` | 2KB | 계산 함수: `atkPower` `atkSpeed` `moveSpeed` `expNeed` `killBonus` `weaponAtk` `enhCost` `enhChance` + 숫자 표기 `fmt` |
 | `canvas.js` | 2KB | `cv` `ctx` `vw` `vh`, 화면 크기 맞춤 `resize()`, 잔디 타일 `grassPattern` |
 | `runtime.js` | 1KB | 실행 중 값: `player`, 카메라 `camX/camY`, `floaters` `bursts` `sparks`, `auto`(자동사냥), `flag`, `autoTarget`, **`skillFx`**(스킬 이펙트 켜짐 여부), **`autoAtk`**(Auto Attack 켜짐 여부), **`zAtk`**(OFF 일 때 Z 누름 중) |
@@ -92,7 +94,10 @@
 | `render-DarkRanger.js` | 52KB | `DarkRanger.draw` `DarkRanger.createSprite` | **다크레인저(후드 쓴 여성 궁수, 정지 상태)**. 외부 그림 파일 없이 캔버스 2D 로 그림(녹슨 흑철 판금·사슬·가죽·망토·가시 활). `createSprite(배율)` 로 한 장짜리 캔버스를 구워 씀 — 전체 후처리(입자·얼룩·범프)까지 포함이라 **한 번만 굽고 재사용**할 것 |
 | `render-DarkRanger-run.js` | 20KB | `DarkRangerRun.draw` `createSpriteSheet` `getPose` `groundSpeed` | **다크레인저 달리기 사이클**(16프레임, 왼발 접지=0). `render-DarkRanger.js` 의 `_internal` 부품을 재사용 — 그 파일 다음, `darkranger.js` 앞에 로드 |
 | `darkranger.js` | 5KB | `updateDarkRanger` `drawDarkRanger` `darkRangerSpot` | **다크레인저**: 스틱스 강에서 데스나이트 옆자리(`sideX` `offsetY`)에서 시작해 **플레이어에게 천천히 달려오는**(`config-map.js DARK_RANGER` 의 `speed` `stopDist`) 장식 캐릭터(공격·피해 없음). 달리기 그림은 프레임을 나눠 구워 끊김을 줄임. `deathknight.js` 다음에 로드, `main.js` 가 갱신·그리기(y 정렬) 호출. 끄려면 `DARK_RANGER.enabled=false` |
-| `render-player.js` | 5KB | `drawPlayer` | 기사(망토·갑옷·투구·칼·휘두르기) |
+| `render-Skeleton.js` | 49KB | `SkeletonArt.render(ctx, opts)` `SkeletonArt.SIZE` | **스켈레톤 검사 그림**(930×1100 설계 영역, 칼 치켜든 돌진 자세). 전역은 `SkeletonArt` 하나만(IIFE). `style:'painted'`(기본, 때 낀 뼈·녹슨 곡도·가죽 끈·너덜한 검은 천·림 라이트) / `'engraving'`(옛 판화풍). 그림은 투명 레이어에 그린 뒤 후처리하므로 **한 번만 굽고 재사용**할 것 |
+| `skeletonwarrior.js` | 3KB | `updateSkeletonWarrior` `drawSkeletonWarrior` `skeletonSpot` `skeletonBuild` | **스켈레톤 검사**: 스틱스 강 기슭(데스나이트·다크레인저 왼쪽, `config-map.js SKELETON_WARRIOR` 의 `offsetX/Y`)에 서서 숨 쉬듯 흔들리며 플레이어 쪽을 바라보는 장식 캐릭터(공격·피해 없음). 그림은 한 번 구워 재사용, `styxpreload.js` 가 미리 굽는다. `darkranger.js` 다음에 로드, `main.js` 가 갱신·그리기(y 정렬) 호출. 끄려면 `SKELETON_WARRIOR.enabled=false` |
+| `styxpreload.js` | 5KB | `styxPreloadBegin` `updateStyxPreload` `styxReadyToGo` `styxGoWhenReady` | **스틱스 강 미리 준비**: 데스나이트 · 다크레인저 · 강 바닥 그림을 도착하기 전에 조금씩 만들어 둠(도착 렉 방지). 헬 게이트 발동 때 시작하고, 이동 시간이 됐는데 덜 끝났으면 이동을 미룸(최대 `STYX_PRELOAD.maxWait` 초). `config-map.js STYX_PRELOAD` · `surface.js` 다음에 로드 |
+| `render-player.js` | 29KB | `drawPlayer` | 직업별 그리기 호출 + 사망·부활 연출. 기사 그림 자체는 `render-knight.js` |
 | `render-skills.js` | 5KB | `drawSkillFloor`(방향에 맞게 회전한 범위 예고) `drawSkillSword` `drawSandbag` | Rising Slash, 샌드백 모양 |
 | `render-storm.js` | 18KB | `drawStormFloor` `drawStorm` (+ 내부: `sbLayers` `sbOpen` `sbOmega` `sbGeom` `sbBuild` `sbBladeSub` `sbDrawSword` `sbDecor`) | **Storm Blade — 붉은 검이 사방으로 펼쳐지며 빙글빙글 도는 검의 바퀴.** 꽃처럼 펼쳐지지만 꽃은 아니고, Rising Slash 와 같은 붉은 직선 검이다. 외부 라이브러리 없이 캔버스 2D + 3D 투영(아래 「6-1」). 반경·검 수는 **`storm.tier`**(skills.js)에서 읽음 |
 | `render-bosshud.js` | 6KB | `drawBossHud` `BOSS_HUD` `bossPortraitCanvas` | **비연전 상단 보스 체력바**: 화면 위 가로로 긴 바 + 비연 얼굴 초상화(biyeonArt 로 한 번만 구움) + 이름·숫자·잔상·상승 기류 체력선. 비연전이 시작되면(현장 보스전은 등장 연출 끝난 뒤) 내려오고 끝나면 사라짐. 크기·위치는 `BOSS_HUD`. main.js 가 호출 |
@@ -134,7 +139,7 @@
 | **스탯 창 항목 추가/수정** | `statpanel.js`, `stats.js` | 디자인은 `style.css`(`.srow` `.zt`) |
 | **HUD / 버튼 / 알림 문구** | `index.html`, `hud.js`, `style.css` | 버튼 추가 시 index.html의 `#hud .actions` |
 | **UI 색·글꼴·레이아웃** | `style.css` | 색 변수는 파일 맨 위 `:root` |
-| **캐릭터 모양** | `render-player.js`, `render-util.js` | |
+| **캐릭터 모양** | `render-knight.js`(기사), `render-player.js`, `render-util.js` | |
 | **몬스터 모양** | `render-monsters.js`, (`world.js`의 `TYPES` 색/크기) | |
 | **맵 색/구역 라벨/장식물** | `render-ground.js`(`THEME`, `drawGround`), `canvas.js`(잔디 타일), `world.js`(`props`) | |
 | **타격 이펙트/데미지 숫자/화면 흔들림** | `render-fx.js`, `combat.js`(`addBurst` `shake`) | 흔들림 적용은 `main.js` |
@@ -143,7 +148,8 @@
 | **스킬 이펙트 ON/OFF 동작** | `hud.js`(`setSkillFx`), `skills.js`, `main.js`, `config.js`(`SKILL_FX`) | 새 스킬 연출을 추가하면 `main.js` 그리기 목록과 `skills.js` 생성부에 `skillFx` 조건을 꼭 달 것(「7. 주의사항」) |
 | **효과음/배경음악/음량** | `audio.js` | 새 효과음은 `SND_DATA`에 base64 추가 + `SOUNDS`/`MIN_GAP` 등록. 재생은 `play('이름', 음량)` |
 | **저장 항목 추가** | `save.js`(`K`, `state`, `saveCore`), 그 값을 쓰는 파일 | 기존 저장과 호환되게 기본값 필수 |
-| **저장 데이터 초기화/맵 구조 변경 시 위치 리셋** | `world.js`(`LAYOUT` 문자열 변경) | 바꾸면 플레이어 위치가 시작점으로 돌아감 |
+| **몬스터 간격 조정** | `config-map.js`(`MONSTER_LAYOUT`) | `spacing`(1 = 90px)·`edgePad`. 구역·맵 크기가 같이 바뀌고 저장 위치는 `world.js remapSavedPos` 가 옮김. 스킬의 한 칸 `CELL`(90)은 별개 |
+| **저장 데이터 초기화/맵 구조 변경 시 위치 리셋** | `world.js`(`LAYOUT_BASE` 문자열 변경) | 바꾸면 플레이어 위치가 시작점으로 돌아감 |
 | **맵 이름·분위기(바닥 색)·장식물·맵 수 변경** | `config.js`(`MAPS` `MAP_ZONES` `MAP_PORTAL`), `world.js`, `maps.js` | `MAPS.length × MAP_ZONES` 는 `ZONES`(15)와 같아야 함. 이전 맵 포털을 없애려면 `MAP_PORTAL.backPortal=false`. 맵 크기는 `world.js`(`GRID_X` `MAP_PAD_R`) |
 | **새 `.js` 파일 추가** | `index.html` | 아래 「4. 로드 순서」에 맞는 자리에 `<script>` 추가 |
 
@@ -293,6 +299,7 @@
 - **전역 공유:** 새 변수/함수 이름을 만들기 전에 다른 파일에 같은 이름이 없는지 검색할 것. (현재 파일 간 중복 이름 없음)
 - **`SND_DATA`(audio.js 9~16행)** 는 매우 길고 수정 대상이 아니다. AI에게 audio.js를 보여줄 땐 17행 이후만 보여줘도 충분하다.
 - **저장 호환:** 저장 값은 브라우저에 남아 있다. 저장 구조를 바꿀 땐 옛 데이터가 있어도 동작하게 기본값 처리(`save.js`의 `num`, `cntArr` 패턴).
+- **★ 업데이트해도 저장값 유지 (사용자 요청):** 개발자 모드에서 설정한 값(`devMode` · `devStats` · 캐릭터의 `lvl` `gold` `exp`)은 게임을 업데이트해도 바뀌면 안 된다. 저장 키 이름을 바꾸거나 지우거나 초기화하지 말 것. `config` 의 `DEV_MODE` 는 입력한 적이 없을 때의 기본값일 뿐이며 저장값을 덮어쓰지 않는다.
 - **구역 배열 길이 일치:** `ZONE_HP/GOLD/EXP`, `KILL_ATK.perKill`, `TYPES`, `THEME`는 모두 같은 길이여야 한다.
 - 화면 UI(HTML) 요소를 JS가 `getElementById`로 잡으므로, `index.html`의 **id를 바꾸면** 해당 `.js`도 같이 고쳐야 한다. (`hud.js`, `shop.js`, `inventory.js`, `statpanel.js`, `audio.js`)
 

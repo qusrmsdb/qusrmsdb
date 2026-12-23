@@ -164,11 +164,15 @@ function fx3EyeSpout(x, y, s, now, q, ER0, H, mode, K){
   const sway = (u) => (Math.sin(now * 1.1 + u * 3.2) * 26 + Math.sin(now * 2.3 + u * 7.1) * 8) * u * u * biyeonScale * Z * s * (.6 + .4 * K.spout);   // 밧줄처럼 휘는 가로 흔들림 (위쪽일수록 큼)
   const k = (.4 + .6 * s) * K.spout;
   // 반지름: 바닥 나팔(눈 구멍과 맞닿음) → 가는 목(ER 의 약 .2배) → 높은 곳에서만 퍼짐
-  const rAt = (u) => ER * k * (.2 * (1 + .45 * u) + .62 * Math.exp(-u * 24) + 1.5 * Math.pow(u, 6.5)) * (1 + .05 * Math.sin(now * 3.1 + u * 17));
+  const rAt = (u) => ER * k * (.2 * (1 + .45 * u) + .62 * Math.exp(-u * H / (ER * k * .27)) + 1.5 * Math.pow(u, 6.5)) * (1 + .05 * Math.sin(now * 3.1 + u * 17));
   const cx = (u) => x + sway(u), cy = (u) => y - u * H, yt = y - H * .92;
   if (y - H > vb.h + 200 || y + ER * 2 < -80) return;   // 화면 밖이면 생략
   const Hs = Math.min(H, vb.h + 260);                      // 화면 위로 한참 벗어난 부분은 조각을 만들지 않음(그려도 안 보임)
   const un = Math.min(1, Hs / H);                           // 실제로 그리는 높이 비율
+
+  // 밑동 녹아들기: 바닥에서 footH 까지 0 → 1 로 서서히 진해져 잘린 선이 생기지 않음
+  const footH = Math.max(30, ER * k * .8), foot = (u) => { const t = Math.min(1, u * H / footH); return t * t * (3 - 2 * t); };
+  const footGrad = (rgb, a) => { const g = ctx.createLinearGradient(0, y, 0, y - footH); g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(.5, 'rgba(' + rgb + ',' + (a * .5) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',' + a + ')'); return g; };
 
   /* ── 눈벽 구름 + 바닥 물보라 치마: 뒤쪽 절반은 기둥 뒤에, 앞쪽 절반은 기둥 앞에 ── */
   const skirt = (front) => {
@@ -203,32 +207,32 @@ function fx3EyeSpout(x, y, s, now, q, ER0, H, mode, K){
 
   /* ── 기둥 몸통 ── */
   const N = Math.max(12, Math.min(90, Math.round(Hs / 11))), Nu = un;   // 조각 수 (그리는 높이에 비례)
-  const U = (i) => i / N * Nu;
+  const U = (i) => Math.pow(i / N, 1.3) * Nu;   // 밑동일수록 조각을 잘게
   // (1) 어두운 윤곽 음영: 밝은 몸통이 어두운 바닥·하늘에서 또렷하게 떠 보이도록
   ctx.beginPath(); ctx.moveTo(cx(0) - rAt(0) * 1.12, y);
   for (let i = 1; i <= N; i++) { const u = U(i); ctx.lineTo(cx(u) - rAt(u) * 1.14 - 3, cy(u)); }
   for (let i = N; i >= 0; i--) { const u = U(i); ctx.lineTo(cx(u) + rAt(u) * 1.14 + 3, cy(u)); }
-  ctx.closePath(); ctx.fillStyle = 'rgba(6,8,30,' + (.5 * s) + ')'; ctx.fill();
+  ctx.closePath(); ctx.fillStyle = footGrad('6,8,30', .5 * s); ctx.fill();
   // (2) 빛나는 원통 조각들: 높이마다 색이 보라 → 파랑 → 연한 하늘색으로 바뀌고, 줄무늬가 위로 흘러 올라감
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const texs = [fx3SpoutTex('v'), fx3SpoutTex('b'), fx3SpoutTex('p')], off = (now * 70 * up * K.speed) % 256;
   for (let i = 0; i < N; i++) {
-    const um = U(i + .5), r = rAt(um), w = r * 2, hh = H * Nu / N + 1.2, yy = y - U(i + 1) * H, xc = cx(um);
+    const um = U(i + .5), r = rAt(um), w = r * 2, yy = Math.round(y - U(i + 1) * H), hh = Math.round(y - U(i) * H) - yy, xc = cx(um);
     const srcH = hh * .853, sy = ((U(i + 1) * H * .853 - off) % 256 + 256) % 256;   // 높이 300px 마다 한 바퀴 도는 무늬 — 조각이 서로 이어져 가로 줄이 안 생김
-    const pos = Math.min(1.999, um * 2.4), id = Math.floor(pos), t = pos - id, fade = Math.min(1, (1 - um) * 5) * Math.min(1, .55 + um * 6);   // 꼭대기는 사라지듯 옅게
+    const pos = Math.min(1.999, um * 2.4), id = Math.floor(pos), t = pos - id, fade = Math.min(1, (1 - um) * 5) * foot(um);   // 꼭대기는 사라지듯 옅게
     ctx.globalAlpha = (1 - t) * .78 * s * fade; ctx.drawImage(texs[id], 0, sy, 64, srcH, xc - r, yy, w, hh);
     if (t > .02) { ctx.globalAlpha = t * .78 * s * fade; ctx.drawImage(texs[id + 1], 0, sy, 64, srcH, xc - r, yy, w, hh); }
   }
   ctx.globalAlpha = 1;
   // (3) 가장자리 림 라이트(두 가닥)와 축을 따라 번지는 빛무리
   for (const sd of [-1, 1]) {
-    ctx.strokeStyle = 'rgba(' + (sd < 0 ? '190,225,255' : '215,190,255') + ',' + (.5 * s) + ')'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.strokeStyle = footGrad(sd < 0 ? '190,225,255' : '215,190,255', .5 * s); ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath();
     for (let i = 0; i <= N; i++) { const u = U(i); i ? ctx.lineTo(cx(u) + sd * rAt(u) * .96, cy(u)) : ctx.moveTo(cx(u) + sd * rAt(u) * .96, cy(u)); }
     ctx.stroke();
   }
   for (let i = 0; i <= N; i += 2) { const u = U(i), r = rAt(u); fx3Puff('glow', cx(u), cy(u), r * 1.7 + 18, (.1 - .05 * u) * s); }   // 물기둥 둘레 부드러운 빛무리
   // 가운데 심지: 아래는 눈 색(보라·분홍), 위로 갈수록 흰색 — 가늘게 꼬이며 올라감
-  const cg = ctx.createLinearGradient(0, y - Hs, 0, y); cg.addColorStop(0, 'rgba(255,255,255,0)'); cg.addColorStop(.5, 'rgba(235,245,255,' + (.6 * s) + ')'); cg.addColorStop(1, 'rgba(' + pal.b + ',' + (.9 * s) + ')');
+  const cg = ctx.createLinearGradient(0, y - Hs, 0, y); cg.addColorStop(0, 'rgba(255,255,255,0)'); cg.addColorStop(.5, 'rgba(235,245,255,' + (.6 * s) + ')'); cg.addColorStop(Math.max(.51, 1 - footH / Hs), 'rgba(' + pal.b + ',' + (.85 * s) + ')'); cg.addColorStop(1, 'rgba(' + pal.b + ',0)');
   ctx.strokeStyle = cg; ctx.lineCap = 'round'; ctx.lineWidth = 5 * bsc; ctx.beginPath();
   for (let i = 0; i <= N; i++) { const u = U(i), px = cx(u) + Math.sin(now * 3.4 - u * 22) * rAt(u) * .18; i ? ctx.lineTo(px, cy(u)) : ctx.moveTo(px, cy(u)); } ctx.stroke();
   // (4) 위로 흘러 올라가는 줄무늬 고리 — 높이가 계속 올라가며 앞쪽 호만 밝게
@@ -248,10 +252,23 @@ function fx3EyeSpout(x, y, s, now, q, ER0, H, mode, K){
       if ((Math.sin(a0) > 0) !== front) continue;
       ctx.moveTo(cx(u0) + Math.cos(a0) * rAt(u0) * 1.03, cy(u0) + Math.sin(a0) * rAt(u0) * sq(u0)); ctx.lineTo(cx(u1) + Math.cos(a1) * rAt(u1) * 1.03, cy(u1) + Math.sin(a1) * rAt(u1) * sq(u1));
     }
-    ctx.strokeStyle = (kk % 2 ? 'rgba(228,205,255,' : 'rgba(214,248,255,') + ((front ? .85 : .2) * s) + ')'; ctx.lineWidth = front ? 4 : 1.6; ctx.stroke();
+    ctx.strokeStyle = footGrad(kk % 2 ? '228,205,255' : '214,248,255', (front ? .85 : .2) * s); ctx.lineWidth = front ? 4 : 1.6; ctx.stroke();
   }
   // (6) 몸통 속 번개가 칠 때 기둥 전체가 환해짐
   const fl = bfxFlash(now, 2.1, 8); if (fl.k > 0) for (let i = 0; i <= N; i += 2) { const u = U(i); fx3Puff('glow', cx(u), cy(u), rAt(u) * 2.4 + 24, .3 * fl.k * s); }
+  ctx.restore();
+
+  // 뿌리: 지면의 바람결이 나선으로 감겨 들어오며 그대로 기둥 밑동으로 말려 올라감
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let i = 0, n = q < 1 ? 10 : 16; i < n; i++) {
+    const a0 = i / n * TAU + dir * now * 3.2 * K.speed, P = (t) => { const a = a0 + dir * t * 2.6, r = rAt(0) * (1.35 - .6 * t), u = t * t * t * footH / H; return [cx(u) + Math.cos(a) * r, cy(u) + Math.sin(a) * r * .6]; };
+    let p = P(0);
+    for (let j = 1; j <= 20; j++) {
+      const t = j / 20, n1 = P(t);
+      ctx.strokeStyle = (i % 2 ? 'rgba(228,205,255,' : 'rgba(214,244,255,') + (.38 * s * Math.sin(Math.PI * t)) + ')'; ctx.lineWidth = .6 + 2.2 * Math.sin(Math.PI * t);
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(n1[0], n1[1]); ctx.stroke(); p = n1;
+    }
+  }
   ctx.restore();
 
   /* ── 기류 입자(위로 치솟는 가는 줄) ── */

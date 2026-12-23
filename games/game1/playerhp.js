@@ -6,21 +6,35 @@
    ============================================================== */
 "use strict";
 
-const playerHp = { max: PLAYER_HP.cells, cur: PLAYER_HP.cells };
+const hpMaxNow = () => devOn() ? devStats.hp : PLAYER_HP.cells;   // 개발자 모드면 직접 정한 최대 체력칸
+const playerHp = { max: hpMaxNow(), cur: hpMaxNow() };
 const hpBarEl = document.getElementById('hpBar');
 
+const HP_CELL_LIMIT = 50;
 function paintHp(){
   if (!hpBarEl) return;
-  if (hpBarEl.children.length !== playerHp.max) {
+  const gauge = playerHp.max > HP_CELL_LIMIT, n = gauge ? 1 : playerHp.max;   // 칸이 너무 많으면 숫자가 적힌 막대 하나로
+  if (hpBarEl.children.length !== n || hpBarEl.classList.contains('gauge') !== gauge) {
     hpBarEl.innerHTML = '';
-    for (let i = 0; i < playerHp.max; i++) hpBarEl.appendChild(document.createElement('i'));
+    hpBarEl.classList.toggle('gauge', gauge);
+    for (let i = 0; i < n; i++) hpBarEl.appendChild(document.createElement('i'));
   }
-  [...hpBarEl.children].forEach((c, i) => c.classList.toggle('on', i < playerHp.cur));
+  if (gauge) {
+    const c = hpBarEl.firstChild;
+    c.style.setProperty('--hp', (playerHp.cur / playerHp.max * 100) + '%');
+    c.textContent = playerHp.cur + ' / ' + playerHp.max;
+  } else [...hpBarEl.children].forEach((c, i) => c.classList.toggle('on', i < playerHp.cur));
   hpBarEl.title = 'HP ' + playerHp.cur + ' / ' + playerHp.max;
 }
 function hurtPlayer(n = 1){ playerHp.cur = Math.max(0, playerHp.cur - n); paintHp(); if (playerHp.cur <= 0) startPlayerDeath(); }
 function healPlayer(n = 1){ playerHp.cur = Math.min(playerHp.max, playerHp.cur + n); paintHp(); }
 paintHp();
+/* 개발자 모드의 최대 체력칸 반영. fill = true 는 개발자 모드를 켠 순간에만 (가득 채움 — 무적은 아님). 쓰러져 있는 동안에는 채우지 않음 */
+function applyDevHp(fill){
+  playerHp.max = hpMaxNow();
+  playerHp.cur = fill && !pdeath.on ? playerHp.max : Math.min(playerHp.cur, playerHp.max);
+  paintHp();
+}
 
 /* ---------- 사망 · 부활 (설정 config.js PLAYER_DEATH, 그리기 render-player.js) ----------
    HP 0 → startPlayerDeath(): 입력을 막고 쓰러지는 모션 시작
@@ -48,14 +62,15 @@ function startPlayerDeath(){
 function respawnPlayer(){
   if (duel.field) fieldAbort('쓰러졌어요… 비연이 물러났어요');   // 비연 현장 보스전 종료 · 몬스터 다시 등장 (field.js)
   healPlayer(playerHp.max);
-  const s = shopPos(PLAYER_DEATH.respawnMap);
+  const fromStyx = inSurface();                                     // 스틱스 강(네크로맨서 2페이즈 전용)에서 쓰러지면 고블린 동굴에서 부활
+  const s = shopPos(fromStyx ? 1 : PLAYER_DEATH.respawnMap);
   player.x = s.x; player.y = s.y + RETURN_HOME.offsetY; player.dir = Math.PI / 2;
   zAtk = false; input.active = false; input.dx = input.dy = 0;
   resetMove(); savePos();                                             // 카메라 즉시 이동 · 고정 대상 해제 (field.js)
   pdeath.x = player.x; pdeath.y = player.y;
   recallFx.push({ x: player.x, y: player.y, kind: 'arrive', age: 0 });
   addBurst(player.x, player.y, 1.6);
-  play('levelup', .5); toast('드워프 상점 앞에서 부활했어요'); callout('부활!', '#ffe9a8');
+  play('levelup', .5); toast((fromStyx ? MAPS[1].name + ' ' : '') + '드워프 상점 앞에서 부활했어요'); callout('부활!', '#ffe9a8');
 }
 
 function updatePlayerDeath(dt){

@@ -8,7 +8,7 @@
 "use strict";
 
 /* 강 기슭선 (지상 맵 안쪽 좌표 lx → 기슭의 y) — 그리기와 이동 제한이 같이 씀 */
-const STYX = { dockX: 1100, dockW: 30, dockLen: 95 };
+const STYX = { dockX: SURFACE_AREA.w / 2, dockW: 30, dockLen: 95 };
 const styxShoreLocal = lx => 340 + 40 * Math.sin(lx * .0042 + .6) + 22 * Math.sin(lx * .0125 + 2);
 /* 월드 좌표 wx 에서 플레이어가 설 수 있는 가장 위쪽 y (main.js) — 부두 위는 강 쪽으로 더 나감 */
 function styxShoreY(wx){
@@ -28,17 +28,18 @@ function surfaceBuild(){
   const oval = (x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
   const path = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.fill(); };
   const shore = styxShoreLocal;
+  const wide = W / 2200, big = W * H / (2200 * 1500);   // 넓어진 만큼 장식 수도 늘림
   const dockX = STYX.dockX, dockW = STYX.dockW, dockLen = STYX.dockLen;
 
   // ── 기슭 바닥: 차갑고 축축한 잿빛 흙 ──
   g.fillStyle = '#0f161a'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 900; i++) oval(R(0, W), R(0, H), R(10, 70), R(6, 34), rnd() < .5 ? 'rgba(34,60,66,.22)' : 'rgba(3,8,12,.3)');   // 흙 얼룩
-  for (let i = 0; i < 320; i++) { const x = R(0, W), y = R(shore(x) + 30, H); oval(x, y, R(25, 90), R(8, 26), 'rgba(40,86,92,.10)'); }   // 젖은 자리
-  for (let i = 0; i < 2600; i++) {   // 시든 풀 (창백한 청록)
+  for (let i = 0; i < 900 * big; i++) oval(R(0, W), R(0, H), R(10, 70), R(6, 34), rnd() < .5 ? 'rgba(34,60,66,.22)' : 'rgba(3,8,12,.3)');   // 흙 얼룩
+  for (let i = 0; i < 320 * big; i++) { const x = R(0, W), y = R(shore(x) + 30, H); oval(x, y, R(25, 90), R(8, 26), 'rgba(40,86,92,.10)'); }   // 젖은 자리
+  for (let i = 0; i < 2600 * big; i++) {   // 시든 풀 (창백한 청록)
     const x = R(0, W), y = R(shore(x) + 20, H); g.strokeStyle = 'rgba(110,175,170,' + R(.15, .45) + ')'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + R(-4, 4), y - R(4, 11)); g.stroke();
   }
-  for (let i = 0; i < 700; i++) { const x = R(0, W), y = R(shore(x) + 30, H); oval(x, y, R(1.5, 5), R(1, 3), rnd() < .5 ? '#2a343a' : '#3b4950'); }   // 자갈
+  for (let i = 0; i < 700 * big; i++) { const x = R(0, W), y = R(shore(x) + 30, H); oval(x, y, R(1.5, 5), R(1, 3), rnd() < .5 ? '#2a343a' : '#3b4950'); }   // 자갈
 
   // ── 강물: 위쪽 전체를 덮는 검은 물 ──
   const waterPath = () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); for (let x = W; x >= 0; x -= 10) g.lineTo(x, shore(x)); g.closePath(); };
@@ -47,12 +48,12 @@ function surfaceBuild(){
   wg.addColorStop(0, '#01060a'); wg.addColorStop(.55, '#051a20'); wg.addColorStop(1, '#0b3238');
   g.fillStyle = wg; g.fill();
   g.save(); waterPath(); g.clip();
-  for (let i = 0; i < 520; i++) {   // 흐름 결
+  for (let i = 0; i < 520 * wide; i++) {   // 흐름 결
     const x = R(-60, W), y = R(40, 400), len = R(40, 190);
     g.strokeStyle = 'rgba(' + (rnd() < .5 ? '120,225,215' : '60,150,160') + ',' + R(.05, .15) + ')'; g.lineWidth = R(1, 2.4);
     g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + len * .3, y - R(3, 8), x + len * .7, y + R(3, 8), x + len, y); g.stroke();
   }
-  for (let i = 0; i < 26; i++) {   // 물속에서 떠오르는 영혼의 빛
+  for (let i = 0; i < 26 * wide; i++) {   // 물속에서 떠오르는 영혼의 빛
     const x = R(60, W - 60), y = R(70, 300), r = R(30, 90);
     const gr = g.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(150,255,225,.28)'); gr.addColorStop(1, 'rgba(90,220,200,0)');
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -61,7 +62,7 @@ function surfaceBuild(){
   g.fillStyle = '#02070a'; g.beginPath(); g.moveTo(0, 0);
   for (let x = 0; x <= W; x += 20) g.lineTo(x, 34 + 22 * Math.sin(x * .011) + 14 * Math.sin(x * .031 + 1) + R(-3, 3));
   g.lineTo(W, 0); g.closePath(); g.fill();
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 34 * wide; i++) {
     const x = R(20, W - 20), y = 44 + 22 * Math.sin(x * .011) + 14 * Math.sin(x * .031 + 1), h = R(26, 58);
     g.strokeStyle = '#010507'; g.lineWidth = R(2, 4); g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + R(-3, 3), y - h);
@@ -77,7 +78,7 @@ function surfaceBuild(){
   }
   g.strokeStyle = 'rgba(170,240,230,.4)'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, shore(x) + 2); g.stroke();
   g.strokeStyle = 'rgba(170,240,230,.16)'; g.lineWidth = 8; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, shore(x) - 4); g.stroke();
-  for (let i = 0; i < 260; i++) { const x = R(0, W); oval(x, shore(x) + R(6, 34), R(2, 7), R(1.5, 4), rnd() < .5 ? '#2c383e' : '#46565d'); }   // 기슭 자갈
+  for (let i = 0; i < 260 * wide; i++) { const x = R(0, W); oval(x, shore(x) + R(6, 34), R(2, 7), R(1.5, 4), rnd() < .5 ? '#2c383e' : '#46565d'); }   // 기슭 자갈
 
   // ── 나루터: 부두 + 나룻배 ──
   const ds = shore(dockX), dockTop = ds - dockLen;
@@ -105,11 +106,12 @@ function surfaceBuild(){
   g.strokeStyle = '#2a2017'; g.lineWidth = 3; g.beginPath(); g.moveTo(dockX + dockW, ds - 40); g.quadraticCurveTo(dockX + 80, ds - 40, bx - 80, by + 4); g.stroke();   // 밧줄
 
   // ── 장식 ──
-  const clear = (x, y) => Math.hypot(x - dockX, y - ds) > 150 && Math.hypot(x - W / 2, y - (H - 210)) > 150;
+  const A0 = SURFACE_AREA.baseH;
+  const clear = (x, y) => Math.hypot(x - dockX, y - ds) > 150 && Math.hypot(x - W / 2, y - (A0 - 210)) > 150;
   const items = [];
   const add = (n, k, y0) => { for (let i = 0, t = 0; i < n && t < n * 30; t++) { const x = R(70, W - 70), y = R(Math.max(y0, 150), H - 70); if (y < shore(x) + 55 || !clear(x, y)) continue; items.push({ k, x, y, s: R(.7, 1.3) }); i++; } };
-  add(70, 'grave', 0); add(22, 'tree', 0); add(14, 'pillar', 0); add(45, 'bone', 0);
-  for (let i = 0; i < 90; i++) { const x = R(40, W - 40); if (Math.abs(x - dockX) < 60) continue; items.push({ k: 'reed', x, y: shore(x) + R(14, 40), s: R(.7, 1.3) }); }
+  add(Math.round(70 * big), 'grave', 0); add(Math.round(22 * big), 'tree', 0); add(Math.round(14 * big), 'pillar', 0); add(Math.round(45 * big), 'bone', 0);
+  for (let i = 0; i < 90 * wide; i++) { const x = R(40, W - 40); if (Math.abs(x - dockX) < 60) continue; items.push({ k: 'reed', x, y: shore(x) + R(14, 40), s: R(.7, 1.3) }); }
   items.sort((a, b) => a.y - b.y);
   for (const o of items) {
     g.save(); g.translate(o.x, o.y); g.scale(o.s, o.s);
@@ -155,7 +157,7 @@ function drawSurfaceGround(cx, cy){
   ctx.drawImage(surfaceImg, A.x - cx, A.y - cy);
   // 흐르는 물결 (강 위쪽 영역만)
   ctx.save(); ctx.lineCap = 'round';
-  for (let i = 0, n = lowSpec ? 14 : 46; i < n; i++) {
+  for (let i = 0, n = lowSpec ? 30 : 100; i < n; i++) {
     const lx = (i * 211 + T * (16 + i % 4 * 7)) % (A.w + 200) - 100, ly = 60 + (i * 97) % 260;
     if (ly > styxShoreLocal(lx) - 14) continue;
     const x = A.x + lx - cx, y = A.y + ly - cy, L = 34 + i % 5 * 12;
@@ -167,7 +169,7 @@ function drawSurfaceGround(cx, cy){
   // 바닥에 비친 창백한 영혼 불빛 웅덩이
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const [u, v, r] of [[.5, .62, 420], [.18, .5, 250], [.82, .55, 290], [.27, .86, 270], [.74, .84, 240]]) {
-    const x = A.x + A.w * u - cx + Math.sin(T * .25 + u * 9) * 18, y = A.y + A.h * v - cy;
+    const x = A.x + A.w * u - cx + Math.sin(T * .25 + u * 9) * 18, y = A.y + A.baseH * v - cy;
     if (x < -r || x > vw + r || y < -r || y > vh + r) continue;
     const gr = ctx.createRadialGradient(x, y, 10, x, y, r);
     gr.addColorStop(0, 'rgba(40,150,150,' + (SURFACE.moonlight * (.22 + .03 * Math.sin(T * .8 + v * 7))) + ')'); gr.addColorStop(1, 'rgba(20,110,120,0)');

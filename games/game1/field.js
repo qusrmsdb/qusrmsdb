@@ -216,6 +216,7 @@ function updateField(dt){
   if (!b) { beginFieldOut(F, false); return; }
   if (b.tg.dead && !F.won) {                     // 비연 처치 — 사라지는 연출(biyeon.js)이 끝날 때까지 기다렸다가 하늘이 갬
     F.won = true; F.wonT = F.t;
+    bossClearShow(BIYEON_BOSS.name, F.t - F.fightT);   // 클리어타임: 전투 시작(등장 연출 뒤) ~ 처치 (render-bosshud.js)
     toast('비연을 쓰러뜨렸어요!'); callout('비연 처치!', '#ffd27a'); playBiyeon('victory');
   }
   if (F.won && F.t - F.wonT >= C.endDelay) beginFieldOut(F, true);

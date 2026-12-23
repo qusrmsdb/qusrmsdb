@@ -20,8 +20,9 @@ function spawnPearl(){
 function pearlKill(m){
   const C = SEA_PEARL;
   if (!C.enabled || m.temp || m.bossId || m.map !== C.map) return;
+  if (state.lvl < C.minLevel) return;   // 해금 레벨 전에는 굴리지 않음
   if (pearl || duel.field) return;
-  if (Math.random() < (m.king ? C.kingRate : C.dropRate)) spawnPearl();
+  if (Math.random() < (devOn() ? 1 : m.king ? C.kingRate : C.dropRate)) spawnPearl();   // 개발자 모드면 100%
 }
 
 /* Z: 진주 가까이면 리자드맨 소환. 만졌으면 true */

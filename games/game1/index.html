@@ -65,7 +65,7 @@
         <button id="sndBtn">소리</button>
         <button id="fxBtn">이펙트 ON</button>
         <button id="lowBtn" title="모바일이 느릴 때: 해상도·프레임·효과를 줄입니다">저사양 OFF</button>
-        <button id="devBtn" title="켜면 config.js DEV_MODE 의 공격력·공격속도·이동속도로 고정 (단축키 Ctrl)">개발자 OFF</button>
+        <button id="devBtn" title="켜면 체력을 채우고, 하단의 최대 체력·레벨·골드·경험치·공격력·공격속도·이동속도를 눌러서 수정 (단축키 Ctrl)">개발자 OFF</button>
         <button id="lobbyBtn" title="저장하고 캐릭터 선택 화면으로">로비</button>
       </div>
     </section>
@@ -189,6 +189,7 @@
 <script src="zoom.js"></script>   <!-- 확대/축소 (runtime.js · input.js 뒤) -->
 <script src="portrait.js"></script>
 <script src="hud.js"></script>
+<script src="devedit.js"></script>   <!-- 개발자 모드: 하단 정보창 값 직접 수정 -->
 <script src="playerhp.js"></script>   <!-- 플레이어 HP 칸 바 (config.js PLAYER_HP · runtime.js 의 player 뒤) -->
 <script src="inventory.js"></script>
 <script src="shop.js"></script>
@@ -211,6 +212,7 @@
 <script src="audio.js"></script>   <!-- 기본 효과음·배경음악: sounds/combat · system · bgm 파일 (config.js SOUND_FILES) -->
 <script src="skillsound.js"></script>
 <script src="biyeonsound.js"></script>   <!-- 비연 소리: sounds/biyeon/ 효과음 + 보스전 배경음악 (config.js BIYEON_SOUND · audio.js · skillsound.js 다음) -->
+<script src="dksound.js"></script>   <!-- 데스나이트 발소리: sounds/deathknight/ (config-sound.js DEATH_KNIGHT_SOUND · audio.js 다음) -->
 <script src="necrosound.js"></script>   <!-- 네크로맨서 소리: sounds/necromancer/ 효과음 + 배경음악 (config.js NECRO_SOUND · biyeonsound.js 다음) -->
 
 
@@ -225,7 +227,12 @@
 <script src="render-DarkRanger.js"></script>   <!-- 다크레인저 그림 (DarkRanger.createSprite) -->
 <script src="render-DarkRanger-run.js"></script>   <!-- 다크레인저 달리기 모션 (render-DarkRanger.js 다음, darkranger.js 앞) -->
 <script src="darkranger.js"></script>   <!-- 다크레인저: 데스나이트 옆에 임시 배치 (config-map.js DARK_RANGER · deathknight.js 다음) -->
+<script src="render-Skeleton.js"></script>   <!-- 스켈레톤 검사 그림 (SkeletonArt.render · 전역은 SkeletonArt 하나) -->
+<script src="render-Skeleton-walk.js"></script>   <!-- 스켈레톤 검사 걷기 그림 (SkeletonWalkArt.render) -->
+<script src="render-Skeleton-attack.js"></script>   <!-- 스켈레톤 검사 공격 그림 (SkeletonAttackArt.render) -->
+<script src="skeletonwarrior.js"></script>   <!-- 스켈레톤 검사: 스틱스 강 강가에 배치 (config-map.js SKELETON_WARRIOR · darkranger.js 다음) -->
 <script src="surface.js"></script>   <!-- 지상 맵 「스틱스 강」 (config.js SURFACE) -->
+<script src="styxpreload.js"></script>   <!-- 스틱스 강 도착 전 미리 준비: 데스나이트 · 다크레인저 · 강 바닥 (config-map.js STYX_PRELOAD · deathknight.js · darkranger.js · surface.js 다음) -->
 <script src="render-shop.js"></script>
 <script src="render-monsters.js"></script>   <!-- 몬스터 그림 도구(MONSTER_KIT) · MONSTER_ART · drawMonster. 아래 render-monsters-*.js 보다 먼저 -->
 <script src="render-monsters-forest.js"></script>
@@ -233,6 +240,8 @@
 <script src="render-monsters-coast.js"></script>
 <script src="render-monsters-ruins.js"></script>
 <script src="render-monsters-demon.js"></script>
+<script src="knight-art-data.js"></script>   <!-- 기사 일러스트 조각 (render-knight.js 앞) -->
+<script src="render-knight.js"></script>   <!-- 기사 그림 (KnightArt · render-player.js 앞) -->
 <script src="render-player.js"></script>
 <script src="render-skills.js"></script>
 <script src="render-storm.js"></script>
@@ -248,6 +257,7 @@
 <script src="render-skull.js"></script>   <!-- 해골 그리기 (skull.js 의 skull 을 읽음) -->
 <script src="render-pearl.js"></script>
 <script src="render-necro-art.js"></script>   <!-- 네크로맨서 본체 그림 (render-monsters.js 의 ART_TOP 뒤) -->
+<script src="render-necro-throne.js"></script>   <!-- 네크로맨서 왕좌 (render-necro.js 가 necroThrone 을 부름) -->
 <script src="render-necro.js"></script>   <!-- 네크로맨서 게임에 그리기 -->
 <script src="render-necro-cutin.js"></script>   <!-- 헬 게이트 스킬 컷인 (체력바 아래 · config-necro.js NECROMANCER.hellgate.cutin) -->
 <script src="render-necro-hellgate.js"></script>   <!-- 헬 게이트 마법진 그리기 (necro.js 의 hellGate · config-necro.js NECROMANCER.hellgate) -->

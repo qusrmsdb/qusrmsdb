@@ -26,9 +26,13 @@ let autoAtk = num(K.autoMode, AUTO_ATTACK.defaultOn ? 1 : 0) !== 0;
 auto = autoAtk; if (auto) flag = { x: player.x, y: player.y };
 // 개발자 모드 — 켜면 공격력·공속·이속이 config.js DEV_MODE 값으로 고정 (stats.js 가 읽음, 버튼은 hud.js). DEV_MODE.buttonEnabled=false 면 항상 꺼짐
 let devMode = DEV_MODE.buttonEnabled && num(K.devMode, DEV_MODE.defaultOn ? 1 : 0) !== 0;
+// 개발자 모드의 공격력·공속·이속 — 하단 정보창에서 직접 바꿀 수 있음(devedit.js). 입력한 적이 없는 항목은 config DEV_MODE 값
+const devStats = { atk: DEV_MODE.atk, atkSpeed: DEV_MODE.atkSpeed, moveSpeed: DEV_MODE.moveSpeed, hp: PLAYER_HP.cells };   // hp = 최대 체력칸
+const devSaved = loadJSON(K.devStats) || {};
+for (const k in devStats) if (Number.isFinite(devSaved[k])) devStats[k] = devSaved[k];
 // Z 키를 누르고 있는 동안 true (ON/OFF 모두) → main.js 가 공격 속도에 맞춰 기본 공격을 내보냄 (input.js 가 켜고 끔)
 let zAtk = false;
-// 화면 배율 — zoomTarget: 목표값(저장됨) / zoom: 지금 화면에 적용 중인 값 (main.js 가 목표를 부드럽게 따라감). 조작은 zoom.js
-let zoomTarget = Math.max(ZOOM_VIEW.min, Math.min(ZOOM_VIEW.max, num(K.zoom, ZOOM_VIEW.def)));
+// 화면 배율 — zoomTarget: 목표값(저장 안 함 — 새로고침 · 재시작하면 항상 ZOOM_VIEW.def = 100%) / zoom: 지금 화면에 적용 중인 값 (main.js 가 목표를 부드럽게 따라감). 조작은 zoom.js
+let zoomTarget = ZOOM_VIEW.def;
 let zoom = zoomTarget;
 let last = performance.now();

@@ -7,9 +7,11 @@
 /* ---------- 월드 ---------- */
 const PLAYER_R = 13;
 
-const CELL = 90;                 // 몬스터 한 칸
+const CELL = 90;                 // 스킬 범위의 '한 칸' (몬스터 간격과는 별개 — 간격은 SPACING)
 const PER = 11;                   // 구역당 11 x 11
-const BLOCK = CELL * PER;        // 구역 한 변
+const SPACING = Math.round(CELL * MONSTER_LAYOUT.spacing);   // 몬스터 사이 거리 (config-map.js MONSTER_LAYOUT)
+const EDGE_PAD = MONSTER_LAYOUT.edgePad;                     // 구역 테두리 안쪽 여백
+const BLOCK = SPACING * PER + EDGE_PAD * 2;                  // 구역 한 변
 const GAP = 140;                 // 같은 맵 안 구역 사이 간격
 const ZONES = 15;                // 전체 구역 수 (= MAPS.length × MAP_ZONES — config.js. TYPES · ZONE_HP 등 배열 길이와 같아야 함)
 const MAP_COUNT = MAPS.length;   // 맵 수 (config.js MAPS)
@@ -29,7 +31,7 @@ const WORLD = { w: (MAP_COUNT - 1) * MAP_STRIDE + MAP_W, h: MAP_H };
 const mapAt = (x) => Math.max(0, Math.min(MAP_COUNT, Math.floor(x / MAP_STRIDE)));
 const mapNow = () => mapAt(player.x);                                      // player 는 runtime.js (호출 시점에만 읽음)
 /* 지상 맵: 일반 맵들 오른쪽 바깥에 따로 놓임 (surface.js) */
-const SURFACE_AREA = { x: MAP_COUNT * MAP_STRIDE + 3000, y: 0, w: 2200, h: 1500 };
+const SURFACE_AREA = { x: MAP_COUNT * MAP_STRIDE + 3000, y: 0, w: 5200, h: 2800, baseH: 1500 };   // w·h: 화면배율 50% 에서도 끊기지 않는 크기 · baseH: 캐릭터·포털 세로 배치 기준
 const inSurface = () => player.x >= SURFACE_AREA.x;
 const playRect = () => inSurface() ? SURFACE_AREA : mapRect(Math.min(mapNow(), MAP_COUNT - 1));   // 플레이어가 움직일 수 있는 영역
 const shoreY = (x) => 34 + Math.sin(x / 260) * 18 + Math.sin(x / 97) * 7;   // 해안선(Shoreline) 높이 — 이 위는 바다
@@ -44,12 +46,37 @@ const SHOP_NEAR = 110, SHOP_LEAVE = 170;
 const SANDBAG_POS = { get x(){ return sandbagPos(curShopMap()).x; }, get y(){ return sandbagPos(curShopMap()).y; } };
 const KING_ENABLED = true;      // 구역왕 활성화
 
-const LAYOUT = 'maps5-v1';   // 맵/구역 배치가 바뀌면 이 값을 바꿔 위치를 시작 지점으로 되돌림
+const LAYOUT_BASE = 'maps5-v1';   // 맵/구역 구성이 바뀌면 이 값을 바꿔 위치를 시작 지점으로 되돌림
+const LAYOUT = LAYOUT_BASE + '|' + SPACING + '|' + EDGE_PAD;   // 간격만 바뀐 경우엔 아래 remapSavedPos 로 저장 위치를 옮김
 const mapStart = (m) => ({ x: m * MAP_STRIDE + 190, y: GRID_Y + BLOCK / 2 });   // m 번째 맵의 시작 지점 (왼쪽 끝)
+
+/* 옛 간격(구역 크기 oldB)에서 저장한 좌표 → 지금 좌표. 같은 맵 · 같은 구역 · 구역 안 같은 비율의 자리, 상점·포털 옆은 거리 그대로 */
+function remapSavedPos(px, py, oldB){
+  const oldW = MAP_W - MAP_ZONES * (BLOCK - oldB), oldStride = oldW + (MAP_STRIDE - MAP_W);
+  const oldSurfaceX = SURFACE_AREA.x - MAP_COUNT * (MAP_STRIDE - oldStride);
+  if (px >= oldSurfaceX) return { x: px - oldSurfaceX + SURFACE_AREA.x, y: py };   // 지상 맵은 크기가 그대로
+  const m = Math.max(0, Math.min(MAP_COUNT - 1, Math.floor(px / oldStride))), lx = px - m * oldStride;
+  let x = lx;
+  if (lx >= GRID_X) {
+    const r = lx - GRID_X, k = Math.floor(r / (oldB + GAP));
+    if (k >= MAP_ZONES) x = MAP_W - (oldW - lx);                                  // 마지막 구역 오른쪽(포털 지대)
+    else { const q = r - k * (oldB + GAP); x = GRID_X + k * (BLOCK + GAP) + (q <= oldB ? q / oldB * BLOCK : BLOCK + q - oldB); }
+  }
+  const oldShopX = GRID_X + oldB / 2;
+  if (py < GRID_Y && Math.abs(lx - oldShopX) < 300) x = GRID_X + BLOCK / 2 + (lx - oldShopX);   // 상점 앞은 상점 기준
+  const y = py <= GRID_Y ? py : py <= GRID_Y + oldB ? GRID_Y + (py - GRID_Y) / oldB * BLOCK : py + BLOCK - oldB;
+  return { x: Math.round(m * MAP_STRIDE + x), y: Math.round(y) };
+}
 
 {
   const oldLayout = localStorage.getItem(K.layout);
-  if (oldLayout !== LAYOUT || !state.px || !state.py) {
+  const [base, sp, pad] = String(oldLayout).split('|');
+  if (base === LAYOUT_BASE && oldLayout !== LAYOUT && state.px && state.py) {
+    // 'maps5-v1' 만 적힌 옛 저장 = 간격 90, 여백 0
+    const p = remapSavedPos(state.px, state.py, (Number(sp) || CELL) * PER + 2 * (Number(pad) || 0));
+    state.px = p.x; state.py = p.y;
+    put(K.px, p.x); put(K.py, p.y); put(K.layout, LAYOUT);
+  } else if (oldLayout !== LAYOUT || !state.px || !state.py) {
     // 옛 한 줄짜리 월드('row15-v3-shop')에서 이어오면, 서 있던 구역이 속한 맵의 시작 지점으로 옮긴다
     let mi = 0;
     if (oldLayout === 'row15-v3-shop' && state.px) mi = Math.max(0, Math.min(MAP_COUNT - 1, Math.floor(Math.floor((state.px - 170) / (BLOCK + GAP)) / MAP_ZONES)));
@@ -100,8 +127,8 @@ TYPES.forEach((t, ti) => {
   for (let gy = 0; gy < PER; gy++) {
     for (let gx = 0; gx < PER; gx++) {
       const king = KING_ENABLED && gx === (PER >> 1) && gy === (PER >> 1);
-      const x = b.x + gx * CELL + CELL / 2;
-      const y = b.y + gy * CELL + CELL / 2;
+      const x = b.x + EDGE_PAD + gx * SPACING + SPACING / 2;
+      const y = b.y + EDGE_PAD + gy * SPACING + SPACING / 2;
       monsters.push({
         t, zone: ti, map: Math.floor(ti / MAP_ZONES), x, y,
         hp: t.hp * (king ? 10 : 1),

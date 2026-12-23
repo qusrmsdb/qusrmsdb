@@ -20,8 +20,9 @@
    rgba      : 해골 주변 빛 색 */
 const SKULL_REMAINS = {
   enabled:    true,
+  minLevel:  100,     // ★ 이 레벨 미만이면 아무리 잡아도 안 나옴 (개발자 모드 포함)
   map:        1,
-  dropRate:   .5,
+  dropRate:   .02,
   kingRate:   .20,
   seconds:    0,
   fullscreen: true,
@@ -49,6 +50,7 @@ const NECROMANCER = {
   enabled: true,
   name:    '네크로맨서',
   zone:    5,
+  portrait2: 'necromancer-unlock.png',   // 2페이즈(스틱스 강) 보스 체력바 초상화 — portraits/boss/ 안의 파일 (지금은 임시 그림). 파일이 없으면 1페이즈 초상화
   y:       290,
   footY:   82 / 46,   // 발 밑(타격 지점)까지 거리 = r × 이 값. 그림은 y 자리에 그대로 두고, 공격·사거리·이펙트만 발 밑 기준
   r:       46,
@@ -78,7 +80,7 @@ const NECROMANCER = {
     arc:      1.7,    // 부채꼴 전체 각도(rad, 1.7 ≈ 97°)
     windup:   .8,     // 치켜드는 예고 시간(초)
     aimLock:  .55,    // 시전 후 이 시간(초)까지 플레이어를 조준 → 그 뒤 방향 고정(옆으로 피할 수 있음)
-    swing:    .22,    // 내려찍는 시간(초)
+    swing:    .3,     // 지팡이를 휘두르는 시간(초) — 부채꼴을 가로질러 쓸어 넘김, 판정은 이 시간의 절반 지점
     recover:  .55,    // 후딜(초)
     cooldown: 2.4,    // 다시 쓰기까지(초, 시전 시작 기준)
     after:    .5,     // 끝난 뒤 다음 스킬까지 쉬는 시간(초)
@@ -106,7 +108,7 @@ const NECROMANCER = {
     range:    620,    // 이 거리(px) 안의 플레이어에게 사용
     cast:     1.1,    // 시전 시간(초) — 끝나는 순간 저주가 걸림
     recover:  .4,     // 시전 후딜(초)
-    mul:      .5,     // ★ 공격력 배율 (.5 = 50% 감소)
+    mul:      .01,     // ★ 공격력 배율 (.5 = 50% 감소)
     firstCd:  7,      // 등장 후 처음 쓰기까지(초)
     after:    .8,     // 끝난 뒤 다음 스킬까지 쉬는 시간(초)
   },
@@ -127,10 +129,26 @@ const NECROMANCER = {
      radius  : 마법진 반지름(px)        tilt : 바닥에 눕힌 정도(1 = 정원, 작을수록 납작)
      segments: 별 테두리의 변 수 — 오망성은 10개로 고정(바꾸지 마세요), 12시 방향 꼭짓점부터 시계 방향      appear : 마법진이 나타나는 시간(초)      segSec : 변 하나가 켜지는 시간(초) — 전부 켜지기까지 segments × segSec
      hold    : 전부 켜진 뒤 문이 열려 이동하기까지(초)
+     floorCache : ★ 바닥 마법진을 캐시 캔버스에 초당 hz 번(저사양 lowHz)만 그려 두고 매 프레임은 그림 한 장만 찍음 — 렉 방지. on:false 면 예전처럼 매 프레임 직접 그림(느림)
+     follow  : ★ true 면 네크로맨서도 플레이어와 함께 스틱스 강으로 이동(도착하면 맵 중앙에서 다시 일어남) · false 면 예전처럼 이동하면서 소멸
      zoom    : ★ 헬 게이트가 진행되는 동안 화면 배율(during, .5 = 50%) → 끝나면(이동 · 벗어남 · 처치 · 소멸) after(1 = 100%) 로 되돌림. 폭풍의 눈과 같은 방식. on:false 면 배율을 건드리지 않음
-     cutin   : ★ 시전 순간 체력바 아래에 뜨는 스킬 컷인 (render-necro-cutin.js) — src: portraits/boss/ 안의 그림 이름 · eye: 그림에서 눈 위치(가로·세로 비율, 이 점을 중심으로 잘라 보여 줌) · h: 띠 높이(px) · gap: 체력바와의 간격 · inSec/hold/outSec: 펼침/유지/접힘 시간(초) · sub: 이름 아래 작은 글자. on:false 면 컷인 없음
+     cutin   : ★ 마법진 카운트다운(첫 칸)이 시작되는 순간 체력바 아래에 뜨는 스킬 컷인 (render-necro-cutin.js) — src: portraits/boss/ 안의 그림 이름 · eye: 그림에서 눈 위치(가로·세로 비율, 이 점을 중심으로 잘라 보여 줌) · h: 띠 높이(px) · gap: 체력바와의 간격 · inSec/hold/outSec: 펼침/유지/접힘 시간(초) · sub: 이름 아래 작은 글자. on:false 면 컷인 없음
      shake   : ★ 화면 흔들림(px) — start: 발동 순간 · cast: 마법진 시전 중 계속 흔들리는 기본 세기 · grow: 칸이 다 켜질수록 더해지는 세기 · open: 문이 열리는 순간. on:false 면 기본 흔들림만
      escape  : ★ false = 어디에 있든 끌려감 / true = 이동 순간 마법진 밖에 있으면 피함 (마법진은 맵 한가운데, 네크로맨서가 서 있는 자리에 생김) */
-  hellgate: { enabled: true, name: '헬 게이트', trigger: .9, radius: 900, tilt: .68, moveSpeed: 900, moveMax: 3.5, segments: 10, appear: 1.0, segSec: .85, hold: 1.1, escape: false, zoom: { on: true, during: .5, after: 1 }, cutin: { on: true, src: 'necromancer-redeye.png', eye: [.55, .42], h: 112, gap: 10, inSec: .38, hold: 9.5, outSec: .4, sub: 'H E L L   G A T E' }, shake: { on: true, start: 10, cast: 6, grow: 16, open: 30 } },
-  pattern: { weights: { bind: 3, weak: 2, rot: 2 } },   // 일격 말고 고르는 스킬의 가중치(걸려 있는 저주 · 재사용 대기 중인 스킬은 후보에서 뺌)
+  hellgate: { enabled: true, name: '헬 게이트',
+    kneel: { on: true,
+             sec: 1.7,     // ★★ 맵 중앙에서 무릎 꿇는 시간(초) — 이 값만 바꾸면 됨. 끝나면 마법진이 나타남
+             down: .5,     // 무릎을 꿇어 내려앉는 데 걸리는 시간(초, sec 보다 길면 sec 에 맞춤)
+             pose: .1, tremble: 5, stay: true, sparkHz: 14 },
+    trigger: .9, radius: 900, tilt: .68, moveSpeed: 900, moveMax: 3.5, segments: 10, appear: 1.0, segSec: .85, hold: 1.1, follow: true, floorCache: { on: true, hz: 20, lowHz: 12 }, escape: false, zoom: { on: true, during: .5, after: 1 }, cutin: { on: true, src: 'necromancer-redeye.png', eye: [.55, .42], h: 112, gap: 10, inSec: .38, hold: 8.8, outSec: .4, sub: 'H E L L   G A T E' }, shake: { on: true, start: 10, cast: 6, grow: 16, open: 30 } },
+  /* ★ 해골검사 (2페이즈 전용 — 스틱스 강 왕좌에서만 씀): 앞쪽 바닥에 문양이 나타났다가 스켈레톤 검사(config-map.js SKELETON_WARRIOR 와 같은 능력 · 체력 hp)가 count 마리 땅에서 솟아 플레이어에게 다가감.
+     다시 시전해도 기존 스켈레톤 검사는 사라지지 않고 계속 늘어남(max 로 제한 가능). 소환된 것은 스틱스 강을 떠나면 사라짐.
+     enabled : false 면 안 씀      count : 한 번에 소환하는 수      range : 이 거리(px) 안에 플레이어가 있으면 사용 (왕좌는 못 움직이므로 넉넉히)
+     cast    : 시전 시간(초) — 이 동안 바닥 문양 예고, 끝나면 소환      recover : 시전 후딜(초)      rise : 소환된 스켈레톤이 땅에서 솟는 시간(초) — ①땅이 갈라지고 빛기둥 ②뼈 손이 먼저 뚫고 나옴 ③몸이 흙을 털며 일어섬 ④충격파. 솟는 동안은 못 때리고 공격도 안 함
+     dist    : 왕좌에서 플레이어 쪽으로 이만큼(px) 떨어진 곳에 부채꼴로 나타남      spread : 부채꼴 벌어짐(rad)
+     max     : 살아 있는 소환 스켈레톤이 이 수 이상이면 더 안 부름 (0 = 제한 없음)      firstCd : 2페이즈 시작 후 처음 쓰기까지(초)      cooldown : 다시 쓰기까지(초)      after : 끝난 뒤 다음 스킬까지 쉬는 시간(초) */
+  doom: { count: 5, name: '백골의 심판', sub: '죽음이 너를 거둔다', cutinHold: 2.6, deathAt: 6 },   // deathAt: 컷인 시작부터 즉사까지(초)
+  groggy: { time: 8 },   // 하늘의 빛에 맞은 뒤 무릎 꿇고 있는 시간(초)
+  legion: { enabled: true, name: '해골검사', count: 2, range: 1500, cast: 1.3, recover: .5, rise: 4.2, dist: 340, spread: .62, max: 0, firstCd: 5, cooldown: 9, after: .8 },
+  pattern: { weights: { bind: 3, weak: 2, rot: 2, legion: 3 } },   // 일격 말고 고르는 스킬의 가중치(걸려 있는 저주 · 재사용 대기 중인 스킬은 후보에서 뺌)
 };

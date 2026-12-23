@@ -5,6 +5,9 @@
    ============================================================== */
 "use strict";
 
+const SKULL_HEAD_K = .42;   // ★ 해골(네크로맨서 얼굴) 크기
+let skullHead = null;
+
 /* 무덤: 몬스터가 있던 자리의 비석 (구역왕은 2배 크기). sx, sy 는 화면 좌표 */
 function drawGrave(v, sx, sy){
   const s = v.r / 15;
@@ -43,23 +46,10 @@ function drawSkull(cx, cy){
   ctx.strokeStyle = 'rgba(60,54,36,.55)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-30, -2); ctx.lineTo(-10, 4); ctx.moveTo(14, 5); ctx.lineTo(34, -1); ctx.stroke();
 
-  // 해골 (머리뼈 + 눈구멍 + 코 + 이빨)
-  ctx.translate(shk, -16 + bob);
-  const g = ctx.createRadialGradient(-5, -12, 3, 0, -4, 28);
-  g.addColorStop(0, '#fbf8ec'); g.addColorStop(.65, '#d9d2b8'); g.addColorStop(1, '#8d866c');
-  ctx.fillStyle = g; ctx.strokeStyle = '#4d4836'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -26); ctx.bezierCurveTo(-26, -26, -34, -4, -26, 8); ctx.lineTo(-18, 14); ctx.lineTo(-18, 20);
-  ctx.quadraticCurveTo(-18, 24, -13, 24); ctx.lineTo(13, 24); ctx.quadraticCurveTo(18, 24, 18, 20); ctx.lineTo(18, 14); ctx.lineTo(26, 8);
-  ctx.bezierCurveTo(34, -4, 26, -26, 0, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#120f0a';
-  ctx.beginPath(); ctx.ellipse(-10, -4, 7.5, 8.5, 0, 0, 6.3); ctx.ellipse(10, -4, 7.5, 8.5, 0, 0, 6.3); ctx.fill();
-  ctx.fillStyle = 'rgba(157,255,182,' + (.55 + .35 * glow) + ')';
-  ctx.beginPath(); ctx.arc(-10, -2, 2.4, 0, 6.3); ctx.arc(10, -2, 2.4, 0, 6.3); ctx.fill();
-  ctx.fillStyle = '#120f0a'; ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-4, 13); ctx.lineTo(4, 13); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#4d4836'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(-12, 19); ctx.lineTo(12, 19); ctx.moveTo(-6, 15); ctx.lineTo(-6, 24); ctx.moveTo(0, 15); ctx.lineTo(0, 24); ctx.moveTo(6, 15); ctx.lineTo(6, 24); ctx.stroke();
-  ctx.translate(-shk, 16 - bob);
+  // 해골 = 네크로맨서의 얼굴 (처음 한 번만 구워 둠). 턱 끝(그림 y 331)이 바닥 조금 위에 오도록 놓음
+  if (!skullHead) skullHead = necroArt.head(SKULL_HEAD_K * 2);
+  const k = SKULL_HEAD_K;
+  ctx.drawImage(skullHead, shk - (441 - 296) * k, 6 + bob - (331 - 115) * k, 290 * k, 230 * k);
 
   // 글자: 두들긴 직후엔 머리 위에 문구(한 자씩 나타났다가 끝에서 서서히 사라짐), 아니면 안내 글자
   ctx.font = '700 13px Hahmlet, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -68,11 +58,11 @@ function drawSkull(cx, cy){
     const fade = Math.min(1, (C.textSec - ka) / .5);
     ctx.font = '700 16px Hahmlet, serif'; ctx.globalAlpha = Math.max(0, fade);
     const txt = chars.slice(0, n).join('');
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,12,16,.85)'; ctx.strokeText(txt, 0, -66);
-    ctx.fillStyle = '#d6ffe0'; ctx.fillText(txt, 0, -66);
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,12,16,.85)'; ctx.strokeText(txt, 0, -96);
+    ctx.fillStyle = '#d6ffe0'; ctx.fillText(txt, 0, -96);
     ctx.globalAlpha = 1;
   } else {
-    const txt = near ? 'Z : 두들겨보기' : '해골', ty = -62;
+    const txt = near ? 'Z : 두들겨보기' : '해골', ty = -92;
     ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(20,12,16,.8)'; ctx.strokeText(txt, 0, ty);
     ctx.fillStyle = near ? '#d6ffe0' : '#fff'; ctx.fillText(txt, 0, ty);
   }

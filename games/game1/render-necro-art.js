@@ -438,7 +438,7 @@ const necroArt = (() => {
     fill('M398 268C404 238 476 238 482 268C490 310 468 345 440 345C410 345 392 310 398 268Z', '#08050c');
     orb(440, 340, 36, 30, '40,200,110', .45);
   }
-  function crownAndSkull() {
+  function crownAndSkull(bothEyes) {
     seed = 101;
     for (const s of [-1, 1]) {
       g.save(); g.translate(441, 0); g.scale(s, 1);
@@ -474,7 +474,7 @@ const necroArt = (() => {
     line('M441 248L438 258L444 263L441 268', '#2b1c10', 1);
     g.save(); g.clip(P('M409 262C408 235 474 235 473 262L470 280L462 287L461 318L451 329L433 329L422 318L421 287L412 280Z')); orb(441, 268, 40, 44, '255,236,185', .55, 'screen'); g.restore();
     line('M416 284Q422 288 421 295M466 284Q460 288 461 295M425 316L432 323M457 316L450 323', '#3a2c1c', 1.6);
-    eyePatch();
+    if (!bothEyes) eyePatch();
   }
   // 왼쪽(초록) 눈을 가린 가죽 안대: 이마를 가로지르는 끈 + 꿰맨 자국
   function eyePatch() {
@@ -582,13 +582,14 @@ const necroArt = (() => {
       const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0;
       o.getContext('2d').drawImage(c, -x0, -y0); o.ox = x0; o.oy = y0; return o;
     }
-    const headFn = () => { g.translate(441, 300); g.scale(1.13, 1.13); g.translate(-441, -302); crownAndSkull(); };
+    const headFn = both => () => { g.translate(441, 300); g.scale(1.13, 1.13); g.translate(-441, -302); crownAndSkull(both); };
     const L = {
       halo: bake(halo), mist: bake(backMist),
       robe: bake(() => { robe(); shred(); }, true),
       body: bake(() => { torso(); faulds(); sleeves(); }, true),
       chest: bake(() => { hood(); collar(); shoulders(); }, true),
-      head: bake(headFn, true),
+      head: bake(headFn(false), true),
+      headBoth: bake(headFn(true), true),   // 스틱스 강: 안대를 벗고 두 눈
       staff: bake(staff, true),
       hand: bake(armStaff, true),
       cast: bake(armCast, true),
@@ -614,21 +615,21 @@ const necroArt = (() => {
       }
     }
 
-    function draw(ctx, x = 0, y = 0, time = 0, swing = 0, pose = 1, armed = true) {   // pose: 0 = 지팡이 짚고 주저앉음, 1 = 서 있음   // swing: 지팡이·지팡이 든 팔의 회전(rad, 음수 = 내리침)
+    function draw(ctx, x = 0, y = 0, time = 0, swing = 0, pose = 1, armed = true, seated = false, bare = false) {   // seated: 왕좌에 앉음(두 눈) · bare: 몸만(무적 테두리용)   // pose: 0 = 지팡이 짚고 주저앉음, 1 = 서 있음   // swing: 지팡이·지팡이 든 팔의 회전(rad, 음수 = 내리침)
       const t = ((time % PERIOD) + PERIOD) % PERIOD, p = t / PERIOD * TAU; // p: 한 주기 = 2π
       const put = c => g.drawImage(c, c.ox / scale - PAD, c.oy / scale - PAD, c.width / scale, c.height / scale);
       // 부위별 움직임: 중심(px,py) 기준 회전·확대 후 이동
       const M = (dx, dy, rot = 0, px = 0, py = 0, sx = 1, sy = 1) =>
         new DOMMatrix().translate(dx + px, dy + py).rotate(rot * 180 / Math.PI).scale(sx, sy).translate(-px, -py);
-      const low = 1 - pose, drop = 150 * low, float = Math.sin(p) * 9 * pose, breath = Math.sin(p * 2 - .6);
+      const low = 1 - pose, drop = 150 * low + (seated ? 105 : 0), float = seated ? 0 : Math.sin(p) * 9 * pose, breath = Math.sin(p * 2 - .6);
       const T = {
         body: M(0, float + drop),
         chest: M(0, float + drop - breath * 2.5, .07 * low, 420, 440, 1 + breath * .012, 1 + breath * .008),
         head: M(0, float + drop + 88 * low + Math.sin(p - .7) * 4 - breath * 2, Math.sin(p - 1.2) * .03 + .14 * low, 441, 320, 1, 1 - .22 * low),
-        staff: M(0, float + 100 * low + Math.sin(p - .5) * 3 * pose, (Math.sin(p - .9) * .022 + swing) * pose + .315 * low, 215, 470),
+        staff: M(0, float + 100 * low + (seated ? 70 : 0) + Math.sin(p - .5) * 3 * pose, (Math.sin(p - .9) * .022 + swing) * pose + .315 * low, 215, 470),
         cast: M(0, float + drop - breath * 3, Math.sin(p * 2 - 1.4) * .035 + .55 * low, 585, 420)
       };
-      const sq = 1 - .28 * low, sqY = yy => 1040 + (yy - 1040) * sq;   // 옷자락은 바닥 기준으로 눌림
+      const sq = seated ? .7 : 1 - .28 * low, sqY = yy => 1040 + (yy - 1040) * sq;   // 옷자락은 바닥 기준으로 눌림
       // 옷자락: 아래로 갈수록 크게 물결친다
       const sway = yy => { const k = Math.max(0, yy - 610) / 360; return (Math.sin(p * 2 - yy * .021) * 15 + Math.sin(p - yy * .011) * 8) * k * k; };
       const at = (who, px, py) => {
@@ -649,16 +650,25 @@ const necroArt = (() => {
 
       const k = t / PERIOD;
       // 후광
+      if (!bare) {
       g.save(); g.globalAlpha = (.88 + Math.sin(p * 2) * .12) * pose; g.translate(440, 213 + drop + float * .7 + Math.sin(p - 1.5) * 3);
       g.rotate(Math.sin(p) * .06); g.translate(-440, -213); put(L.halo); g.restore();
       wave(L.mist, 0, yy => Math.sin(p - yy * .03) * 9);
+      }
 
       g.save(); g.translate(0, 1040 * (1 - sq)); g.scale(1, sq); wave(L.robe, float, sway); g.restore();
       move(T.body, () => put(L.body));
+      if (seated) for (const s of [-1, 1]) {   // 앞으로 내민 무릎과 늘어뜨린 정강이 (앉은 자세)
+        const kx = 430 + s * 105;
+        for (const [d, col, w] of [[`M${430 + s * 45} 760L${kx} 850`, '#2b2233', 92], [`M${kx} 862L${kx + s * 12} 1000`, '#3a2f42', 54], [`M${kx + s * 8} 955L${kx + s * 12} 1012`, '#a3936a', 20]]) {
+          line(d, LINE, w + 9); line(d, col, w);
+        }
+        orb(kx, 848, 50, 40, '96,78,112', .9); orb(kx + s * 16, 1018, 36, 15, '163,147,106', 1);
+      }
       move(T.chest, () => put(L.chest));
       // 가슴 속 영혼불
       orb(420, 450 + float + drop, 62 + breath * 6, 95 + breath * 8, '90,255,165', .12 + .1 * (breath + 1), 'screen');
-      move(T.staff, () => { if (armed) put(L.staff); put(L.hand); });
+      move(T.staff, () => { if (armed) put(L.staff); if (armed !== 0) put(L.hand); });   // armed === 0: 지팡이 · 손 모두 안 그림 (장송의 일격 — 게임 화면에서 따로 휘두름)
       // 마법 손: 낮은 자세에서는 땅을 짚은 팔을 따로 그리고, 다 일어설 무렵 원래 팔 그림으로 바꿈
       const mix = (a, b) => a + (b - a) * pose, hx0 = mix(720, 695), hy0 = mix(985, 350 + float);
       const toCast = Math.max(0, Math.min(1, (pose - .85) / .15));
@@ -675,7 +685,7 @@ const necroArt = (() => {
         finger([0, 0, 34, 6, 52, 32], 10); finger([-4, 6, 16, 22, 22, 38], 9.5); finger([6, -8, 44, -6, 72, 26], 9); finger([-12, 4, -34, 16, -44, 36], 9);
         g.restore();
       }
-      move(T.head, () => put(L.head));
+      move(T.head, () => put(seated || (typeof necroGroggy === 'function' && necroGroggy()) ? L.headBoth : L.head));
       CHAINS.forEach(([x1, y1, cx, cy, x2, y2, s, a, b, ang], i) => {
         const A = at(a, x1, y1), B = at(b, x2, y2);
         const swing = Math.sin(p * 2 - i * .8) * 5 + Math.sin(p - i * 1.7) * 4;
@@ -695,6 +705,7 @@ const necroArt = (() => {
         }
       });
 
+      if (bare) { g.restore(); live = false; return; }
       // 앞 안개와 흐르는 연기 결
       wave(L.front, 0, yy => Math.sin(p - yy * .028) * 11 + Math.sin(p * 2 - yy * .05) * 4);
       [[250,1085,330,1010,420,1095,455,955,22,'#8dffc0'], [545,1040,650,1020,600,900,750,865,20,'#54d692'], [300,1045,235,970,290,960,235,915,15,'#eafff3'],
@@ -707,7 +718,7 @@ const necroArt = (() => {
       move(T.head, () => {
         g.globalAlpha *= .3 + .7 * pose;
         { const M = g.getTransform(); necroEyePx = [425, 458].map(ex => M.transformPoint({ x: ex, y: 267 })); }
-        for (const [ex, c, col, hi, dir] of [[458, '255,45,45', '#ee2b2b', '#ffdcd6', 1]]) {   // 왼눈(초록)은 안대 → 오른눈 불꽃만
+        for (const [ex, c, col, hi, dir] of [[458, '255,45,45', '#ee2b2b', '#ffdcd6', 1], ...(seated ? [[425, '60,255,140', '#22d977', '#dcffe9', -1]] : [])]) {   // 왼눈(초록)은 안대 → 오른눈 불꽃만
           for (let i = 0; i < 4; i++) {
             const n = Math.sin(p * 3 + i * 1.7) * 10, m = Math.cos(p * 2 + i * 2.3) * 9;
             ribbon([ex, 267, ex + dir * 34, 268 - i * 3, ex + dir * 40 + n, 232 + m, ex + dir * (106 - i * 9) + m, 212 + n + i * 5],
@@ -726,8 +737,17 @@ const necroArt = (() => {
       }
       g.restore(); live = false;
     }
-    return { draw, period: PERIOD, staff: L.staff, scale };
+    return { draw, period: PERIOD, staff: L.staff, hand: L.hand, scale };
   }
-  return { create: createNecroIdle, PAD, W, H };
+  /* 머리만 따로 구움 (고동굴의 해골 — render-skull.js): 뿔 · 왕관 · 안대 · 붉은 눈. 그림 좌표 (296,115)~(586,345) */
+  function headSprite(scale) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(290 * scale); c.height = Math.ceil(230 * scale);
+    S = scale; live = false; g = c.getContext('2d'); g.scale(scale, scale); g.translate(-296, -115);
+    grain = g.createPattern(makeGrain(), 'repeat');
+    crownAndSkull(false);
+    orb(458, 267, 18, 11, '255,45,45', .95); orb(458, 267, 6, 4, '255,255,255', 1);
+    return c;
+  }
+  return { create: createNecroIdle, head: headSprite, PAD, W, H };
 })();
 

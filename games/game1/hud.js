@@ -38,7 +38,7 @@ function hud(){
 const autoBtn = document.getElementById('autoBtn');
 /* 비연(보스)방 잠금: 비연 현장 보스전(등장 연출 포함)의 비연방 안에서는 자동사냥을 켤 수 없다 — 직접(수동)으로만 사냥.
    (fieldBusy 는 나중에 로드되는 파일 것이라 try 로 감쌈 — 이 파일이 실행될 때는 아직 없음) */
-const autoLocked = () => { try { return fieldBusy(); } catch (e) { return false; } };
+const autoLocked = () => { try { return fieldBusy() || nightOn(); } catch (e) { return false; } };   // nightOn: 네크로맨서가 나와 있는 동안(necro-night.js)도 같은 잠금 — 스틱스 강까지 따라가도 유지
 let autoLockShown = false;   // 버튼에 '잠금' 을 표시 중인가 (main.js 가 바뀔 때만 paintAuto 를 다시 부름)
 function paintAuto(){
   autoLockShown = autoLocked();
@@ -104,9 +104,11 @@ const devBtn = document.getElementById('devBtn');
 function paintDev(){
   devBtn.textContent = devMode ? '개발자 ON' : '개발자 OFF';
   devBtn.classList.toggle('on', devMode);
+  document.body.classList.toggle('dev', devMode);   // 켜지면 하단 정보창 값이 눌러서 수정 가능한 표시로 바뀜 (devedit.js)
 }
 function setDevMode(on){
   devMode = DEV_MODE.buttonEnabled && !!on; put(K.devMode, devMode ? 1 : 0); paintDev();
+  applyDevHp(devMode);                                           // 켜는 순간에만 체력 가득 (playerhp.js)
   hud();                                                         // 하단 정보창(공격력·공속) 즉시 갱신
   if (typeof renderStats === 'function' && statPanel.classList.contains('show')) renderStats();   // 스탯 창이 열려 있으면 같이 갱신
 }
@@ -114,7 +116,7 @@ if (!DEV_MODE.buttonEnabled) { devBtn.hidden = true; devBtn.style.display = 'non
 devBtn.addEventListener('click', () => {
   unlock(); devBtn.blur();
   setDevMode(!devMode);
-  toast(devMode ? '개발자 모드 ON · 공격력 ' + fmt(DEV_MODE.atk) + ' · 공속 ' + DEV_MODE.atkSpeed + ' · 이속 ' + DEV_MODE.moveSpeed : '개발자 모드 OFF');
+  toast(devMode ? '개발자 모드 ON · 체력 회복 · 하단 값을 눌러 수정' : '개발자 모드 OFF');
 });
 paintDev();
 

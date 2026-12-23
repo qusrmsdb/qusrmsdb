@@ -15,7 +15,7 @@ const DKS_FOOT = { x: 428, y: 1075 };  // 이동용 그림(868×1160, 오른쪽�
 
 /* 현재 위치(발 기준). 처음에는 config.js 의 자리에서 시작해, 지상 맵에서 플레이어를 천천히 따라온다 */
 const dk = { x: null, y: null, face: 1, moving: false, walkT: 0, atk: null, atkCd: 0, flash: 0, zone: null };   // walkT: 걷는 동안만 흐르는 시간(초) — 걷기 모션의 박자   // face: 1 = 오른쪽, -1 = 왼쪽
-const deathKnightHome = () => ({ x: SURFACE_AREA.x + SURFACE_AREA.w / 2 + DEATH_KNIGHT.offsetX, y: SURFACE_AREA.h / 2 + DEATH_KNIGHT.offsetY });
+const deathKnightHome = () => ({ x: SURFACE_AREA.x + SURFACE_AREA.w / 2 + DEATH_KNIGHT.offsetX, y: SURFACE_AREA.baseH / 2 + DEATH_KNIGHT.offsetY });
 const deathKnightSpot = () => { if (dk.x === null) Object.assign(dk, deathKnightHome()); return dk; };
 
 /* 플레이어에게 천천히 다가감 — stopDist 거리까지 와서 멈추면 대기 모습(검을 쥔 채 숨 쉬는 모션)으로 돌아간다.
@@ -42,7 +42,11 @@ function updateDeathKnight(dt){
   }
   if (Math.abs(dx) > 1) dk.face = dx > 0 ? 1 : -1;
   if (d <= stop + 0.5) { dk.moving = false; return; }
+  const wasT = dk.moving ? dk.walkT : -1;   // -1 = 지금 막 걷기 시작
   dk.moving = true; dk.walkT += dt;
+  // 발소리: 걷기 한 주기 = 두 걸음 (걷기 모션을 아직 못 만들었으면 stepHz 기준)
+  const half = (deathKnightWalkArt ? deathKnightWalkArt.walk.period : 1 / (DEATH_KNIGHT.stepHz || 1.1)) / 2;
+  if (wasT >= 0 && Math.floor(dk.walkT / half) !== Math.floor(wasT / half) && !styxLoad.phase) playDeathKnightStep(d);
   const step = Math.min(d - stop, DEATH_KNIGHT.speed * dt);
   dk.x += dx / d * step; dk.y += dy / d * step;
 }

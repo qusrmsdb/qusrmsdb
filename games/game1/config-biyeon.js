@@ -94,7 +94,8 @@ const BIYEON_RAIN = { on: true, density: 1, slant: .3, speed: 1, alpha: 1, splas
 const BIYEON_FX = {
   quality: 1,
   updraft: { on: true, beams: 1, leaves: 1, ribbons: 1, comets: 3, arcs: 1, clouds: 1, sparks: 1, lightning: 1, warnPulse: 1,
-             spout: { on: true, height: 3, rise: 1, glow: 1 } },
+             spout: { on: true, height: 3, rise: 1, glow: 1 },
+             zoom: { on: true, during: .5, after: 1 } },   // zoom: 상승 기류를 시전하면 화면 배율(during, 0.5 = 50%) → 붉은 예고가 사라지는 순간(warn 초 뒤) 바로 after(1 = 100%). on:false 면 배율을 건드리지 않음
   eye:     { on: true, runes: 1, cloudRing: 1, skyBeam: 1, streaks: 1, rain: 1, debris: 1, lightning: 1, screenFlash: .35, pulse: 1, vignette: 1,
              hurricane: { on: true, size: 2, spoutSize: 2, speed: 1, bands: 1, inflow: 1, dust: 1, spout: 1, rise: 1, updraft: 1, spray: 1, debris: 1, eyewall: 1 },
              zoom: { on: true, during: .5, after: 1 } },   // zoom: 폭풍의 눈을 시전하는 동안 화면 배율(during, 0.5 = 50%) → 눈이 끝나면 after(1 = 100%) 로 되돌림. on:false 면 배율을 건드리지 않음
@@ -147,7 +148,8 @@ const BIYEON_PREVIEW = {
    · 종이 나올 자리 = 그 맵 구역 3개 중 하나 안 무작위(구역 가장자리 edge px 제외). */
 const BIYEON_BELL = {
   enabled:   true,
-  dropRate:  .52,    // ★ 일반 몬스터 한 마리를 잡을 때 종이 나올 확률 (0.02 = 2%)
+  minLevel:  30,     // ★ 이 레벨 미만이면 아무리 잡아도 안 나옴 (개발자 모드 포함)
+  dropRate:  .02,    // ★ 일반 몬스터 한 마리를 잡을 때 종이 나올 확률 (0.02 = 2%)
   kingRate:  .10,    // ★ 구역왕을 잡을 때 확률
   seconds:   0,      // 종이 떠 있는 시간(초). 0 = 울릴 때까지 무제한
   edge:      90,     // 구역 가장자리에서 이만큼 안쪽에만 나옴
@@ -248,7 +250,7 @@ const BIYEON_AI = {
   wind:  { minRange: 120, maxRange: 900, windup: 0.85, recover: 0.4, speed: 700, radius: 130, arc: 130, thickness: 60, maxDist: 1100, damage: 3, cooldown: 3.5, hoverZ: 120, recoil: 26 },
   swoop: { startDist: 340, angle: 38, overshoot: 260, rise: 0.5, aim: 0.45, lockAt: 0.7, dive: 0.08, recover: 0.5, width: 10, airZ: 300, flySpeed: 1500, damage: 1, cooldown: 5 },
   throw: { minRange: 110, maxRange: 950, count: 15, step: 10, waves: 1, waveGap: 0.55, windup: 1, recover: 0.35, speed: 1100, radius: 12, maxDist: 1000, damage: 1, cooldown: 3 },
-  updraft: { triggerHp: 0.3, warn: 1.8, grow: 10,
+  updraft: { triggerHp: 0.5, warn: 1.8, grow: 10,
     insetX: 600,   // ★ 회오리 두께: 왼쪽·오른쪽(px)
     insetY: 120,    // ★ 회오리 두께: 위·아래(px)
     shape: 'ellipse',   // ★ 회오리 구역 모양: 'ellipse' = 방 한가운데 가로로 길쭉한 타원이 안전지대, 타원 밖이 전부 회오리 (테두리선 없음) / 'rect' = 예전 사각 테두리 띠

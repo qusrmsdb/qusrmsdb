@@ -31,8 +31,14 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   r = await ev(() => ({ st: hellGate.st, fired: hellGate.fired, phase: necroAtk.phase, far: Math.hypot(necromancer.x - (playRect().x + playRect().w / 2), necromancer.y - (playRect().y + playRect().h / 2)) }));
   ok('3a 90% 미만 → 네크로맨서가 맵 한가운데로 이동 시작(아직 마법진 없음)', r.st === 'move' && r.fired && r.phase === 'gate' && r.far > 50, JSON.stringify(r));
   for (let i = 0; i < 40 && (await ev(() => hellGate.st)) === 'move'; i++) await wait(100);
+  r = await ev(() => ({ st: hellGate.st, lit: hellGate.lit, pose: necroPose(), amt: hgKneelAmt() }));
+  ok('3k 도착하면 바로 시전하지 않고 무릎을 꿇음(마법진 아직 없음)', r.st === 'kneel' && r.lit === 0, JSON.stringify(r));
+  await wait(700); r = await ev(() => ({ pose: necroPose() }));
+  ok('3l 무릎 꿇은 자세(서 있지 않음)', r.pose < .3, JSON.stringify(r));
+  await page.screenshot({ path: '/tmp/hg_kneel.png' });
+  for (let i = 0; i < 40 && (await ev(() => hellGate.st)) === 'kneel'; i++) await wait(100);
   r = await ev(() => { const pr = playRect(); return { st: hellGate.st, dx: Math.round(necromancer.x - (pr.x + pr.w / 2)), dy: Math.round(necromancer.y - (pr.y + pr.h / 2)), cx: hellGate.x === necromancer.x, R: NECROMANCER.hellgate.radius }; });
-  ok('3 도착 뒤 한가운데에서 마법진 시작(반지름 760)', r.st === 'cast' && r.dx === 0 && r.dy === 0 && r.cx && r.R === 760, JSON.stringify(r));
+  ok('3 도착 뒤 한가운데에서 마법진 시작(반지름 760)', r.st === 'cast' && r.dx === 0 && r.dy === 0 && r.cx && r.R === 900, JSON.stringify(r));
 
   r = await ev(() => ({ t: zoomTarget, z: zoom }));
   ok('3b 발동하면 화면 배율 50%', Math.abs(r.t - .5) < 1e-6 && r.z < .9, JSON.stringify(r));
@@ -45,7 +51,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   if (shot === 'cast' || shot === 'open') await page.screenshot({ path: '/tmp/hg_mid.png' });
 
   // 이동
-  for (let i = 0; i < 30 && !(await ev(() => inSurface())); i++) await wait(150);
+  for (let i = 0; i < 120 && !(await ev(() => inSurface())); i++) await wait(150);
   r = await ev(() => ({ surf: inSurface(), st: hellGate.st, atMap: mapNow() }));
   ok('5 전부 켜지면 스틱스 강(지상)으로 이동', r.surf && r.st === null, JSON.stringify(r));
   await wait(1500);

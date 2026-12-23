@@ -32,9 +32,6 @@ function slashEffect(best, hx, hy){
   const col = (typeof equip !== 'undefined' && equip && WEAPONS[equip.id]) ? WEAPONS[equip.id].color : '#ff7a5a';
   const sc = fin ? SLASH_FX.finisherScale : 1;
   if (slashFx.length > 60) slashFx.splice(0, slashFx.length - 60);
-  // 1) 베기 궤적 (플레이어 주변 초승달) — 마무리 일격은 반대 방향으로 한 번 더 벤다
-  slashFx.push({ k: 'arc', t: 0, life: fin ? .34 : .26, dir: player.dir, side: player.side, R: SLASH_FX.radius * sc, fin, col });
-  if (fin) slashFx.push({ k: 'arc', t: -.07, life: .3, dir: player.dir, side: -player.side, R: SLASH_FX.radius * sc * .8, fin: false, col });
   // 2) 타격 지점 섬광 (대각선 베인 자국 + 십자 번쩍 + 충격 고리)
   slashFx.push({ k: 'hit', t: 0, life: fin ? .42 : .3, x: best.x, y: best.y, dir: player.dir, side: player.side, size: (best.king ? 1.4 : 1) * sc, fin, col });
   // 3) 불꽃: 칼날이 지나간 방향으로 튀는 불똥 + 금빛 파편
@@ -73,6 +70,11 @@ function sandbagDps(now){
 
 function damageMonster(m, dmg){
   if (m.sandbag) { sandbagHit(m, dmg); return; }
+  if (m.skw) { skeletonHit(m, dmg); return; }   // 스틱스 강 스켈레톤 검사 (skeletonwarrior.js)
+  if (m.nec && !necroAtk.opened) {   // 쇠약을 걸기 전까지 무적 (1 · 2페이즈 공통)
+    if (!(performance.now() < m.immuneAt)) { m.immuneAt = performance.now() + 600; floaters.push({ x: m.x, y: dmgTextY(m), txt: '무적', life: .8, gold: false }); }
+    return;
+  }
   if (m.vuln > 1) dmg = Math.round(dmg * m.vuln);   // 비연 그로기(폭풍의 눈 직후) 동안 받는 피해 증가 (biyeon.js updateEye 가 m.vuln 을 켜고 끔)
   m.hp -= dmg;
   floaters.push({ x: m.x + (Math.random() - .5) * 24, y: dmgTextY(m), txt: '-' + fmt(dmg), life: .8, gold:false });
@@ -108,6 +110,12 @@ function damageMonster(m, dmg){
     (m.king ? state.kingKills : state.kills)[m.zone]++;
   }
 
+  applyLevelUp();
+  saveCore(); hud(); if (sheet.classList.contains('open')) renderShop();
+}
+
+/* 쌓인 경험치만큼 레벨업 (처치 · 개발자 모드의 경험치 직접 입력에서 호출) */
+function applyLevelUp(){
   let up = false;
   const before = state.lvl;
   while (!isMax() && state.exp >= expNeed(state.lvl)) { state.exp -= expNeed(state.lvl); state.lvl++; up = true; }
@@ -123,7 +131,6 @@ function damageMonster(m, dmg){
     toast(before < MAX_LEVEL && isMax() ? 'MAX LEVEL 달성!' : msgs.length ? msgs.join('  ') : 'LEVEL UP  Lv ' + state.lvl);
     play('levelup', .5); shake = 12;
   }
-  saveCore(); hud(); if (sheet.classList.contains('open')) renderShop();
 }
 
 /* ---------- 공격 대상 고정 (타겟 락) ----------
@@ -135,7 +142,43 @@ function damageMonster(m, dmg){
    · 대상이 사거리 밖이면 다른 적을 대신 때리지 않는다 (샌드백은 죽지 않으므로 사거리를 벗어나면 풀림) */
 // 이 대상을 때릴 수 있는 거리: 몸 크기 + 여유 6px + 직업 사거리(원거리 직업은 config.js CLASSES.reach)
 const reachOf = (m) => PLAYER_R + m.r + 6 + classDef().reach;
-const inReach = (m) => Math.hypot(m.x - player.x, m.y - player.y) < reachOf(m);
+// 근접(기사): 원형 거리 대신 화면의 검이 실제로 지나가는 면에 몬스터 몸(반지름 m.r)이 닿으면 명중. 원거리 직업은 기존 거리 방식
+const faceOf = (m) => m.x - player.x > 8 ? 1 : m.x - player.x < -8 ? -1 : (knightMove.flip ? -1 : 1);
+function swordHits(m, face){
+  const s = KNIGHT_H * (PLAYER_SCALE / 1.4) * PLAYER_DRAW_SIZE / 1050;                       // 그림 크기 (render-player.js 와 같은 값)
+  const x = (m.x - player.x) * face / s, y = (m.y - player.y - PLAYER_R * 1.05) / s, r2 = (m.r / s) ** 2;
+  return KnightArt.sweep().some(q => {
+    let inside = false;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      const [ax, ay] = q[j], [bx, by] = q[i], dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if ((x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 <= r2) return true;
+      if ((ay > y) !== (by > y) && x < ax + dx * (y - ay) / dy) inside = !inside;
+    }
+    return inside;
+  });
+}
+const inReach = (m) => classDef().reach > 0 ? Math.hypot(m.x - player.x, m.y - player.y) < reachOf(m) : swordHits(m, faceOf(m));
+
+/* ---------- 자동사냥(근접): 몬스터 '옆'에 선 뒤에 공격 ----------
+   검 판정이 대각선으로 넓어서, 닿기만 하면 때리면 이동할 일이 거의 없었다. 자동사냥 중인 기사는 대상의 왼쪽/오른쪽
+   (가까운 쪽, 같은 높이)까지 걸어간 다음에 휘두른다. 직접 조작(Z)과 원거리 직업은 예전 그대로.
+   gap : 몸과 몸 사이 간격(px)   tol : 이 오차 안이면 도착으로 봄(px)   enabled : false 면 예전 방식 */
+const SIDE_ATTACK = { enabled: true, gap: 8, tol: 6 };
+let sidePick = { m: null, side: 1 };   // side: 대상 기준 -1 = 왼쪽, 1 = 오른쪽 (대상이 바뀔 때만 다시 고름)
+const sideAttackOn = () => SIDE_ATTACK.enabled && auto && classDef().reach === 0;
+function sideSpot(m){
+  if (sidePick.m !== m) sidePick = { m, side: player.x < m.x ? -1 : 1 };
+  const d = PLAYER_R + m.r + SIDE_ATTACK.gap;
+  const at = (s) => clampToMap(m.x + s * d, m.y);
+  let p = at(sidePick.side);
+  if (Math.abs(p.x - (m.x + sidePick.side * d)) > 1) { sidePick.side *= -1; p = at(sidePick.side); }   // 그쪽이 맵 밖이면 반대쪽
+  return p;
+}
+function atSide(m){
+  const p = sideSpot(m);
+  return Math.abs(player.x - p.x) <= SIDE_ATTACK.tol && Math.abs(player.y - p.y) <= SIDE_ATTACK.tol && inReach(m);
+}
 
 function attackNearest(){
   if (lockTarget && lockTarget.dead) lockTarget = null;
@@ -144,11 +187,15 @@ function attackNearest(){
     for (const m of targets) {
       if (m.dead) continue;
       const d = Math.hypot(m.x - player.x, m.y - player.y);
-      if (d < reachOf(m) && d < bd) { bd = d; lockTarget = m; }
+      if (d < bd && inReach(m)) { bd = d; lockTarget = m; }
     }
   }
   const best = lockTarget;
   if (!best || !inReach(best)) return false;       // 아직 닿지 않음(쫓아가는 중) → 이번엔 공격 없음, 대상은 그대로 유지
+  if (sideAttackOn() && !zAtk) {                   // 자동사냥: 옆자리에 도착하기 전에는 휘두르지 않음
+    if (!atSide(best)) return false;
+    player.dir = best.x > player.x ? 0 : Math.PI;
+  }
   const cd = classDef();
   player.swing = .22;
   if (cd.reach > 0) {                              // 원거리 직업: 대상 쪽을 보고 화살/마력탄 발사 (피해는 즉시)
@@ -161,7 +208,7 @@ function attackNearest(){
   if (cd.reach === 0 && skillFx) { slashEffect(best, hx, hy); if (comboN === 0) shake = Math.max(shake, 7); }   // 기사: 화려한 베기 이펙트 (마무리 일격이면 화면도 더 흔들림)
   play('slash', .16);
   play('hit', .55);
-  damageMonster(best, dmg);
+  damageMonster(best, dmg);   // 평타는 고정 대상 1마리만 맞힘 (여러 마리 타격은 스킬만)
   tryProcSkills();          // 공격할 때마다 확률로 스킬 발동 (Rising Slash 는 바라보는 방향)
   return true;
 }
@@ -178,7 +225,6 @@ function attackAir(){
   }
   if (cd.reach === 0) {                            // 기사: 허공에 휘둘러도 베기 궤적은 나온다 (타격 섬광·피해 없음)
     player.side = -(player.side || 1);
-    if (skillFx) slashFx.push({ k: 'arc', t: 0, life: .26, dir: player.dir, side: player.side, R: SLASH_FX.radius, fin: false, col: (typeof equip !== 'undefined' && equip && WEAPONS[equip.id]) ? WEAPONS[equip.id].color : '#ff7a5a' });
   }
   play('slash', .16);
 }

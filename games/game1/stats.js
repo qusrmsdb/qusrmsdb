@@ -37,16 +37,16 @@ const killBonus = () => {
   return KILL_ATK.maxBonus > 0 ? Math.min(t, KILL_ATK.maxBonus) : t;
 };
 // 직업 배율(config.js CLASSES — 공격력 atk · 공격속도 spd · 이동속도 move)은 최종값에 곱한다
-const devOn = () => DEV_MODE.buttonEnabled && devMode;   // 개발자 모드 켜짐 (config.js DEV_MODE 값으로 고정)
+const devOn = () => DEV_MODE.buttonEnabled && devMode;   // 개발자 모드 켜짐 (devStats 값으로 고정 — 처음 값은 config DEV_MODE, devedit.js 로 수정)
 // 레벨당 공격력 배율(곱연산): config.js PLAYER_STATS.atkPerLevelMul ^ (레벨 - 1).  Lv.1 = ×1
 const atkLevelMul = (lvl) => Math.pow(PLAYER_STATS.atkPerLevelMul || 1, Math.max(0, (lvl == null ? state.lvl : lvl) - 1));
 const curseMul = () => typeof necroWeakMul === 'function' ? necroWeakMul() : 1;   // 네크로맨서 '쇠약' 저주(necro.js): 걸려 있으면 공격력 × 배율
-const atkPower = () => devOn() ? Math.max(1, Math.floor(DEV_MODE.atk * curseMul())) : Math.max(1, Math.floor(
+const atkPower = () => devOn() ? Math.max(1, Math.floor(devStats.atk * curseMul())) : Math.max(1, Math.floor(
   (PLAYER_STATS.atkBase + killBonus() + (equip ? weaponAtk(equip.id, equip.plus) : 0)) * classDef().atk * atkLevelMul() * curseMul()));
-const atkSpeed = () => devOn() ? Math.max(0.1, DEV_MODE.atkSpeed) : Math.max(0.1, Math.min(PLAYER_STATS.atkSpeedMax,
+const atkSpeed = () => devOn() ? Math.max(0.1, devStats.atkSpeed) : Math.max(0.1, Math.min(PLAYER_STATS.atkSpeedMax,
   (byLevel(PLAYER_STATS.atkSpeedBase, PLAYER_STATS.atkSpeedPerLevel) + weaponStat('atkSpeed')) * classDef().spd));
 const bootsSpeed = () => bootsIdx() >= 0 ? MISC_ITEMS.boots_leather.moveSpeed : 0;
-const moveSpeed = () => devOn() ? Math.max(0, DEV_MODE.moveSpeed) : Math.max(0, Math.min(PLAYER_STATS.moveSpeedMax,
+const moveSpeed = () => devOn() ? Math.max(0, devStats.moveSpeed) : Math.max(0, Math.min(PLAYER_STATS.moveSpeedMax,
   (byLevel(PLAYER_STATS.moveSpeedBase, PLAYER_STATS.moveSpeedPerLevel) + weaponStat('moveSpeed') + bootsSpeed()) * classDef().move));
 const enhCost = (id, plus) => Math.floor(WEAPONS[id].enhCost * Math.pow(ENHANCE.costGrowth, plus));
 const enhChance = (plus) => Math.max(ENHANCE.minChance, ENHANCE.baseChance - ENHANCE.chanceDown * plus);
